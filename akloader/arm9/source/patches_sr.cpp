@@ -79,7 +79,7 @@ u32 CDsPatcher::SoftResetTarget(void)
     if(info[ii].iGameCode==GameCode())
     {
       NeedUncompressed();
-      PatchMem(KArm9,info[ii].iAddress,0xe2401b01); //sub r0, r0, #0x400
+      PatchMem(KArm9,info[ii].iAddress,0xe2401b01); //sub r1, r0, #0x400
       return KMemSoftResetITCM;
     }
   }
@@ -149,6 +149,8 @@ void CPatcher::InstallReset(u32 anISR,s32 anISRAddress,u32 aDestination)
     else if(0xEFC0DE02==*ii) *ii=(u32)anISRAddress; //patched address
     else if(0xEFC0DE03==*ii) *ii=Hotkey();
     else if(0xEFC0DE10==*ii) *ii=IsDMA()?0xe12fff31:0xe1a00000; //blx r1 or nop
+    // arm9 of DSi enhanced games has shared words without cache at 0x2ffff60 only
+    else if(0xe3a0350a==*ii&&2==__NDSHeader->unitCode) *ii=0xe3a03403; //mov r3, #0x2800000 -> #0x3000000
     else if(0xEFC0DE11==*ii) *ii=iPatchDMA4Entry+1;
   }
   gAceMap.Apply((u32*)aDestination,end);

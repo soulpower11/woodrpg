@@ -20,6 +20,9 @@
 
 #include <string.h>
 #include "dlditool.h"
+#if defined(_STORAGE_ace3dsp)
+#include "driver_bin.h"
+#endif
 #include <fcntl.h>
 #include <unistd.h>
 
@@ -112,15 +115,35 @@ bool dldiPatch( const char * dldiFilename, void * appDataMem, size_t appDataLeng
     }
 
     int fdldi=open(dldiFilename,O_RDONLY);
+#if defined(_STORAGE_ace3dsp)
+    off_t dldiMemLength=(fdldi<0)?0:lseek(fdldi,0,SEEK_END);
+#else
     if(fdldi<0) return false;
 
     off_t dldiMemLength=lseek(fdldi,0,SEEK_END);
+#endif
 
     //void * dldiMem = malloc(dldiMemLength);
     static char dldiMem[8*1024];
+#if defined(_STORAGE_ace3dsp)
+    // The memory card can be used in other cards as well, all of them look for the same file. A wrong one is not used
+    ssize_t readed=0;
+    if(dldiMemLength>=0x80&&dldiMemLength<=(off_t)sizeof(dldiMem))
+    {
+      lseek(fdldi,0,SEEK_SET);
+      readed=read(fdldi,dldiMem,dldiMemLength);
+    }
+    if(fdldi>=0) close(fdldi);
+    if(readed!=dldiMemLength||readed<0x80||memcmp(dldiMem+0x60,driver_bin+0x60,4)) //name of the hardware
+    {
+      dldiMemLength=readed=driver_bin_size;
+      memcpy(dldiMem,driver_bin,driver_bin_size);
+    }
+#else
     lseek(fdldi,0,SEEK_SET);
     ssize_t readed=read(fdldi,dldiMem,dldiMemLength);
     close(fdldi);
+#endif
 
     if(readed!=dldiMemLength)
     {

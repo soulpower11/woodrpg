@@ -23,6 +23,7 @@ cancel = Cancel
 
 [progress window]
 processing save = Processing, dont power off
+creating save = Creating save file, dont power off
 processing copy = Copying file, dont power off, %c for cancel
 first use sd = Checking SD card for the first time using
 gba load = Loading gba game

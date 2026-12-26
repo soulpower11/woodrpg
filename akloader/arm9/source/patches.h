@@ -98,6 +98,9 @@ class CPatcher
     u32* PatchRepatch9(void);
     u32* PushRepatch9(u32* aTarget,bool aType);
     u32 CountRepatch9(void);
+#if defined(_STORAGE_ace3dsp)
+    u32 ReserveRepatch7(void);
+#endif
     void PatchArm7Check(void);
     void FixProtectionRegion2(void);
     void PatchLanguage(bool aDSi);
@@ -164,8 +167,11 @@ class CPatcher
   protected: //dma
     void InitDMA4(void);
     void PatchCardId(s32 aMemory);
-#if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
+#if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn) || defined(_STORAGE_ace3dsp)
     void PatchCardIdThumb(s32 aMemory);
+#endif
+#if defined(_STORAGE_ace3dsp)
+    void PatchCardReady(void);
 #endif
   private:
     CPatcher();
@@ -251,6 +257,9 @@ class CPatcher
       KMemSoftReset=0x23fc000,
       KMemSoftResetITCM=0x1007c00,
       KMemDma=0x23fc800,
+      KMemSystem=0x23ff800, //data of the system
+      KMemList=0x23ff880, //list of changes if cheats need the place before it
+      KMemListEnd=0x23ffa80,
       KMemProtMe=0x23fc400, //only for compressed games!
       KMemProtMeAA=0x23fc780 //only for compressed games!
     };

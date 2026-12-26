@@ -147,6 +147,13 @@ void CPatcher::PatchCardIdThumb(s32 aMemory)
   PatchMem(KArm9,aMemory+16,(u32)iDmaFuncs.iCardId); //address: .word xxx
   PatchMem(KArm9,aMemory+20,(u32)iDmaFuncs.iLastAddr); //flag: .word xxx
 }
+#elif defined(_STORAGE_ace3dsp)
+void CPatcher::PatchCardIdThumb(s32 aMemory)
+{
+  PatchMem(KArm9,aMemory,0x68004801);    //ldr r0, address|ldr r0, [r0]
+  PatchMem(KArm9,aMemory+4,0x46c04770);  //bx lr|nop
+  PatchMem(KArm9,aMemory+8,0x027ffc00);  //address: .word 0x27ffc00
+}
 #endif
 
 void CDsPatcher::PatchDMA4(void)
@@ -562,6 +569,63 @@ void CDsPatcher::PatchDMA4(void)
     PatchMem(KArm9,0x0205653c,0x47084900); //ldr r1, [pc]|bx r1
     PatchMem(KArm9,0x02056540,KMemProtMe+1);
   }
+#if defined(_STORAGE_ace3dsp)
+  PatchCardReady();
+#endif
+}
+
+#if defined(_STORAGE_ace3dsp)
+// Games with newer sdk ask the card if it is ready (command 0xd6) when bit 29 of its id is set, as on Ace3DS+, and wait
+// forever. Without the bit the function returns 0x20, ready. The id stays: other code of DS games compares it
+void CPatcher::PatchCardReady(void)
+{
+  if(!(*(vu32*)0x27ffc00&0x20000000)) return;
+  const u32 start=__NDSHeader->arm9destination,end=start+UncompressedSize();
+  for(u32 ii=start+64;ii<end;ii+=2)
+  {
+    //50 30 9F E5 00 00 95 E5 02 02 10 E3 20 00 A0 03 ... D6 00 A0 E3
+    //tst r0, #0x20000000
+    //moveq r0, #0x20
+    //...
+    //mov r0, #0xd6
+    if(!(ii&3)&&((*(u32*)ii)&0xffff0fff)==0xe3a000d6)
+    {
+      for(u32 jj=ii-4;jj>=ii-32;jj-=4)
+      {
+        if(((*(u32*)jj)&0xfff0ffff)!=0xe3100202) continue;
+        PatchMem(KArm9,s32(jj),(*(u32*)jj)&0xfffff000); //tst rX, #0
+        break;
+      }
+    }
+    //02 24 00 68 24 07 20 42 01 D1 20 20 10 BD D6 20
+    //movs r4, #2
+    //ldr r0, [r0]
+    //lsls r4, r4, #28
+    //tst r0, r4
+    //...
+    //movs r0, #0xd6
+    else if(((*(u16*)ii)&0xf8ff)==0x20d6)
+    {
+      for(u32 jj=ii-2;jj>=ii-24;jj-=2)
+      {
+        const u32 reg=((*(u16*)jj)>>8)&7;
+        if(((*(u16*)jj)&0xf8ff)!=0x2002) continue;
+        if(*(u16*)(jj+2)!=(0x0700|reg|(reg<<3))&&*(u16*)(jj+4)!=(0x0700|reg|(reg<<3))) continue; //lsls rX, rX, #28
+        PatchMem(KArm9,-s32(jj),0x2000|(reg<<8)); //movs rX, #0
+        break;
+      }
+    }
+  }
+}
+#endif
+
+static void FixCardId(void)
+{
+#if defined(_STORAGE_ace3dsp)
+  //id of Ace3DS+ is 0xffff00c2. With bit 29 dsi enhanced games ask the card if it is ready (command 0xd6) and wait forever
+  vu32* id=(vu32*)0x27ffc00;
+  if((*id)&0x20000000) id[0]=id[1]=0xfc2;
+#endif
 }
 
 void CDsiPatcher::PatchDMA4(void)
@@ -586,6 +650,15 @@ void CDsiPatcher::PatchDMA4(void)
         PatchMem(KArm9,s32(ii),0xe51ff004); //ldr pc, [pc, #-4]
         PatchMem(KArm9,s32(ii+1),(u32)iDmaFuncs.iFunc6);
       }
+#if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn) || defined(_STORAGE_ace3dsp)
+      //getcardid, same as "classic word games" below but with r5
+      //mario vs. donkey kong - mini-land mayhem
+      else if(*(ii+1)==0xe3a050b8&&*(ii+3)==0xe3500000&&*(ii+4)==0x13a05090) //mov r5, #0xb8|bl xxx|cmp r0, #0|movne r5, #0x90
+      {
+        PatchCardId((s32)ii);
+        FixCardId();
+      }
+#endif
     }
     //50 30 9F E5 00 20 93 E5 02 01 12 E3 FC FF FF 1A
     //mario vs. donkey kong - mini-land mayhem
@@ -639,7 +712,7 @@ void CDsiPatcher::PatchDMA4(void)
         PatchMem(KArm9,s32(ii+2),0x480346c0);
       }
     }
-#if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
+#if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn) || defined(_STORAGE_ace3dsp)
     //getcardid
     //twl only
     //mon coach personnel - mes recettes plaisir et ligne (f)
@@ -655,6 +728,7 @@ void CDsiPatcher::PatchDMA4(void)
     else if(*ii==0x24b8b510&&*(ii+2)==0xd0002800&&*(ii+3)==0x1c202490)
     {
       PatchCardIdThumb((s32)ii);
+      FixCardId();
     }
     //twl only
     //classic word games (u)
@@ -667,6 +741,7 @@ void CDsiPatcher::PatchDMA4(void)
     else if(((*ii)&0xffffffd7)==0xe92d4010&&((*(ii+1))&0xffffefff)==0xe3a040b8&&*(ii+3)==0xe3500000&&((*(ii+4))&0xffffefff)==0x13a04090)
     {
       PatchCardId((s32)ii);
+      FixCardId();
     }
 #endif
   }

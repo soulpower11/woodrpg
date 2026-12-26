@@ -12,6 +12,19 @@ Changes since 1.62.
 
 ### New
 - r4i-sdhc.com cards (DSTT hardware with SDHC): menu, homebrew, games, saves, soft reset, exit to menu
+- One memory card can be used in r4i-sdhc.com and Ace3DS+: each kernel has its own driver for homebrew
+- Skins can set the place of the text in the progress window: `textX` and `textY` in `[progress window]` of `uisettings.ini`
+
+### Fixed
+- 3D of the next games was missing until power off if a game was left in the middle of a 3D command or of a polygon. It is
+  ended now
+- Games which ask the card if it is ready did not start on Ace3DS+: DSi enhanced games such as Mario vs. Donkey Kong -
+  Mini-Land Mayhem, and DS games from about 2010 on, such as Sonic Colors and Plants vs. Zombies
+- Reset of DSi enhanced games
+- Long lists of cheats in Animal Crossing - Wild World wrote over data of the system. Cheats without a place are left out now
+- "Fragmented file" for the save file of a new game: the menu looks for a better place on the card now. Save files with data are
+  not touched
+- Text of the progress window was over the frame in the skin gbatemp
 
 ### Changed
 - Menu and loader are built with BlocksDS instead of devkitARM r32: `build_blocksds.sh`, see `blocksds/BUILDING.md`

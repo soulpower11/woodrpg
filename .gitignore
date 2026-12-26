@@ -19,3 +19,4 @@ build/
 /dldi/dstt_sd/game.dldi
 /akloader/arm7/dstt/
 /akloader/arm9/dstt/
+akloader/arm9/data/*/driver.bin

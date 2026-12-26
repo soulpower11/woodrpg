@@ -369,6 +369,8 @@ void CDsiPatcher::Patch(void)
   }
 #if defined(_STORAGE_dstt)
   else SearchArm7(); //patches the check of card id, answer of the card is different
+#elif defined(_STORAGE_ace3dsp)
+  else if(0xfc2==*(vu32*)0x27ffc00) SearchArm7(); //id was changed by FixCardId, arm7 has to get the same
 #endif
   PatchRepatch();
 }

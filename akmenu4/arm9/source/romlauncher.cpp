@@ -177,25 +177,6 @@ static u32 SaveSize(SAVE_TYPE st)
   return result;
 }
 
-#if defined(_STORAGE_ace3dsp)
-// Code in the game has place for 5 pieces of a file only. Official kernel does not check this, game hangs.
-static bool TooManyPieces(const std::string& aPath)
-{
-  enum {KPieces=5};
-  int fd=open(aPath.c_str(),O_RDONLY);
-  if(fd<0) return false;
-  uint32_t cluster=1,expected=0,sector;
-  size_t count=0;
-  while(0!=(cluster=ELM_GetFAT(fd,cluster,&sector))&&count<=KPieces)
-  {
-    if(cluster!=expected) ++count;
-    expected=cluster+1;
-  }
-  close(fd);
-  return count>KPieces;
-}
-#endif
-
 TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aMenu)
 {
   u32 flags=0;
@@ -360,8 +341,9 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
 #endif
     }
 #if defined(_STORAGE_ace3dsp)
-    if(TooManyPieces(saveName)) return ELaunchFragmented;
-    if(TooManyPieces(aFullPath)&&ID_YES!=akui::messageBox(NULL,"Fragmented file","This game is in too many pieces on the card and may not start. To fix it, move it to a PC and copy it back.\nStart anyway?",MB_YES|MB_NO)) return ELaunchCancelled;
+    const bool badSave=cSaveManager::TooManyPieces(saveName),badGame=cSaveManager::TooManyPieces(aFullPath);
+    if(badSave) return ELaunchFragmented;
+    if(badGame&&ID_YES!=akui::messageBox(NULL,"Fragmented file","This game is in too many pieces on the card and may not start. To fix it, move it to a PC and copy it back.\nStart anyway?",MB_YES|MB_NO)) return ELaunchCancelled;
 #endif
     __NDSHeader->cardControl13=0x00406000|speed;
     //3in1 support

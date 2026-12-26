@@ -239,6 +239,9 @@ class cSaveManager
     bool restoreSaveData( const std::string & romFilename, SAVE_TYPE saveType, u8 slot );
 #endif
 
+#if defined(_STORAGE_ace3dsp)
+    static bool TooManyPieces(const std::string& aPath);
+#endif
     static bool initializeSaveFile(const std::string& romFilename,u8 slot,u32 size);
 
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)

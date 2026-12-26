@@ -1046,9 +1046,38 @@ void CPatcher::PatchRepatch(void)
   }
 }
 
+#if defined(_STORAGE_ace3dsp)
+// Memory for repatch7 and the list of changes after the table of cheats. PatchRepatch adds some more changes later.
+// It was always 512 bytes: too small for games with more than 49 changes
+u32 CPatcher::ReserveRepatch7(void)
+{
+  enum {KLater=8,KUsual=0x200,KUsualPokemon=0x580};
+  const u32 usual=IsPokemonGame()?KUsualPokemon:KUsual;
+  const u32 count=iPatchSize[KArm7]+(iUsePatchData?0:CountRepatch9())+KLater;
+  const u32 size=(IsPokemonGame()?repatch_pokemon_bin_size:repatch_bin_size)+4+count*sizeof(TPatchInfo);
+  return (size>usual)?((size+7)&~7):usual;
+}
+#endif
+
 void CPatcher::PatchRepatch7(u32* aPos)
 {
   PatchMem(KArm7,s32(aPos),0xe51ff004); //ldr pc, [pc, #-4]
+#if defined(_STORAGE_ace3dsp)
+  if(iPatchArm7Entry>=0x2000400&&iPatchArm7Entry<0x2001000)
+  {
+    // DSi enhanced games: the driver for the card starts at 0x2001000. The table of cheats leaves only 512 bytes before it,
+    // the list of changes can be longer. There is free memory after the driver. +1: the next PatchMem is in the list too
+    const u32 count=iPatchSize[KArm7]+1+(iUsePatchData?0:CountRepatch9());
+    if(iPatchArm7Entry+(IsPokemonGame()?repatch_pokemon_bin_size:repatch_bin_size)+4+count*sizeof(TPatchInfo)>0x2001000)
+    {
+      if(iUsePatchData) iPatchDMA4Ptr+=4+CountRepatch9()*sizeof(TPatchInfo);
+      iPatchArm7Entry=iPatchDMA4Ptr;
+    }
+  }
+#endif
+#if defined(_STORAGE_ace3dsp)
+  if(iPatchArm7Entry>=0x23ff000&&iPatchArm7Entry+ReserveRepatch7()>KMemSystem&&ReserveRepatch7()<=KMemListEnd-KMemList) iPatchArm7Entry=KMemList;
+#endif
   PatchMem(KArm7,s32(aPos+1),iPatchArm7Entry);
   const u8* repatch_cur;
   u32 repatch_cur_size;
@@ -1176,7 +1205,7 @@ bool CDsPatcher::FixAnimalCrossing(void)
     if(info[ii].iGameCode!=GameCode()||(ii<4&&info[ii].iVersion!=__NDSHeader->romversion)) continue;
     NeedUncompressed();
     PatchMem(KArm9,info[ii].iMemory,0x23fe000);
-    PatchMem(KArm9,info[ii].iItcm,0xe2401a01); //sub r0, r0, #0x1000
+    PatchMem(KArm9,info[ii].iItcm,0xe2401a01); //sub r1, r0, #0x1000
     return true;
   }
   return false;

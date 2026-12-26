@@ -110,7 +110,16 @@ u32 CPatcher::LoadARCodeTable(u32 aPatchEntry7,u32 aPatchEntry7End)
   //patches for restart of a game are placed after the table
   u32 limit=0xffffffff;
   if(aPatchEntry7==0x2000400) limit=0x2001000-0x200;
-  else if(aPatchEntry7<0x23ff000) limit=0x23ff000-0x200-(IsPokemonGame()?0x380:0);
+  else if(aPatchEntry7<0x23ff000) limit=0x23ff000-ReserveRepatch7();
+#if defined(_STORAGE_ace3dsp)
+  if(aPatchEntry7>=0x23ff000)
+  {
+    // system data is after it. The list of changes goes to KMemList if there is place for it
+    limit=KMemSystem;
+    if(ReserveRepatch7()>KMemListEnd-KMemList) limit-=ReserveRepatch7();
+  }
+#endif
+  if(limit<codeTableStart+8) limit=codeTableStart+8; //end of the table is always written
 #else
   if(iCheatSize<=0x40000)
   {

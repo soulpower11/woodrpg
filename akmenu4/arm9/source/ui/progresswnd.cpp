@@ -19,6 +19,8 @@
 */
 
 #include "progresswnd.h"
+#include "inifile.h"
+#include "systemfilenames.h"
 
 namespace akui
 {
@@ -41,13 +43,16 @@ void cProgressWnd::init()
 {
     loadAppearance( SFN_PROGRESS_WND_BG );
     addChildWindow( &_bar );
+    // some skins have pictures there
+    CIniFile ini( SFN_UI_SETTINGS );
+    const s32 textX=ini.GetInt("progress window","textX",4);
     _bar.setRelativePosition( cPoint(4, 9) );
     _bar.setPercent( 0 );
 
     addChildWindow( &_tip );
     _tip.setTextColor( uiSettings().formTextColor );
-    _tip.setRelativePosition( cPoint(4,_size.y-24) );
-    _tip.setSize( cSize( _size.x - 8, 12 ) );
+    _tip.setRelativePosition( cPoint(textX,ini.GetInt("progress window","textY",_size.y-24)) );
+    _tip.setSize( cSize( _size.x - 4 - textX, 12 ) );
     arrangeChildren();
     hide();
 }

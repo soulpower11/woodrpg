@@ -20,6 +20,7 @@
 
 #include <nds.h>
 #include "reset.h"
+#include "../../share/gxsync.h"
 
 void resetInterrupts(void)
 {
@@ -39,6 +40,22 @@ ITCM_CODE void resetARM9Memory(void)
     TIMER_DATA(ii)=0;
   }
 
+  // 3d of the last game. The menu has it without power, all writes are lost then
+  REG_POWERCNT|=0x0c;
+  gxSync();
+  gxSyncList(1);
+  GXSYNC_REG(0x504)=0; // end of vertices
+  GXSYNC_REG(0x440)=1;
+  gxSyncWait();
+  GXSYNC_REG(0x448)=(GXSYNC_REG(0x600)>>8)&31; // stack is empty
+  GXSYNC_REG(0x440)=3;GXSYNC_REG(0x454)=0;
+  GXSYNC_REG(0x440)=2;GXSYNC_REG(0x454)=0;
+  GXSYNC_REG(0x440)=0;GXSYNC_REG(0x454)=0;
+  GXSYNC_REG(0x4a4)=0;GXSYNC_REG(0x4a8)=0;GXSYNC_REG(0x4ac)=0; // polygons, textures
+  GXSYNC_REG(0x540)=0; // no polygons after next vblank
+  *(vu16*)0x04000060=0x3000;
+  for(u32 ii=0x350;ii<0x3c0;ii+=4) if(ii!=0x354) GXSYNC_REG(ii)=0; // clear color, fog, toon table
+
   while(REG_DISPSTAT&DISP_IN_VBLANK) ;
   while((REG_DISPSTAT&DISP_IN_VBLANK)==0) ; // wait for VBLANK to avoid screen picture break
 
@@ -56,9 +73,7 @@ ITCM_CODE void resetARM9Memory(void)
   zeroMemoryITCM((void*)0x04001000,0x60);
 #if defined(_STORAGE_ace3dsp)
   *(vu16*)0x0400006c=0; *(vu16*)0x0400106c=0; // brightness, the menu can be dark
-  // 3d of the last game: errors, interrupts of the queue
-  *(vu32*)0x04000600=0x8000;
-  *(vu16*)0x04000060=0x3000;
+  *(vu32*)0x04000600=0x8000; // errors of 3d
   *(vu32*)0x04000064=0; // capture
   *(vu8*)0x040001a0=0; // spi of the card, high byte belongs to the driver
 #endif
