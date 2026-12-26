@@ -271,7 +271,7 @@ void CDsPatcher::PatchDMA4(void)
     //latency 4
     else if(*ii==0xe5900060) //ldr r0, [r0,#0x60]
     {
-      if(((*(ii+1))&0xffff0fff)==0x13a00001&&*(ii+2)==0xe3c00407&&*(ii+3)==0xe38004a1&&((*(ii+4))&0xfff0ffff)==0xe3500000&&((*(ii+5))&0xfff0ffff)==0xe5800004) //movne rX, #1|bic r0, r0, #0x7000000|orr r0, r0, #0xa1000000|cmp rX, #0|str r0, [rY,#4]
+      if(((*(ii+1))&0xffff0fff)==0x13a00001&&*(ii+2)==0xe3c00407&&*(ii+3)==0xe38004a1&&((*(ii+4))&0xfff0ffff)==0xe3500000&&((*(ii+5))&0xfff0ffff)==0xe5800004&&0x4c4f43!=GameCodeAll()) //movne rX, #1|bic r0, r0, #0x7000000|orr r0, r0, #0xa1000000|cmp rX, #0|str r0, [rY,#4]
       {
         PatchMem(KArm9,s32(ii+0),0xe3a004a1); //mov r0, #0xa1000000
         PatchMem(KArm9,s32(ii+2),0xe3800841); //orr r0, #0x00410000
@@ -282,7 +282,7 @@ void CDsPatcher::PatchDMA4(void)
     //latency 5
     else if(*ii==0xe5911000) //ldr r1, [r1]
     {
-      if(*(ii+1)==0xe3c11407&&*(ii+2)==0xe38114a1&&*(ii+3)==0xe5801000) //bic r1, r1, #0x7000000|orr r1, r1, #0xa1000000|str r1, [r0]
+      if(*(ii+1)==0xe3c11407&&*(ii+2)==0xe38114a1&&*(ii+3)==0xe5801000&&0x4e3342!=GameCodeAll()) //bic r1, r1, #0x7000000|orr r1, r1, #0xa1000000|str r1, [r0]
       {
         PatchMem(KArm9,s32(ii+0),0xe3a014a1); //mov r1, #0xa1000000
         PatchMem(KArm9,s32(ii+1),0xe3811841); //orr r1, #0x00410000

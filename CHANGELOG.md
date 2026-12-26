@@ -14,7 +14,8 @@ Mostly written by an AI (Claude by Anthropic), see the AI notice in README.md.
 - Cheats: codes that do not fit into memory are left out, they were written over the game. There is a warning
 - Files in many pieces: the loader wrote over its own code. Warning if a game is in too many pieces. A game with a
   fragmented save file is not started, saving would damage other files
-- Pokemon Typing Adventure: saving used the map of the game file, not of the save file. German version works like the others
+- Pokemon Typing Adventure: saving used the map of the game file, not of the save file. One value in the changed code of the
+  game was wrong as well
 - Mario vs. Donkey Kong - Mini-Land Mayhem!: language patch
 - Exit and reset of games wait until the card is free, clear the instruction cache and turn the memory protection and
   caches of the game off
@@ -34,8 +35,8 @@ Mostly written by an AI (Claude by Anthropic), see the AI notice in README.md.
 
 ### Not included
 - Wi-Fi updater
-- Skin "ACE", font `bl2ck`, Czech language file. They can be copied from a 1.62 kernel
-- Texts that are new since 1.25 are in English in all languages, unless language files of a 1.62 kernel are used
+- Skin "ACE" and font `bl2ck` of the Ace3DS+ package. They can be copied from a 1.62 kernel
+- A few texts of this version, such as warnings, are in English in all languages
 - Settings files, the menu makes them. Cheats are off until they are turned on
 
 ## From 1.25 to 1.62
@@ -77,6 +78,8 @@ The official Ace3DS+ 1.62 does not have these:
 - Animal Crossing - Wild World: memory is reserved for the code of the loader
 - Rumble with 3in1+: table of 93 games and revisions
 - Save fix for one more game (BN8E)
+- Pokemon Typing Adventure: German version saves like the others
+- Language files of the official 1.62 for R4, with Czech. Texts of its updater are in them, but not used
 
 Compared with the official R4 loader in an emulator, for 8000 game codes: same place for the reset, same rumble changes, same
 game fixes except the ones listed above and the removal of intros, which 1.62 does not have anymore.

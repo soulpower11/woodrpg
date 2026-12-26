@@ -54,7 +54,7 @@ void CDsPatcher::PatchTyping(u32 aData,u32 aLoad,u32 aSave,u32 aCheck,u32 aNop,u
   gAceMap.Apply(start,end);
   PatchMem(KArm9,aLoad,GenerateThumbBL(aLoad,entry+4));
   PatchMem(KArm9,aSave,GenerateThumbBL(aSave,entry+6));
-  PatchMem(KArm9,aCheck,0x02001000);
+  PatchMem(KArm9,aCheck,0x1000);
   PatchMem(KArm9,-aNop,0x46c0); //nop
   PatchMem(KArm9,-aResult,0x2100); //movs r1, #0
 }
@@ -120,6 +120,9 @@ void CDsPatcher::PatchDumbSave(void)
       break;
     case 0x46505a55: //UZPF
       PatchTyping(0x020c30ec,0x02018e20,0x02019658,0x02018f6c,0x0200147e,0x0205b258);
+      break;
+    case 0x44505a55: //UZPD
+      PatchTyping(0x020c318c,0x02018e20,0x02019658,0x02018f6c,0x0200147e,0x0205b2e0);
       break;
 #endif
   }
