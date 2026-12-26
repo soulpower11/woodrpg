@@ -38,9 +38,10 @@
 #include "testcases.h"
 #include "rominfownd.h"
 #include "helpwnd.h"
-#include "expwnd.h"
+#include "toolswnd.h"
 #include "gbaloader.h"
 #include "romlauncher.h"
+#include "associations.h"
 #include "sdidentify.h"
 #include "favorites.h"
 
@@ -236,7 +237,7 @@ void cMainWnd::startMenuItemClicked( s16 i )
           ret=copyOrMoveFile(_mainList->getCurrentDir());
         }
         if(ret) // refresh current directory
-          _mainList->enterDir(_mainList->getCurrentDir());
+          _mainList->reloadDir();
     }
 
     else if( START_MENU_ITEM_DELETE == i ) {
@@ -253,7 +254,7 @@ void cMainWnd::startMenuItemClicked( s16 i )
             ret=deleteFile(fullPath);
           }
           if(ret)
-            _mainList->enterDir(_mainList->getCurrentDir());
+            _mainList->reloadDir();
         }
     }
 
@@ -276,10 +277,8 @@ void cMainWnd::startMenuItemClicked( s16 i )
         delete helpWnd;
     }
     else if( START_MENU_ITEM_TOOLS == i ) {
-        u32 w=250;
-        u32 h=130;
-        cExpWnd expWnd((256-w)/2,(192-h)/2,w,h,NULL,LANG("exp window","title"));
-        expWnd.doModal();
+        cToolsWnd toolsWnd(_mainList->getSelectedFullPath(),_mainList->getSelectedShowName());
+        toolsWnd.doModal();
     }
 }
 
@@ -417,7 +416,7 @@ bool cMainWnd::processKeyMessage( const cKeyMessage & msg )
             }
             else
             {
-              if(allow) _mainList->setViewMode((cMainList::VIEW_MODE)((_mainList->getViewMode()+1)%3));
+              if(allow) _mainList->setViewMode((cMainList::VIEW_MODE)((_mainList->getViewMode()+1)%cMainList::VM_COUNT));
             }
             ret = true;
             break;
@@ -509,7 +508,15 @@ void cMainWnd::launchSelected()
         return;
     }
 
-    if(!rominfo.isDSRom()) return;
+    if(!rominfo.isDSRom())
+    {
+      const std::string launcher=associations().Launcher(fullPath);
+      if(launcher.size()&&!openWith(launcher,fullPath))
+      {
+        messageBox(this,LANG("copy file error","title"),LANG("copy file error","text")+"\n"+launcher,MB_OK);
+      }
+      return;
+    }
 
     dbg_printf("(%s)\n", fullPath.c_str() );
     dbg_printf("%d\n", fullPath[fullPath.size()-1] );
@@ -541,6 +548,12 @@ void cMainWnd::launchSelected()
         title=LANG("no free space","title");
         text=LANG("no free space","text");
         break;
+      case ELaunchFragmented:
+        title="Fragmented file";
+        text="Save file of this game is in too many pieces on the card, saving would damage other files. Move it to a PC and copy it back.";
+        break;
+      case ELaunchCancelled:
+        return;
       default:
         show=false;
         break;
@@ -551,6 +564,12 @@ void cMainWnd::launchSelected()
 void cMainWnd::onKeyBPressed()
 {
     _mainList->backParentDir();
+}
+
+static void saveSettingsChecked()
+{
+  if(gs().saveSettings()) return;
+  messageBox(NULL,LANG("system setting","title"),formatString("Settings were not saved.\nError %d",CIniFile::m_LastError),MB_OK);
 }
 
 void cMainWnd::setParam(void)
@@ -633,28 +652,11 @@ void cMainWnd::setParam(void)
 
   //page 2: interface
   settingWnd.addSettingTab(LANG("interface settings","title"));
-  size_t scrollSpeed=0;
-  switch(gs().scrollSpeed)
-  {
-    case cGlobalSettings::EScrollFast:
-      scrollSpeed=0;
-      break;
-    case cGlobalSettings::EScrollMedium:
-      scrollSpeed=1;
-      break;
-    case cGlobalSettings::EScrollSlow:
-      scrollSpeed=2;
-      break;
-  }
-  _values.clear();
-  _values.push_back(LANG("scrolling","fast"));
-  _values.push_back(LANG("scrolling","medium"));
-  _values.push_back(LANG("scrolling","slow"));
-  settingWnd.addSettingItem(LANG("interface settings","scrolling speed"),_values,scrollSpeed);
   _values.clear();
   _values.push_back(LANG("interface settings","oldschool"));
   _values.push_back(LANG("interface settings","modern"));
   _values.push_back(LANG("interface settings","internal"));
+  _values.push_back(LANGDEF("interface settings","small","Small icons"));
   settingWnd.addSettingItem(LANG("interface settings","filelist style"),_values,gs().viewMode);
   _values.clear();
   _values.push_back(LANG("switches","Disable"));
@@ -676,6 +678,15 @@ void cMainWnd::setParam(void)
 
   //page 4: patches
   settingWnd.addSettingTab(LANG("setting window","patches"));
+#if defined(_STORAGE_ace3dsp)
+  _values.clear();
+  _values.push_back(LANG("hotkeys","l-r-a-b-\xe2\x86\x93"));
+  _values.push_back(LANG("hotkeys","l-r-b-y-\xe2\x86\x93"));
+  _values.push_back(LANG("hotkeys","l-r-a-b-x-y"));
+  _values.push_back(LANG("hotkeys","b-y-touch"));
+  _values.push_back(LANG("hotkeys","start-r-touch"));
+  settingWnd.addSettingItem(LANGDEF("patches","reset hotkey","Reset Hotkey"),_values,gs().resetHotkey);
+#endif
   _values.clear();
   _values.push_back(LANG("switches","Disable"));
   _values.push_back(LANG("switches","Enable"));
@@ -712,21 +723,9 @@ void cMainWnd::setParam(void)
   gs().safeMode=settingWnd.getItemSelection(0,3);
 
   //page 2: interface
-  switch(settingWnd.getItemSelection(1,0))
-  {
-    case 0:
-      gs().scrollSpeed=cGlobalSettings::EScrollFast;
-      break;
-    case 1:
-      gs().scrollSpeed=cGlobalSettings::EScrollMedium;
-      break;
-    case 2:
-      gs().scrollSpeed=cGlobalSettings::EScrollSlow;
-      break;
-  }
-  gs().viewMode=settingWnd.getItemSelection(1,1);
-  gs().Animation=settingWnd.getItemSelection(1,2);
-  gs().show12hrClock=settingWnd.getItemSelection(1,3);
+  gs().viewMode=settingWnd.getItemSelection(1,0);
+  gs().Animation=settingWnd.getItemSelection(1,1);
+  gs().show12hrClock=settingWnd.getItemSelection(1,2);
 
   //page 3: filesystem
   gs().showHiddenFiles=settingWnd.getItemSelection(2,0);
@@ -734,9 +733,16 @@ void cMainWnd::setParam(void)
   gs().saveExt=settingWnd.getItemSelection(2,2);
 
   //page 4: patches
+#if defined(_STORAGE_ace3dsp)
+  gs().resetHotkey=settingWnd.getItemSelection(3,0);
+  gs().cheats=settingWnd.getItemSelection(3,1);
+  gs().softreset=settingWnd.getItemSelection(3,2);
+  gs().homebrewreset=settingWnd.getItemSelection(3,3);
+#else
   gs().cheats=settingWnd.getItemSelection(3,0);
   gs().softreset=settingWnd.getItemSelection(3,1);
   gs().homebrewreset=settingWnd.getItemSelection(3,2);
+#endif
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)
   gs().dma=settingWnd.getItemSelection(3,3);
 #endif
@@ -757,7 +763,7 @@ void cMainWnd::setParam(void)
       if( ID_YES == ret ) {
           gs().uiName = uiNames[uiIndexAfter];
           gs().langDirectory = langNames[langIndexAfter];
-          gs().saveSettings();
+          saveSettingsChecked();
 #if defined(_STORAGE_rpg)
           loadRom( "fat0:/akmenu4.nds", 0, 0, 0 );
 #elif defined(_STORAGE_r4)
@@ -780,7 +786,7 @@ void cMainWnd::setParam(void)
       if( ID_YES == ret )
       {
           gs().langDirectory = langNames[langIndexAfter];
-          gs().saveSettings();
+          saveSettingsChecked();
 #if defined(_STORAGE_rpg)
           loadRom( "fat0:/akmenu4.nds", 0, 0, 0 );
 #elif defined(_STORAGE_r4)
@@ -793,7 +799,7 @@ void cMainWnd::setParam(void)
       }
   }
 
-  gs().saveSettings();
+  saveSettingsChecked();
   _mainList->setViewMode((cMainList::VIEW_MODE)gs().viewMode);
 }
 
@@ -804,7 +810,7 @@ void cMainWnd::showSettings(void)
   setParam();
   if(gs().fileListType!=currentFileListType||gs().showHiddenFiles!=currentShowHiddenFiles)
   {
-    _mainList->enterDir(_mainList->getCurrentDir());
+    _mainList->reloadDir();
   }
 }
 

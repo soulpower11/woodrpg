@@ -24,6 +24,8 @@
 #include "fontfactory.h"
 #include <string.h>
 #include <sys/stat.h>
+#include <sys/dir.h>
+#include <elm.h>
 
 cGlobalSettings::cGlobalSettings()
 {
@@ -39,7 +41,6 @@ cGlobalSettings::cGlobalSettings()
     romTrim=0;
     showHiddenFiles=false;
     enterLastDirWhenBoot=true;
-    scrollSpeed = EScrollFast;
     showGbaRoms=true;
     viewMode=EViewInternal;
     gbaSleepHack=false;
@@ -56,6 +57,36 @@ cGlobalSettings::cGlobalSettings()
     show12hrClock=false;
     autorunWithLastRom=false;
     homebrewreset=false;
+    resetHotkey=0;
+    lameboy=true;
+}
+
+// without a skin there is nothing on the screen, use any if selected one does not exist
+static bool isSkin(const std::string& name)
+{
+    struct stat st;
+    return !name.empty()&&'.'!=name[0]&&0==stat((SFN_UI_DIRECTORY+name+"/uisettings.ini").c_str(),&st);
+}
+
+void cGlobalSettings::checkSkin()
+{
+    if(isSkin(uiName)) return;
+    if(isSkin("ACE"))
+    {
+        uiName="ACE";
+        return;
+    }
+    DIR_ITER* dir=diropen(SFN_UI_DIRECTORY);
+    if(NULL==dir) return;
+    struct stat st;
+    char name[MAX_FILENAME_LENGTH];
+    std::string found;
+    while(found.empty()&&0==dirnext(dir,name,&st))
+    {
+        if(isSkin(name)) found=name;
+    }
+    dirclose(dir);
+    if(!found.empty()) uiName=found;
 }
 
 void cGlobalSettings::loadSettings()
@@ -65,6 +96,7 @@ void cGlobalSettings::loadSettings()
     fontHeight = ini.GetInt( "system", "fontHeight", fontHeight );
     langDirectory = ini.GetString( "system", "langDirectory", langDirectory );
     uiName = ini.GetString( "system", "uiName", uiName );
+    checkSkin();
     startupFolder = ini.GetString( "system", "startupFolder", startupFolder );
     if('/'!=startupFolder[startupFolder.length()-1]) startupFolder+='/';
     fileListType = ini.GetInt( "system", "fileListType", fileListType );
@@ -82,12 +114,13 @@ void cGlobalSettings::loadSettings()
     show12hrClock=ini.GetInt("system","Show12hrClock",show12hrClock);
     autorunWithLastRom=ini.GetInt("system","autorunWithLastRom",autorunWithLastRom);
     homebrewreset=ini.GetInt("system","homebrewreset",homebrewreset);
+    u32 hotkey=ini.GetInt("system","resethotkey",resetHotkey); // other kernels keep a key mask here
+    resetHotkey=(hotkey<EHotkeyCount)?hotkey:0;
 
-    temp = ini.GetString( "system", "scrollSpeed", "fast" );
-    scrollSpeed = (temp=="slow")?EScrollSlow:((temp=="medium")?EScrollMedium:EScrollFast);
+    lameboy=ini.GetInt("system","lameboy",lameboy); // only in the file, not in the menu, same as 1.36+
 
     temp = ini.GetString( "system", "viewMode", "icon" );
-    viewMode = (temp=="list")?EViewList:((temp=="icon")?EViewIcon:EViewInternal);
+    viewMode = (temp=="list")?EViewList:((temp=="icon")?EViewIcon:((temp=="smallicon")?EViewSmall:EViewInternal));
 
     temp = ini.GetString( "system", "slot2mode", "ask" );
     slot2mode = (temp=="gba")?ESlot2Gba:((temp=="nds")?ESlot2Nds:ESlot2Ask);
@@ -106,7 +139,7 @@ void cGlobalSettings::loadSettings()
     updateSafeMode();
 }
 
-void cGlobalSettings::saveSettings()
+bool cGlobalSettings::saveSettings()
 {
     // the commented code means those parameters are not allow to change in menu
     CIniFile ini( SFN_GLOBAL_SETTINGS );
@@ -126,14 +159,15 @@ void cGlobalSettings::saveSettings()
     ini.SetInt("system","safemode",safeMode);
     ini.SetInt("system","Show12hrClock",show12hrClock);
     ini.SetInt("system","homebrewreset",homebrewreset);
+    ini.SetInt("system","resethotkey",resetHotkey);
 
-    ini.SetString( "system", "scrollSpeed", (scrollSpeed==EScrollSlow)?"slow":((scrollSpeed==EScrollMedium)?"medium":"fast") );
-    ini.SetString( "system", "viewMode", (viewMode==EViewList)?"list":((viewMode==EViewIcon)?"icon":"internal") );
+    ini.SetString( "system", "viewMode", (viewMode==EViewList)?"list":((viewMode==EViewIcon)?"icon":((viewMode==EViewSmall)?"smallicon":"internal")) );
     ini.SetString( "system", "slot2mode", (slot2mode==ESlot2Gba)?"gba":((slot2mode==ESlot2Nds)?"nds":"ask") );
     ini.SetString( "system", "saveext", saveExt?".sav":".nds.sav" );
 
-    ini.SaveIniFile( SFN_GLOBAL_SETTINGS );
+    bool saved=ini.SaveIniFile( SFN_GLOBAL_SETTINGS );
     updateSafeMode();
+    return saved;
 }
 
 void cGlobalSettings::updateSafeMode(void)

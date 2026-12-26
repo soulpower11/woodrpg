@@ -375,6 +375,10 @@ void CGbaLoader::InitNor(void)
 {
   cExpansion::SetRompage(0);
   expansion().SetRampage(cExpansion::ENorPage);
+  cExpansion::OpenNorWrite();
+  cExpansion::SetSerialMode();
+  expansion().NorReadMode();
+  cExpansion::CloseNorWrite();
 }
 
 void CGbaLoader::InitPSRAM(void)

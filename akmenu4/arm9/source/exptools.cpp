@@ -103,8 +103,82 @@ void cExpansion::EnableBrowser(void)
 }
 
 
+// 3in1+ has two intel style flash chips, second one is visible at +0x2000
+static inline void PlusCommand(u32 address,u16 command)
+{
+  *(vu16*)address=command;
+  *(vu16*)(address+0x2000)=command;
+}
+
+void cExpansion::NorReadMode(void)
+{
+  if(iId!=EPlusId) return;
+  PlusCommand(FlashBase,0x50); //clear status
+  PlusCommand(FlashBase,0xff); //read array
+}
+
+void cExpansion::BlockErasePlus(u32 blockAdd)
+{
+  //first 256K consist of four small blocks
+  const u32 count=blockAdd?1:4;
+  for(u32 ii=0;ii<count;++ii)
+  {
+    const u32 address=FlashBase+blockAdd+ii*0x10000;
+    PlusCommand(address,0x50);
+    PlusCommand(address,0xff);
+    PlusCommand(address,0x60); //unlock
+    PlusCommand(address,0xd0);
+    PlusCommand(address,0x20); //erase
+    PlusCommand(address,0xd0);
+    while(*(vu16*)address!=0x80||*(vu16*)(address+0x2000)!=0x80);
+  }
+  NorReadMode();
+}
+
+void cExpansion::WriteNorFlashPlus(u32 address,const u8* buffer,u32 size)
+{
+  u32 parts=1;
+  if(size>0x4000)
+  {
+    size>>=1;
+    parts=2;
+  }
+  for(u32 part=0;part<parts;++part)
+  {
+    const u8* src=buffer+part*0x4000;
+    for(u32 offset=0;offset<size/2;offset+=0x20)
+    {
+      const u32 dst=FlashBase+address+part*0x4000+offset;
+      PlusCommand(dst,0x50);
+      PlusCommand(dst,0xff);
+      PlusCommand(dst,0xe8); //buffered program
+      PlusCommand(dst,0x70); //read status
+      while(*(vu16*)dst!=0x80||*(vu16*)(dst+0x2000)!=0x80);
+      PlusCommand(dst,0x0f); //16 words
+      for(u32 ii=0;ii<0x20;ii+=2)
+      {
+        *(vu16*)(dst+ii)=*(u16*)(src+offset+ii);
+        *(vu16*)(dst+0x2000+ii)=*(u16*)(src+0x2000+offset+ii);
+      }
+      PlusCommand(dst,0xd0);
+      while(true)
+      {
+        u16 status1=*(vu16*)dst,status2=*(vu16*)(dst+0x2000);
+        if(status1==0x90||status2==0x90) break; //program error
+        if(status1==0x80&&status2==0x80) break;
+      }
+    }
+  }
+  NorReadMode();
+}
+
 void cExpansion::Block_Erase(u32 blockAdd)
 {
+  if(iId==EPlusId)
+  {
+    BlockErasePlus(blockAdd);
+    return;
+  }
   vu16 v1,v2;
   u32 Address;
   u32 loop;
@@ -229,6 +303,11 @@ void cExpansion::Block_Erase(u32 blockAdd)
 
 void cExpansion::WriteNorFlash(u32 address,const u8* buffer,u32 size)
 {
+  if(iId==EPlusId)
+  {
+    WriteNorFlashPlus(address,buffer,size);
+    return;
+  }
   vu16 v1,v2;
   register u32 loopwrite;
   vu16* buf=(vu16*)buffer;
@@ -322,6 +401,21 @@ void cExpansion::SoftReset(void)
 void cExpansion::ReadNorFlashID(void)
 {
   vu16 id1,id2;
+  vu16 dev1,dev2;
+  PlusCommand(FlashBase,0xff);
+  PlusCommand(FlashBase,0x90);
+  id1=*((vu16*)(FlashBase));
+  id2=*((vu16*)(FlashBase+0x2000));
+  dev1=*((vu16*)(FlashBase+0x2));
+  dev2=*((vu16*)(FlashBase+0x2002));
+  if(dev1==0x8810) dev1=0x8816;
+  if(dev2==0x8810) dev2=0x8816;
+  if(id1==0x89&&id2==0x89&&dev1==0x8816&&dev2==0x8816)
+  {
+    iId=EPlusId;
+    return;
+  }
+
   *((vu16*)(FlashBase+0x555*2))=0xAA;
   *((vu16*)(FlashBase+0x2AA*2))=0x55;
   *((vu16*)(FlashBase+0x555*2))=0x90;
@@ -360,6 +454,11 @@ void cExpansion::ReadNorFlashID(void)
 
 void cExpansion::ChipReset(void)
 {
+  if(iId==EPlusId)
+  {
+    NorReadMode();
+    return;
+  }
   *((vu16*)(FlashBase))=0xF0;
   *((vu16*)(FlashBase+0x1000*2))=0xF0;
   if(iId==0x227E2202)

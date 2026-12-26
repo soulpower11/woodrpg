@@ -19,10 +19,12 @@
 */
 
 #include "cheatwnd.h"
+#include <algorithm>
 #include "uisettings.h"
 #include "windowmanager.h"
 #include "language.h"
 #include "msgbox.h"
+#include "globalsettings.h"
 #include "../../../akloader/share/gamecode.h"
 #include <sys/stat.h>
 #include <elm.h>
@@ -155,7 +157,7 @@ bool cCheatWnd::processKeyMessage(const cKeyMessage& msg)
       case cKeyMessage::UI_KEY_LEFT:
         {
           size_t ii=_List.selectedRowId();
-          while(--ii>0)
+          while(ii>0&&--ii>0) //first row has nothing above
           {
             if(_data[_indexes[ii]]._flags&cParsedItem::EFolder) break;
           }
@@ -216,6 +218,7 @@ void cCheatWnd::onItemClicked(u32 index)
 
 void cCheatWnd::onSelect(void)
 {
+  if(_indexes.empty()) return;
   size_t index=_indexes[_List.selectedRowId()];
   if(_data[index]._flags&cParsedItem::EFolder)
   {
@@ -244,6 +247,7 @@ void cCheatWnd::onDeselectAll(void)
 
 void cCheatWnd::onInfo(void)
 {
+  if(_indexes.empty()) return;
   size_t index=_indexes[_List.selectedRowId()];
   std::string body(_data[index]._title);
   body+="\n\n";
@@ -272,6 +276,16 @@ static void updateDB(u8 value,u32 offset,FILE* db)
 
 void cCheatWnd::onGenerate(void)
 {
+#if defined(_STORAGE_ace3dsp)
+  // memory for codes ends at 0x23fee00 in most games, loader leaves out cheats that do not fit
+  enum {KMaxLines=300};
+  size_t lines=0;
+  for(size_t ii=0;ii<_data.size();++ii)
+  {
+    if(_data[ii]._flags&cParsedItem::ESelected) lines+=std::count(_data[ii]._cheat.begin(),_data[ii]._cheat.end(),'\n');
+  }
+  if(lines>KMaxLines) messageBox(this,LANG("cheats","title"),formatString("Selected cheats have %d lines of code, about %d fit. The last ones in the list may not work. Select fewer cheats.",(int)lines,(int)KMaxLines),MB_OK);
+#endif
   NandFast();
   FILE* db=fopen(SFN_CHEATS,"r+b");
   if(db)
@@ -285,6 +299,14 @@ void cCheatWnd::onGenerate(void)
     fclose(db);
   }
   NandFlush();
+  // default is off, nothing would happen in the game
+  bool selected=false;
+  for(size_t ii=0;ii<_data.size()&&!selected;++ii) selected=_data[ii]._flags&cParsedItem::ESelected;
+  if(selected&&!gs().cheats&&ID_YES==messageBox(this,LANG("cheats","title"),"Cheats are turned off in the settings. Turn them on?",MB_YES|MB_NO))
+  {
+    gs().cheats=true;
+    gs().saveSettings();
+  }
   cForm::onOK();
 }
 
@@ -485,7 +507,7 @@ void cCheatWnd::generateList(void)
     ++itr;
     if((flags&cParsedItem::EFolder)&&(flags&cParsedItem::EOpen)==0)
     {
-      while(((*itr)._flags&cParsedItem::EInFolder)&&itr!=_data.end()) ++itr;
+      while(itr!=_data.end()&&((*itr)._flags&cParsedItem::EInFolder)) ++itr;
     }
   }
 }
@@ -493,15 +515,16 @@ void cCheatWnd::generateList(void)
 void cCheatWnd::deselectFolder(size_t anIndex)
 {
   std::vector<cParsedItem>::iterator itr=_data.begin()+anIndex;
-  while(--itr>=_data.begin())
+  while(itr!=_data.begin())
   {
+    --itr;
     if((*itr)._flags&cParsedItem::EFolder)
     {
       ++itr;
       break;
     }
   }
-  while(((*itr)._flags&cParsedItem::EInFolder)&&itr!=_data.end())
+  while(itr!=_data.end()&&((*itr)._flags&cParsedItem::EInFolder))
   {
     (*itr)._flags&=~cParsedItem::ESelected;
     ++itr;

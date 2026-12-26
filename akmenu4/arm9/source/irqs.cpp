@@ -79,9 +79,13 @@ void cIRQ::vBlank()
 
     static u32 vBlankCounter = 0;
 
-    if( vBlankCounter++ > 30 ) {
-        vBlankCounter = 0;
-        bigClock().blinkColon();
+    const bool animated = calendarWnd().animate();
+    const bool blink = vBlankCounter++ > 30;
+    if( blink || animated ) {
+        if( blink ) {
+            vBlankCounter = 0;
+            bigClock().blinkColon();
+        }
         calendarWnd().draw();
         calendar().draw();
         bigClock().draw();

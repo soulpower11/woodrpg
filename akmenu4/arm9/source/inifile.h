@@ -36,6 +36,7 @@ class CIniFile
     bool LoadIniFile(const std::string& FileName);
     bool SaveIniFile(const std::string& FileName);
     bool SaveIniFileModified(const std::string& FileName);
+    static int m_LastError; //of saving, 0 is ok
 
     std::string GetString(const std::string& Section,const std::string& Item,const std::string& DefaultValue);
     void SetString(const std::string& Section,const std::string& Item,const std::string& Value);

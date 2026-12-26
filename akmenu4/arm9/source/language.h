@@ -44,6 +44,7 @@ class cLanguageFile : public CIniFile
 typedef t_singleton<cLanguageFile> languageFile_s;
 inline cLanguageFile& lang() {return languageFile_s::instance();}
 #define LANG(i,t) lang().GetString(i,t,t)
+#define LANGDEF(i,t,d) lang().GetString(i,t,d) //for texts that older language files do not have
 
 bool stringComp(const std::string& item1,const std::string& item2);
 

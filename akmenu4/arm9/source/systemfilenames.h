@@ -22,7 +22,8 @@
 #define _SYSTEMFILENAMES_H_
 
 #define SFN_SYSTEM_DIR              "fat0:/__rpg/"
-#define SFN_OFFICIAL_SAVELIST       SFN_SYSTEM_DIR"savelist.bin"
+#define SFN_OFFICIAL_SAVELIST       SFN_SYSTEM_DIR"savesize.bin"
+#define SFN_OLD_SAVELIST            SFN_SYSTEM_DIR"savelist.bin"
 #define SFN_CUSTOM_SAVELIST         SFN_SYSTEM_DIR"gamedata.bin"
 #define SFN_LAST_SAVEINFO           SFN_SYSTEM_DIR"lastsave.ini"
 #define SFN_LAST_GBA_SAVEINFO       SFN_SYSTEM_DIR"lastgba.ini"
@@ -67,6 +68,8 @@
 #define SFN_DEFAULT_FONT            "liberation.pcf"
 
 #define SFN_ICONS_DIRECTORY         SFN_SYSTEM_DIR"icons/"
+
+#define SFN_ASSOCIATIONS            SFN_SYSTEM_DIR"associations.ini"
 
 #define SFN_CHEATS                  SFN_SYSTEM_DIR"cheats/usrcheat.dat"
 

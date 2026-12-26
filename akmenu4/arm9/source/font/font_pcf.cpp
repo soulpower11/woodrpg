@@ -239,9 +239,10 @@ void cFontPcf::DrawInternal(u16* mem,s16 x,s16 y,const u8* data,u16 color,u32 wi
       {
         if(curr&(1<<kk))
         {
-          if(y+ii>=0&&x+jj>=0)
+          const s32 py=y+(s32)ii,px=x+(s32)(jj<<3)+(s32)kk;
+          if(py>=iClipTop&&py<iClipBottom&&px>=0&&px<SCREEN_WIDTH)
           {
-            *(mem+x+(jj<<3)+kk+((y+ii)<<8))=color;
+            mem[px+(py<<8)]=color;
           }
         }
       }

@@ -27,10 +27,14 @@ enum TLaunchResult
   ELaunchSDOnly,
   ELaunchRestoreFail,
   ELaunchSlowSD,
-  ELaunchNoFreeSpace
+  ELaunchNoFreeSpace,
+  ELaunchFragmented, //save file is in too many pieces
+  ELaunchCancelled
 };
 
 TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aMenu);
 void autoLaunchRom(const std::string& aFullPath);
+// starts homebrew with a file as its argument
+bool openWith(const std::string& aProgram,const std::string& aFile);
 
 #endif

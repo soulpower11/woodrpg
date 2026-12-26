@@ -25,6 +25,12 @@
 #include "romloader.h"
 #include "sdidentify.h"
 #include "cheatwnd.h"
+#if defined(_STORAGE_ace3dsp)
+#include "msgbox.h"
+#include <elm.h>
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 
 #if defined(_STORAGE_rpg)
 static bool OnlySDGame(u32 aGameCode)
@@ -170,6 +176,25 @@ static u32 SaveSize(SAVE_TYPE st)
   };
   return result;
 }
+
+#if defined(_STORAGE_ace3dsp)
+// Code in the game has place for 5 pieces of a file only. Official kernel does not check this, game hangs.
+static bool TooManyPieces(const std::string& aPath)
+{
+  enum {KPieces=5};
+  int fd=open(aPath.c_str(),O_RDONLY);
+  if(fd<0) return false;
+  uint32_t cluster=1,expected=0,sector;
+  size_t count=0;
+  while(0!=(cluster=ELM_GetFAT(fd,cluster,&sector))&&count<=KPieces)
+  {
+    if(cluster!=expected) ++count;
+    expected=cluster+1;
+  }
+  close(fd);
+  return count>KPieces;
+}
+#endif
 
 TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aMenu)
 {
@@ -334,6 +359,10 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
       }
 #endif
     }
+#if defined(_STORAGE_ace3dsp)
+    if(TooManyPieces(saveName)) return ELaunchFragmented;
+    if(TooManyPieces(aFullPath)&&ID_YES!=akui::messageBox(NULL,"Fragmented file","This game is in too many pieces on the card and may not start. To fix it, move it to a PC and copy it back.\nStart anyway?",MB_YES|MB_NO)) return ELaunchCancelled;
+#endif
     __NDSHeader->cardControl13=0x00406000|speed;
     //3in1 support
     if(gameCode==0x4a524255||gameCode==0x50524255)
@@ -365,7 +394,7 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
         }
       }
     }
-    if(aRomInfo.saveInfo().isSoftReset()) flags|=PATCH_SOFT_RESET;
+    if(aRomInfo.saveInfo().isSoftReset()) flags|=PATCH_SOFT_RESET|((gs().resetHotkey<<PATCH_HOTKEY_SHIFT)&PATCH_HOTKEY_MASK);
     if(expansion().Rampage()==cExpansion::EPsramPage) flags|=PATCH_PSRAM;
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)
     if(protection)
@@ -385,7 +414,7 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
   {
     if(!aMenu) saveManager().saveLastInfo(aFullPath);
     const u16 lameboy[]={'L','a','m','e','b','o','y'};
-    if(memcmp(aRomInfo.banner().titles[0],lameboy,sizeof(lameboy))==0)
+    if(gs().lameboy&&memcmp(aRomInfo.banner().titles[0],lameboy,sizeof(lameboy))==0)
     {
       expansion().SoftReset();
       cExpansion::SetShake(0xF0);
@@ -405,4 +434,18 @@ void autoLaunchRom(const std::string& aFullPath)
   DSRomInfo rominfo;
   rominfo.MayBeDSRom(aFullPath);
   if(rominfo.isDSRom()) launchRom(aFullPath,rominfo,false);
+}
+
+bool openWith(const std::string& aProgram,const std::string& aFile)
+{
+  DSRomInfo rominfo;
+  rominfo.MayBeDSRom(aProgram);
+  if(!rominfo.isDSRom()||!rominfo.isHomebrew()) return false;
+  saveManager().saveLastInfo(aFile);
+#if defined(_STORAGE_rpg)
+  return false; //loader has no place for arguments
+#else
+  //homebrew has no save file, loader takes argument from its place
+  return loadRom(aProgram,aFile,gs().homebrewreset?PATCH_SOFT_RESET:0,0,0);
+#endif
 }

@@ -28,6 +28,10 @@
 class cFont
 {
   public:
+    // only rows iClipTop..iClipBottom-1 are drawn
+    static s16 iClipTop;
+    static s16 iClipBottom;
+    static void SetClip(s16 aTop=0,s16 aBottom=SCREEN_HEIGHT) {iClipTop=aTop;iClipBottom=aBottom;};
     cFont();
     virtual ~cFont();
   public:
@@ -36,6 +40,7 @@ class cFont
   public:
     virtual void Info(const char* aString,u32* aWidth,u32* aSymbolCount)=0;
     virtual void Draw(u16* mem,s16 x,s16 y,const u8* aText,u16 color)=0;
+    virtual bool HasGlyph(u32 aCode) {return true;}
     virtual bool Load(const char* aFileName)=0;
     virtual u32 FontRAM(void);
 };

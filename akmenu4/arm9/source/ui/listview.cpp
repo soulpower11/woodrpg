@@ -22,6 +22,9 @@
 
 #include "ui.h"
 #include "listview.h"
+#include "font.h"
+#include <algorithm>
+#include <stdlib.h>
 //#include "gdi.h"
 //#include "files.h"
 //#include "dbgtool.h"
@@ -57,7 +60,13 @@ cListView::cListView( s32 x, s32 y, u32 w, u32 h, cWindow * parent, const std::s
     _selectionBarOpacity = 100;
     _engine = GE_MAIN;
     _touchMovedAfterTouchDown = false;
-
+    _scrollPosition = 0;
+    _scrollOffset = 0;
+    _scrollStart = 0;
+    _scrollVelocity = 0;
+    _scrolling = false;
+    _scrollKinetic = false;
+    _scrollMoved = false;
 }
 
 void cListView::arangeColumnsSize()
@@ -99,7 +108,7 @@ bool cListView::insertRow( size_t index, const std::vector< std::string > & text
     {
         std::string itemText;
         if( col >= texts.size() )
-            itemText = "Empty"; // Ä¬ÈÏ×Ö·û´®
+            itemText = ""; // Ä¬ÈÏ×Ö·û´®
         else
             itemText = texts[col];
 
@@ -124,6 +133,9 @@ void cListView::removeAllRows()
     _rows.clear();
     _selectedRowId = 0;
     _firstVisibleRowId = 0;
+    _scrollOffset = 0;
+    _scrolling = false;
+    _scrollKinetic = false;
     //_visibleRowCount = 0;
 }
 
@@ -131,7 +143,8 @@ void cListView::draw()
 {
     //dbg_printf( "cListView::draw %08x\n", this );
     //draw_frame();
-    drawSelectionBar();
+    updateKineticScroll();
+    if( !_scrolling ) drawSelectionBar();
     drawText();
 }
 
@@ -157,21 +170,22 @@ void cListView::drawSelectionBar()
 void cListView::drawText()
 {
     size_t columnCount = _columns.size();
-    size_t total = _visibleRowCount;
-    if(  total > _rows.size() - _firstVisibleRowId )
-        total = _rows.size() - _firstVisibleRowId;
+    size_t total = drawnRowCount();
 
+    cFont::SetClip( std::max( _position.y - 1, 0 ), std::min( (int)(_position.y + _size.y), SCREEN_HEIGHT ) );
     for( size_t i = 0; i < total; ++i )
     {
         for( size_t j = 0; j < columnCount; ++j )
         {
+            // hidden columns must not decide whether the row fits
+            if( 0 == _columns[j].width ) continue;
             s32 height=_rows[_firstVisibleRowId+i][j].lines()*gs().fontHeight;
             s32 itemX = _position.x + _columns[j].offset;
-            s32 itemY = _position.y + i * _rowHeight;
+            s32 itemY = _position.y + (s32)i * _rowHeight - _scrollOffset;
             s32 textY = itemY + ((_rowHeight - height - 1) >> 1);
-            if( textY + height > (s32)(_position.y + _size.y) )
+            if( !_scrolling && textY + height > (s32)(_position.y + _size.y) )
                 break;
-            if( _selectedRowId == _firstVisibleRowId+i/* && !_touchMovedAfterTouchDown */)
+            if( !_scrolling && _selectedRowId == _firstVisibleRowId+i/* && !_touchMovedAfterTouchDown */)
                 gdi().setPenColor( _textColorHilight, _engine );
             else
                 gdi().setPenColor( _textColor, _engine );
@@ -185,12 +199,23 @@ void cListView::drawText()
             }
         }
     }
+    cFont::SetClip();
     //dbg_printf( "total %d _visible_row_count %d\n", total, _visible_row_count );
+}
+
+u32 cListView::drawnRowCount()
+{
+    const u32 rows = _visibleRowCount + ( _scrollOffset ? 1 : 0 );
+    return std::min( rows, (u32)_rows.size() - _firstVisibleRowId );
 }
 
 void cListView::selectRow( int id )
 {
     if( 0 == _rows.size() ) return;
+
+    _scrolling = false;
+    _scrollKinetic = false;
+    _scrollOffset = 0;
 
     if( id > (int)_rows.size() - 1 ) id = (int)_rows.size() - 1;
     if( id < 0 ) id = 0;
@@ -252,7 +277,7 @@ cWindow& cListView::loadAppearance(const std::string& aFileName )
 u32 cListView::rowBelowPoint( const cPoint & pt )
 {
     if( windowRectangle().surrounds( pt ) ) {
-        u32 row = _firstVisibleRowId + (pt.y - position().y) / _rowHeight;
+        u32 row = _firstVisibleRowId + (pt.y - position().y + _scrollOffset) / _rowHeight;
         if( row > _rows.size() - 1)
             row = (u32)-1;
         return row;
@@ -280,32 +305,73 @@ bool cListView::process( const cMessage & msg )
     return ret;
 }
 
+// content follows the stylus
+void cListView::scrollByTouch( int distance )
+{
+    const int limit = std::max( (int)_rows.size() - (int)_visibleRowCount, 0 ) * _rowHeight * 16;
+    if( !_scrolling ) {
+        _scrolling = true;
+        _scrollPosition = _firstVisibleRowId * _rowHeight * 16;
+    }
+    _scrollPosition -= distance;
+    if( _scrollPosition <= 0 || _scrollPosition >= limit ) {
+        _scrollPosition = _scrollPosition <= 0 ? 0 : limit;
+        _scrollKinetic = false;
+    }
+    const int pixels = _scrollPosition / 16;
+    _firstVisibleRowId = pixels / _rowHeight;
+    _scrollOffset = pixels % _rowHeight;
+    if( ownerDraw.size() ) _scrollOffset = 0; // drawn by somebody else, whole rows only
+}
+
+void cListView::finishScroll()
+{
+    if( !_scrolling ) return;
+    const int rows = _firstVisibleRowId + ( _scrollOffset * 2 >= _rowHeight ? 1 : 0 );
+    _scrolling = false;
+    _scrollKinetic = false;
+    _scrollOffset = 0;
+    _scrollVelocity = 0;
+    scrollTo( rows );
+    selectRow( _firstVisibleRowId );
+}
+
+// the list keeps moving after a quick drag and slows down by itself
+void cListView::updateKineticScroll()
+{
+    if( !_scrolling ) return;
+    if( _scrollKinetic ) {
+        scrollByTouch( _scrollVelocity );
+        _scrollVelocity -= _scrollVelocity / 12;
+        if( abs( _scrollVelocity ) < 12 ) _scrollKinetic = false;
+        if( !_scrollKinetic ) finishScroll();
+    }
+    else {
+        if( !_scrollMoved ) _scrollVelocity /= 2; // stylus rests on the screen
+        _scrollMoved = false;
+    }
+}
+
 bool cListView::processTouchMessage( const cTouchMessage & msg )
 {
     bool ret = false;
 
-    static int sumOfMoveY = 0;
-
     if( msg.id() == cMessage::touchMove && isFocused() ) {
-        if( abs(msg.position().y) > 0 ) {
-            sumOfMoveY += msg.position().y;
+        int distance = msg.position().y * 16;
+        _scrollVelocity = ( _scrollVelocity + distance ) / 2;
+        _scrollMoved = true;
+        if( !_scrolling ) {
+            _scrollStart += distance;
+            distance = abs( _scrollStart ) > 3 * 16 ? _scrollStart : 0;
         }
-        if( sumOfMoveY > gs().scrollSpeed ) {
-            selectNext();
-            scrollTo( _firstVisibleRowId + 1 );
-            sumOfMoveY = 0;
+        if( distance && _rows.size() > _visibleRowCount ) {
             _touchMovedAfterTouchDown = true;
-        } else if( sumOfMoveY < -gs().scrollSpeed ) {
-            selectPrev();
-            scrollTo( _firstVisibleRowId - 1 );
-            sumOfMoveY = 0;
-            _touchMovedAfterTouchDown = true;
+            scrollByTouch( distance );
         }
         ret = true;
     }
 
     if( msg.id() == cMessage::touchUp ) {
-        sumOfMoveY = 0;
         if( !_touchMovedAfterTouchDown ) {
             u32 rbp = rowBelowPoint( cPoint(msg.position().x,msg.position().y) );
             if( rbp != (u32)-1 ) {
@@ -315,15 +381,25 @@ bool cListView::processTouchMessage( const cTouchMessage & msg )
                 }
             }
         }
+        if( _scrolling ) {
+            _scrollKinetic = abs( _scrollVelocity ) >= 32;
+            if( !_scrollKinetic ) finishScroll();
+        }
         _touchMovedAfterTouchDown = false;
         ret = true;
     }
 
     if( msg.id() == cMessage::touchDown ) {
-        _touchMovedAfterTouchDown = false;
-        u32 rbp = rowBelowPoint( cPoint(msg.position().x,msg.position().y) );
-        if( rbp != (u32)-1 ) {
-            selectRow( rbp );
+        // the first touch only stops a moving list
+        _touchMovedAfterTouchDown = _scrolling;
+        finishScroll();
+        _scrollVelocity = 0;
+        _scrollStart = 0;
+        if( !_touchMovedAfterTouchDown ) {
+            u32 rbp = rowBelowPoint( cPoint(msg.position().x,msg.position().y) );
+            if( rbp != (u32)-1 ) {
+                selectRow( rbp );
+            }
         }
         ret = true;
     }

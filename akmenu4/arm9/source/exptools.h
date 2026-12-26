@@ -49,14 +49,18 @@ class cExpansion
     cExpansion(): iId(0),iRamPage(ENorPage) {SetShake(8);OpenNorWrite();ReadNorFlashID();ChipReset();CloseNorWrite();};
     void Block_Erase(u32 blockAdd);
     void WriteNorFlash(u32 address,const u8* buffer,u32 size);
+    void NorReadMode(void);
     bool IsValid(void) {return iId;};
   private:
     void ReadNorFlashID(void);
     void ChipReset(void);
+    void BlockErasePlus(u32 blockAdd);
+    void WriteNorFlashPlus(u32 address,const u8* buffer,u32 size);
   private:
     enum
     {
-      FlashBase=0x08000000
+      FlashBase=0x08000000,
+      EPlusId=0x89168916 //3in1+
     };
   private:
     u32 iId;

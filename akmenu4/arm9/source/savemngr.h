@@ -36,6 +36,20 @@ typedef struct _SAVE_INFO_T
     u8    saveType;
 } SAVE_INFO;
 
+// savesize.bin (1.27+): sorted by rom version, then by game code
+typedef struct SAVE_INFO_SIZE_T
+{
+  u32 gameCode;
+  u8 romVersion;
+  u8 saveType;
+  u16 reserved;
+  bool operator<(const SAVE_INFO_SIZE_T& value) const
+  {
+    if(romVersion!=value.romVersion) return romVersion<value.romVersion;
+    return gameCode<value.gameCode;
+  }
+} SAVE_INFO_SIZE;
+
 enum SAVE_TYPE
 {
     ST_UNKNOWN = 0,
@@ -235,7 +249,7 @@ class cSaveManager
 
     SAVE_TYPE getSaveTypeByFile( const std::string & romFilename );
 
-    void updateSaveInfoByInfo( SAVE_INFO_EX & gameInfo );
+    void updateSaveInfoByInfo( SAVE_INFO_EX & gameInfo, u8 romVersion );
 
     static DISPLAY_SAVE_TYPE SaveTypeToDisplaySaveType(SAVE_TYPE aSaveType);
     static SAVE_TYPE DisplaySaveTypeToSaveType(DISPLAY_SAVE_TYPE aSaveType);
@@ -282,6 +296,8 @@ class cSaveManager
 #endif
 
     std::vector<SAVE_INFO> _saveList;
+
+    std::vector<SAVE_INFO_SIZE> _sizeList;
 
     std::vector<SAVE_INFO_EX> _customSaveList;
 

@@ -65,6 +65,7 @@ protected:
     bool _showMonth;
     bool _showDayX;
     bool _showDay;
+    bool _monday;
 
     bool _colonShow;
 };

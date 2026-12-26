@@ -282,7 +282,9 @@ void cRomInfoWnd::setFileInfo( const std::string & fullName, const std::string &
         filetime->tm_year + 1900, filetime->tm_mon+1, filetime->tm_mday,
         filetime->tm_hour, filetime->tm_min, filetime->tm_sec );
 
-    _fileSizeText = formatString( LANG("rom info", "file size").c_str(), getFriendlyFileSizeString(st.st_size).c_str() );
+    u64 size = (u32)st.st_size;
+    if( st.st_mode & S_IFDIR ) getDirSize( fullName, true, &size );
+    _fileSizeText = formatString( LANG("rom info", "file size").c_str(), getFriendlyFileSizeString(size).c_str() );
     _size = st.st_size;
 }
 

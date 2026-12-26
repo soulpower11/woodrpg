@@ -204,6 +204,7 @@ text = Gba roms with size more then 32M don't support!
 download play = Single Card Play
 cheating system = Cheat in Game(AR)
 reset in game = Reset in Game
+reset hotkey = Reset Hotkey
 dma = DMA mode
 protection = Bypass Protection
 linkage = Link with GBA

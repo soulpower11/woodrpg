@@ -18,6 +18,10 @@
     along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include <fcntl.h>
+#include <unistd.h>
+#include <errno.h>
+#include <string.h>
 #include <cstdio>
 #include <cstdlib>
 #include "inifile.h"
@@ -189,7 +193,18 @@ bool CIniFile::LoadIniFile(const std::string& FileName)
   if(FileName!="") m_sFileName=FileName;
 
   FILE* f=fopen(FileName.c_str(),"rb");
-
+  if(f)
+  {
+    //empty file is a result of interrupted saving
+    int first=fgetc(f);
+    if(EOF==first)
+    {
+      fclose(f);
+      f=NULL;
+    }
+    else fseek(f,0,SEEK_SET);
+  }
+  if(NULL==f) f=fopen((FileName+".new").c_str(),"rb");
   if(NULL==f) return false;
 
   //check for utf8 bom.
@@ -224,41 +239,73 @@ bool CIniFile::SaveIniFileModified(const std::string& FileName)
   return true;
 }
 
+int CIniFile::m_LastError=0;
+
+static bool sameContent(const char* name,const std::string& text)
+{
+  int f=open(name,O_RDONLY);
+  if(f<0) return false;
+  bool same=true;
+  size_t pos=0;
+  char buffer[512];
+  while(same)
+  {
+    ssize_t size=read(f,buffer,sizeof(buffer));
+    if(size<=0) break;
+    same=(pos+size<=text.length()&&0==memcmp(buffer,text.data()+pos,size));
+    pos+=size;
+  }
+  close(f);
+  return same&&pos==text.length();
+}
+
+//the old file is touched only when the new one is completely written and checked
 bool CIniFile::SaveIniFile(const std::string& FileName)
 {
   if(FileName!="")
     m_sFileName=FileName;
 
-  NandFast();
-  FILE* f=fopen(m_sFileName.c_str(),"wb");
-  if(NULL==f)
-  {
-    NandFlush();
-    return false;
-  }
-
+  std::string text;
   for(size_t ii=0;ii<m_FileContainer.size();ii++)
   {
     std::string& strline=m_FileContainer[ii];
     size_t notSpace=strline.find_first_not_of(' ');
+    if(strline.npos==notSpace) continue;
     strline=strline.substr(notSpace);
-    if(strline.find('[')==0&&ii>0)
-    {
-      if(!m_FileContainer[ii-1].empty()&&m_FileContainer[ii-1]!="")
-        fwrite("\r\n",1,2,f);
-    }
-    if(!strline.empty()&&strline!="")
-    {
-      fwrite(strline.c_str(),1,strline.length(),f);
-      fwrite("\r\n",1,2,f);
-    }
+    if(strline.find('[')==0&&ii>0) text+="\r\n";
+    text+=strline;
+    text+="\r\n";
   }
 
-  fclose(f);
+  const std::string temp=m_sFileName+".new";
+  m_LastError=0;
+  NandFast();
+  for(int attempt=0;attempt<3;++attempt)
+  {
+    int f=open(temp.c_str(),O_WRONLY|O_CREAT|O_TRUNC);
+    if(f<0)
+    {
+      m_LastError=100+errno;
+      continue;
+    }
+    ssize_t written=write(f,text.data(),text.length());
+    if(written!=(ssize_t)text.length()) m_LastError=200+errno;
+    else m_LastError=0;
+    if(0!=close(f)&&0==m_LastError) m_LastError=300+errno;
+    if(0==m_LastError&&!sameContent(temp.c_str(),text)) m_LastError=400+attempt;
+    if(0==m_LastError) break;
+  }
+  if(0==m_LastError)
+  {
+    unlink(m_sFileName.c_str());
+    if(0!=rename(temp.c_str(),m_sFileName.c_str())) m_LastError=500+errno;
+    else if(!sameContent(m_sFileName.c_str(),text)) m_LastError=600;
+  }
+  else unlink(temp.c_str());
   NandFlush();
 
+  if(m_LastError) return false;
   m_bModified=false;
-
   return true;
 }
 

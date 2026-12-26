@@ -29,17 +29,16 @@
 class cGlobalSettings
 {
 public:
-  enum TScrollSpeed
-  {
-    EScrollFast=4,
-    EScrollMedium=10,
-    EScrollSlow=16
-  };
   enum TViewMode
   {
     EViewList=0,
     EViewIcon=1,
-    EViewInternal=2
+    EViewInternal=2,
+    EViewSmall=3
+  };
+  enum TResetHotkey
+  {
+    EHotkeyCount=5
   };
   enum TSlot2Mode
   {
@@ -56,8 +55,9 @@ public:
 public:
 
     void loadSettings();
-    void saveSettings();
+    bool saveSettings();
     void updateSafeMode(void);
+    void checkSkin();
     static u32 CopyBufferSize(void);
     void nextBrightness(void);
 #if defined(_STORAGE_r4)
@@ -76,7 +76,6 @@ public:
     std::string startupFolder;
     bool        showHiddenFiles;
     bool        enterLastDirWhenBoot;
-    int         scrollSpeed;
     bool        showGbaRoms;
     int         viewMode;
     bool        gbaSleepHack;
@@ -93,6 +92,8 @@ public:
     bool        show12hrClock;
     bool        autorunWithLastRom;
     bool        homebrewreset;
+    u8          resetHotkey;
+    bool lameboy; //prepare 3in1 for lameboy
 };
 
 

@@ -79,6 +79,7 @@ class cFontPcf: public cFont
     ~cFontPcf();
     bool Load(const char* aFileName);
     void Draw(u16* mem,s16 x,s16 y,const u8* aText,u16 color);
+    bool HasGlyph(u32 aCode) {return iData&&iGlyphs&&aCode<0x10000&&SearchInternal(aCode)>=0;}
     void Info(const char* aString,u32* aWidth,u32* aSymbolCount);
     u32 FontRAM(void);
 };

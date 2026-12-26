@@ -20,6 +20,7 @@
 
 //�
 
+#include <algorithm>
 #include "savemngr.h"
 #include "inifile.h"
 #include "dsrom.h"
@@ -141,7 +142,7 @@ static bool loadSaveList(const std::string& filename,std::vector<SAVE_INFO_EX>& 
     if(1!=fread(&header,sizeof(header),1,f)) break;
     if(header.marker!=SAVE_INFO_EX_HEADER_MAGIC) break;
     data=new u8[header.itemSize*header.itemCount];
-    u32 copiedSize=std::min(header.itemSize,sizeof(SAVE_INFO_EX));
+    u32 copiedSize=std::min(header.itemSize,(u32)sizeof(SAVE_INFO_EX));
     if(header.itemCount!=fread(data,header.itemSize,header.itemCount,f)) break;
     buffer.resize(header.itemCount);
     for(u32 ii=0;ii<header.itemCount;ii++)
@@ -190,10 +191,28 @@ static bool loadOfficialSaveList(const std::string& filename,std::vector<SAVE_IN
   return true;
 }
 
+static bool loadSizeList(const std::string& filename,std::vector<SAVE_INFO_SIZE>& buffer)
+{
+  FILE* f=fopen(filename.c_str(),"rb");
+  if(NULL==f) return false;
+  bool res=false;
+  fseek(f,0,SEEK_END);
+  u32 filesize=ftell(f);
+  if(filesize&&0==(filesize%sizeof(SAVE_INFO_SIZE)))
+  {
+    buffer.resize(filesize/sizeof(SAVE_INFO_SIZE));
+    fseek(f,0,SEEK_SET);
+    res=(filesize==fread(&buffer[0],1,filesize,f));
+    if(!res) buffer.clear();
+  }
+  fclose(f);
+  return res;
+}
+
 bool cSaveManager::importSaveList( const std::string & customFile, const std::string & officialFile )
 {
   loadSaveList(customFile,_customSaveList);
-  loadOfficialSaveList(officialFile,_saveList);
+  if(!loadSizeList(officialFile,_sizeList)) loadOfficialSaveList(SFN_OLD_SAVELIST,_saveList);
   return true;
 }
 
@@ -994,7 +1013,17 @@ SAVE_TYPE cSaveManager::getSaveTypeByFile( const std::string & romFilename )
     return ST_UNKNOWN;
 }
 
-void cSaveManager::updateSaveInfoByInfo( SAVE_INFO_EX & gameInfo )
+static u8 findSaveType(const std::vector<SAVE_INFO_SIZE>& list,const SAVE_INFO_EX& gameInfo,u8 romVersion)
+{
+  SAVE_INFO_SIZE item;
+  memcpy(&item.gameCode,gameInfo.gameCode,sizeof(item.gameCode));
+  item.romVersion=romVersion;
+  std::vector<SAVE_INFO_SIZE>::const_iterator it=std::lower_bound(list.begin(),list.end(),item);
+  if(it!=list.end()&&!(item<*it)) return it->saveType;
+  return romVersion?findSaveType(list,gameInfo,0):(u8)ST_UNKNOWN; //list without this version
+}
+
+void cSaveManager::updateSaveInfoByInfo( SAVE_INFO_EX & gameInfo, u8 romVersion )
 {
     size_t saveCount = _customSaveList.size();
     for( size_t i = 0; i < saveCount; ++i )
@@ -1002,11 +1031,14 @@ void cSaveManager::updateSaveInfoByInfo( SAVE_INFO_EX & gameInfo )
         if( 0 == memcmp( &gameInfo, &_customSaveList[i], SAVE_INFO_EX_COMPARE_SIZE ) )
         {
             gameInfo=_customSaveList[i];
+            if(ST_UNKNOWN==gameInfo.saveType) gameInfo.saveType=findSaveType(_sizeList,gameInfo,romVersion);
             return;
         }
     }
 
     gameInfo.defaults();
+    gameInfo.saveType=findSaveType(_sizeList,gameInfo,romVersion);
+    if(ST_UNKNOWN!=gameInfo.saveType) return;
     saveCount=_saveList.size();
     for(size_t ii=0;ii<saveCount;ii++)
     {

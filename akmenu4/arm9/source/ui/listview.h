@@ -110,9 +110,9 @@ public:
 
     u32 selectedRowId(void) { return _selectedRowId; }
 
-    void selectNext() { selectRow( _selectedRowId + 1 ); }
+    void selectNext() { selectRow( _selectedRowId + 1 < _rows.size() ? _selectedRowId + 1 : 0 ); }
 
-    void selectPrev() { selectRow( _selectedRowId - 1 ); }
+    void selectPrev() { selectRow( _selectedRowId ? _selectedRowId - 1 : _rows.size() - 1 ); }
 
     u32 rowBelowPoint( const cPoint & pt );
 
@@ -148,6 +148,14 @@ protected:
 
 protected:
 
+    void scrollByTouch( int distance );
+
+    void updateKineticScroll();
+
+    void finishScroll();
+
+    u32 drawnRowCount();
+
     void drawSelectionBar();
 
     void drawText();
@@ -167,6 +175,13 @@ protected:
     u32        _visibleRowCount;
     u16        _rowsPerpage;
     bool    _touchMovedAfterTouchDown;
+    int        _scrollPosition; // distance from the first row, 1/16 pixel
+    int        _scrollOffset;   // hidden part of the first visible row, pixels
+    int        _scrollStart;    // drag distance before scrolling starts, 1/16 pixel
+    int        _scrollVelocity; // 1/16 pixel per frame
+    bool    _scrolling;
+    bool    _scrollKinetic;
+    bool    _scrollMoved;
 
     std::vector< cListColumn >        _columns;
     std::vector< itemVector >        _rows;

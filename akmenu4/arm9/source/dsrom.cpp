@@ -82,7 +82,7 @@ bool DSRomInfo::loadDSRomInfo( const std::string & filename, bool loadBanner )
     memcpy( _saveInfo.gameTitle, header.gameTitle, 12 );
     memcpy( _saveInfo.gameCode, header.gameCode, 4 );
     _saveInfo.gameCRC = header.headerCRC16;
-    saveManager().updateSaveInfoByInfo( _saveInfo );
+    saveManager().updateSaveInfoByInfo( _saveInfo, header.romversion );
     _romVersion=header.romversion;
 
     //dbg_printf( "save type %d\n", _saveInfo.saveType );

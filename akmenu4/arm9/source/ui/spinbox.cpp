@@ -91,18 +91,18 @@ void cSpinBox::selectItem( u32 id )
 
 void cSpinBox::selectNext()
 {
-    if( _items.size() - 1 == _selectedItemId )
+    if( _items.size() < 2 )
         return;
 
-    selectItem( _selectedItemId + 1 );
+    selectItem( _selectedItemId + 1 < _items.size() ? _selectedItemId + 1 : 0 );
 }
 
 void cSpinBox::selectPrev()
 {
-    if( 0 == _selectedItemId )
+    if( _items.size() < 2 )
         return;
 
-    selectItem( _selectedItemId - 1 );
+    selectItem( _selectedItemId ? _selectedItemId - 1 : _items.size() - 1 );
 }
 
 void cSpinBox::insertItem( const std::string & item, u32 position )

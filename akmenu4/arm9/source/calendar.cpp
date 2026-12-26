@@ -38,6 +38,7 @@ cCalendar::cCalendar() : cWindow( NULL, "calendar" )
     _showMonth = false;
     _showDayX = false;
     _showDay = false;
+    _monday = false;
 }
 
 void cCalendar::init()
@@ -60,6 +61,7 @@ cWindow& cCalendar::loadAppearance(const std::string& aFileName )
     _daySize.y = ini.GetInt( "calendar day", "dh", 14 );
     _dayHighlightColor = ini.GetInt( "calendar day", "highlightColor", 0xfc00 );
     _showDay = ini.GetInt( "calendar day", "show", _showDay );
+    _monday = ini.GetInt( "calendar day", "monday", _monday );
 
     _dayxPosition.x = ini.GetInt( "calendar dayx", "x", 0 );
     _dayxPosition.y = ini.GetInt( "calendar dayx", "y", 28 );
@@ -108,7 +110,7 @@ void cCalendar::drawDayNumber( u8 day )
 
 u8 cCalendar::weekDayOfFirstDay()
 {
-    return (datetime().weekday() + 7 - (( datetime().day() - 1) % 7)) % 7;
+    return (datetime().weekday() + (_monday ? 6 : 0) + 7 - (( datetime().day() - 1) % 7)) % 7;
 }
 
 void cCalendar::drawNumber( const akui::cPoint& position, u32 index, u32 value )

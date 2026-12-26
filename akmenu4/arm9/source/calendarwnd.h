@@ -24,6 +24,8 @@
 #include <nds.h>
 #include "form.h"
 #include "singleton.h"
+#include "bmp15.h"
+#include <vector>
 
 class cCalendarWnd : public akui::cForm
 {
@@ -41,9 +43,20 @@ public:
 
     void draw();
 
+    bool animate(); // called every vblank, returns true when top screen must be redrawn
+
 protected:
 
+    void loadFrames();
+
     cBMP15 _background;
+
+    // skin animation: ui/<skin>/frames/*.bmp, shown in alphabetical order
+    std::vector< cBMP15 > _frames;
+    akui::cPoint _framesPosition;
+    u32 _frame;
+    u32 _duration; // of one frame, in vblanks
+    u32 _counter;
 
 };
 

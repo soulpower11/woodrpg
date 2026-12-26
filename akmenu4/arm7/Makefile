@@ -15,6 +15,12 @@ include $(DEVKITARM)/ds_rules
 # all directories are relative to this makefile
 #---------------------------------------------------------------------------------
 STORAGE		?=	rpg
+# Ace3DS+ shares the original R4 code paths and only changes the card driver
+ifeq ($(STORAGE),ace3dsp)
+STORAGEDEF	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp
+else
+STORAGEDEF	:=	-D_STORAGE_$(STORAGE)
+endif
 BUILD		:=	$(STORAGE)/build
 SOURCES		:=	source
 INCLUDES	:=	include $(BUILD)
@@ -36,7 +42,7 @@ CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions -fno-rtti
 
 
 ASFLAGS	:=	-g $(ARCH)
-LDFLAGS	=	-specs=../../specs/ds_arm7.specs -g $(ARCH) -mno-fpu -Wl,-Map,$(notdir $*).map
+LDFLAGS	=	-specs=../../specs/ds_arm7.specs -g $(ARCH) -B$(DEVKITARM)/lib/ -Wl,-Map,$(notdir $*).map
 
 LIBS	:=	-lunds7
 
@@ -106,6 +112,8 @@ clean:
 else
 
 DEPENDS	:=	$(OFILES:.o=.d)
+# relink when one of our own libraries changes
+LIBFILES	:=	$(foreach dir,$(LIBDIRS),$(wildcard $(dir)/lib/*.a))
 
 #---------------------------------------------------------------------------------
 # main targets
@@ -115,7 +123,7 @@ $(ARM7BIN)	:	$(ARM7ELF)
 	@echo built ... $(notdir $@)
 
 
-$(ARM7ELF)	:	$(OFILES) $(CRT)
+$(ARM7ELF)	:	$(OFILES) $(LIBFILES) $(CRT)
 	@echo linking $(notdir $@)
 	@$(LD)  $(LDFLAGS) $(OFILES) $(LIBPATHS) $(LIBS) -o $@
 

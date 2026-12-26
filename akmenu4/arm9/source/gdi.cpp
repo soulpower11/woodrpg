@@ -172,6 +172,7 @@ void cGdi::activeFbMain(void)
 
     _bufferMain1 = (u16 *)0x06000000;
     _bufferMain2 = (u16 *)new u32[256*192];
+    zeroMemory( _bufferMain2, 256*192*4 ); //it is shown once before everything is drawn
     _bufferMain3 = (u16 *)0x06020000;
 
     setMainEngineLayer( MEL_UP );
@@ -631,7 +632,7 @@ void cGdi::present( GRAPHICS_ENGINE engine )
 
     } else if ( GE_SUB == engine ) { // ·­×ª¸±ÒýÇæ
         if( SEM_GRAPHICS == _subEngineMode )
-            dmaCopyWordsGdi( 3, (void *)_bufferSub2, (void *)_bufferSub1, 256 * 192 * 2 );
+            dmaCopyWordsGdi( 2, (void *)_bufferSub2, (void *)_bufferSub1, 256 * 192 * 2 );
         //else if( SEM_TEXT == _subEngineMode )
         //    dmaCopyWords( 3, (void *)_bufferSub3, (void *)_bufferSub1, 32768 );
         fillMemory( (void *)_bufferSub2, 0x18000, 0xffffffff );

@@ -45,7 +45,9 @@ public:
     {
         VM_LIST = 0,
         VM_ICON,
-        VM_INTERNAL
+        VM_INTERNAL,
+        VM_SMALL,
+        VM_COUNT
     };
 
     enum //COLUMN_LIST
@@ -55,7 +57,8 @@ public:
         INTERNALNAME_COLUMN = 2,
         REALNAME_COLUMN = 3,
         SAVETYPE_COLUMN = 4,
-        FILESIZE_COLUMN = 5
+        FILESIZE_COLUMN = 5,
+        SINGLELINE_COLUMN = 6 // internal name in one line, for small icons
     };
 
 public:
@@ -85,6 +88,10 @@ public:
     std::string getSelectedFullPath();
 
     std::string getSelectedShowName();
+
+    bool selectByPath( const std::string & fullPath );
+
+    void reloadDir( void ); // keeps selection
 
     VIEW_MODE getViewMode() { return _viewMode; }
 

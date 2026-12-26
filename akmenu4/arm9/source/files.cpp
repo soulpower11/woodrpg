@@ -293,9 +293,32 @@ bool renameFile( const std::string & oldName, const std::string & newName )
     return true;
 }
 
+// removes a file, or a directory with everything inside
+static bool removeTree( const std::string & path, bool isDirectory )
+{
+    if( isDirectory ) {
+        std::vector< std::pair< std::string, bool > > items;
+        DIR_ITER * dir = diropen( (path + "/").c_str() );
+        if( NULL == dir )
+            return false;
+        char name[MAX_FILENAME_LENGTH];
+        struct stat st;
+        while( 0 == dirnext( dir, name, &st ) ) {
+            if( strcmp( name, "." ) && strcmp( name, ".." ) )
+                items.push_back( std::make_pair( path + "/" + name, 0 != (st.st_mode & S_IFDIR) ) );
+        }
+        dirclose( dir );
+        for( size_t i = 0; i < items.size(); ++i ) {
+            if( !removeTree( items[i].first, items[i].second ) )
+                return false;
+        }
+    }
+    return 0 == unlink( path.c_str() );
+}
+
 bool deleteFile( const std::string & filename )
 {
-    if( "" == filename )
+    if( filename.size() <= 6 ) // never touch root of a disk ("fat0:/")
         return false;
 
     struct stat destSt;
@@ -321,12 +344,9 @@ bool deleteFile( const std::string & filename )
         return false;
     }
 
-    int ret = unlink( realname.c_str() );
-    if( 0 != ret ) {
-        if( EACCES == errno ) {
-            messageBox( NULL, LANG("do not delete directory","title"), LANG("do not delete directory","text"), MB_OK );
-        }
-        return false;
+    if( !removeTree( realname, 0 != (destSt.st_mode & S_IFDIR) ) ) {
+        messageBox( NULL, LANG("do not delete directory","title"), LANG("do not delete directory","text"), MB_OK );
+        return true; // a part of the directory may be gone, refresh the list
     }
     cFavorites::RemoveFromFavorites(filename);
     return true;

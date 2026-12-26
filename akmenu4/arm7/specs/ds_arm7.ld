@@ -42,12 +42,12 @@ SECTIONS
 		*(.gnu.warning)
 		*(.glue_7t) *(.glue_7) *(.vfp11_veneer)
 		. = ALIGN(4);  /* REQUIRED. LD is flaky without it. */
-	} >iwram = 0xff
+	} >iwram AT>awram = 0xff
 
 	.fini           :
 	{
 		KEEP (*(.fini))
-	} >iwram =0xff
+	} >iwram AT>awram =0xff
 
 	__text_end = . ;
 
@@ -60,11 +60,11 @@ SECTIONS
 		*(.gnu.linkonce.r*)
 		SORT(CONSTRUCTORS)
 		. = ALIGN(4);   /* REQUIRED. LD is flaky without it. */
-	} >iwram = 0xff
+	} >iwram AT>awram = 0xff
 
-	.ARM.extab   : { *(.ARM.extab* .gnu.linkonce.armextab.*) } >iwram
+	.ARM.extab   : { *(.ARM.extab* .gnu.linkonce.armextab.*) } >iwram AT>awram
 	__exidx_start = .;
-	.ARM.exidx   : { *(.ARM.exidx* .gnu.linkonce.armexidx.*) } >iwram
+	.ARM.exidx   : { *(.ARM.exidx* .gnu.linkonce.armexidx.*) } >iwram AT>awram
 	__exidx_end = .;
 
 /* Ensure the __preinit_array_start label is properly aligned.  We
@@ -73,13 +73,13 @@ SECTIONS
    be empty, which isn't pretty.  */
 	. = ALIGN(32 / 8);
 	PROVIDE (__preinit_array_start = .);
-	.preinit_array     : { KEEP (*(.preinit_array)) } >iwram = 0xff
+	.preinit_array     : { KEEP (*(.preinit_array)) } >iwram AT>awram = 0xff
 	PROVIDE (__preinit_array_end = .);
 	PROVIDE (__init_array_start = .);
-	.init_array     : { KEEP (*(.init_array)) } >iwram = 0xff
+	.init_array     : { KEEP (*(.init_array)) } >iwram AT>awram = 0xff
 	PROVIDE (__init_array_end = .);
 	PROVIDE (__fini_array_start = .);
-	.fini_array     : { KEEP (*(.fini_array)) } >iwram = 0xff
+	.fini_array     : { KEEP (*(.fini_array)) } >iwram AT>awram = 0xff
 	PROVIDE (__fini_array_end = .);
 
 	.ctors :
@@ -95,7 +95,7 @@ SECTIONS
 		KEEP (*(SORT(.ctors.*)))
 		KEEP (*(.ctors))
 		. = ALIGN(4);   /* REQUIRED. LD is flaky without it. */
-	} >iwram = 0xff
+	} >iwram AT>awram = 0xff
 
 	.dtors :
 	{
@@ -104,21 +104,21 @@ SECTIONS
 		KEEP (*(SORT(.dtors.*)))
 		KEEP (*(.dtors))
 		. = ALIGN(4);   /* REQUIRED. LD is flaky without it. */
-	} >iwram = 0xff
+	} >iwram AT>awram = 0xff
 
 	.eh_frame :
 	{
 		KEEP (*(.eh_frame))
 		. = ALIGN(4);   /* REQUIRED. LD is flaky without it. */
-	} >iwram = 0xff
+	} >iwram AT>awram = 0xff
 
 	.gcc_except_table :
 	{
 		*(.gcc_except_table)
 		. = ALIGN(4);   /* REQUIRED. LD is flaky without it. */
-	} >iwram = 0xff
-	.jcr            : { KEEP (*(.jcr)) } >iwram = 0
-	.got            : { *(.got.plt) *(.got) } >iwram = 0
+	} >iwram AT>awram = 0xff
+	.jcr            : { KEEP (*(.jcr)) } >iwram AT>awram = 0
+	.got            : { *(.got.plt) *(.got) } >iwram AT>awram = 0
 
 	
 	.iwram ALIGN(4) :
@@ -126,7 +126,7 @@ SECTIONS
 		*(.iwram)
 		*iwram.*(.text)
 		. = ALIGN(4);   /* REQUIRED. LD is flaky without it. */
-	} >iwram = 0xff
+	} >iwram AT>awram = 0xff
 
 
 	.data ALIGN(4) : 	{
@@ -138,7 +138,7 @@ SECTIONS
 		. = ALIGN(4);
 		__data_end = ABSOLUTE(.) ;
 		__iwram_end = ABSOLUTE(.);
-	} >iwram = 0xff
+	} >iwram AT>awram = 0xff
 
 
 

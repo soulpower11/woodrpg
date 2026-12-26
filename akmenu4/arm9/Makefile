@@ -15,6 +15,12 @@ include $(DEVKITARM)/ds_rules
 # all directories are relative to this makefile
 #---------------------------------------------------------------------------------
 STORAGE		?=	rpg
+# Ace3DS+ shares the original R4 code paths and only changes the card driver
+ifeq ($(STORAGE),ace3dsp)
+STORAGEDEF	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp
+else
+STORAGEDEF	:=	-D_STORAGE_$(STORAGE)
+endif
 BUILD		:=	$(STORAGE)/build
 SOURCES		:=	source source/ui ../share source/font
 INCLUDES	:=	source source/ui ../share source/font $(BUILD)
@@ -33,12 +39,12 @@ CFLAGS	:=	-g -Wall -Os\
 			-ffast-math \
 			$(ARCH)
 
-CFLAGS	+=	$(INCLUDE) -DARM9 -fno-dwarf2-cfi-asm -D_STORAGE_$(STORAGE)
+CFLAGS	+=	$(INCLUDE) -DARM9 -fno-dwarf2-cfi-asm $(STORAGEDEF)
 CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions
 #--ansi
 
-ASFLAGS	:=	-g $(ARCH) -march=armv5te -mtune=arm946e-s -D_STORAGE_$(STORAGE)
-LDFLAGS	=	-specs=../../specs/ds_arm9.specs -g $(ARCH) -mno-fpu -Wl,-Map,$(notdir $*.map)
+ASFLAGS	:=	-g $(ARCH) -march=armv5te -mtune=arm946e-s $(STORAGEDEF)
+LDFLAGS	=	-specs=../../specs/ds_arm9.specs -g $(ARCH) -B$(DEVKITARM)/lib/ -Wl,-Map,$(notdir $*.map)
 
 #---------------------------------------------------------------------------------
 # any extra libraries we wish to link with the project
@@ -55,6 +61,9 @@ LIBDIRS	+=	$(LIBIORPG)
 endif
 ifeq ($(STORAGE),r4)
 LIBDIRS	+=	$(LIBIOR4)
+endif
+ifeq ($(STORAGE),ace3dsp)
+LIBDIRS	+=	$(LIBIOACE3DSP)
 endif
 ifeq ($(STORAGE),ak2i)
 LIBDIRS	+=	$(LIBIOAK2I)
@@ -122,6 +131,8 @@ clean:
 else
 
 DEPENDS	:=	$(OFILES:.o=.d)
+# relink when one of our own libraries changes
+LIBFILES	:=	$(foreach dir,$(LIBDIRS),$(wildcard $(dir)/lib/*.a))
 
 #---------------------------------------------------------------------------------
 # main targets
@@ -130,9 +141,9 @@ $(ARM9BIN)	:	$(ARM9ELF)
 	@$(OBJCOPY) -O binary $< $@
 	@echo built ... $(notdir $@)
 
-$(ARM9ELF)	:	$(OFILES)
+$(ARM9ELF)	:	$(OFILES) $(LIBFILES)
 	@echo linking $(notdir $@)
-	@$(LD)  $(LDFLAGS) $(OFILES) $(LIBPATHS) $(LIBS) -o $@
+	@$(LD)  $(LDFLAGS) $(OFILES) $(LIBPATHS) $(LIBS) $(SYSOBJ9) -o $@
 
 #---------------------------------------------------------------------------------
 # you need a rule like this for each extension you use as binary data

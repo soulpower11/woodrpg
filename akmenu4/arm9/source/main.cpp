@@ -53,6 +53,9 @@
 #include "sram.h"
 #include "exptools.h"
 #include "romlauncher.h"
+#include "unicode.h"
+#include <fcntl.h>
+#include <unistd.h>
 
 using namespace akui;
 
@@ -63,6 +66,29 @@ void __libnds_exit(int rc) {}
 #ifdef __cplusplus
 }
 #endif
+
+// MoonShell 2 leaves the name of a program to start in this file
+static std::string readExtLink(void)
+{
+  std::string result;
+  int f=open("fat0:/moonshl2/extlink.dat",O_RDWR);
+  if(f<0) return result;
+  u32 id=0;
+  if(sizeof(id)==read(f,&id,sizeof(id))&&0x30545845==id) //EXT0
+  {
+    ALIGN(4) u16 name[256];
+    if(0x610==lseek(f,0x610,SEEK_SET)&&sizeof(name)==read(f,name,sizeof(name)))
+    {
+      name[255]=0;
+      if(name[0]) result="fat0:"+unicode_to_local_string(name,256,NULL);
+    }
+    id=0; //use it only once
+    lseek(f,0,SEEK_SET);
+    write(f,&id,sizeof(id));
+  }
+  close(f);
+  return result;
+}
 
 int main(void)
 {
@@ -236,6 +262,9 @@ int main(void)
       }
     }
 
+    std::string extLink=readExtLink();
+    if(""!=extLink) autoLaunchRom(extLink);
+
     if(gs().autorunWithLastRom&&"..."!=lastFile)
     {
       INPUT & inputs = updateInput();
@@ -244,6 +273,7 @@ int main(void)
 
     dbg_printf("lastDirectory '%s'\n", lastDirectory.c_str() );
     if(!wnd->_mainList->enterDir("..."!=lastDirectory?lastDirectory:gs().startupFolder)) wnd->_mainList->enterDir("...");
+    if("..."!=lastFile) wnd->_mainList->selectByPath(lastFile);
 
     if(*(u32*)0x04000604) fifoSendValue32(FIFO_USER_01,MENU_MSG_SHUTDOWN);
 

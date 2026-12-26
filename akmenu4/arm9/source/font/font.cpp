@@ -104,3 +104,6 @@ u32 cFont::FontRAM(void)
 {
   return 0;
 }
+
+s16 cFont::iClipTop=0;
+s16 cFont::iClipBottom=SCREEN_HEIGHT;
