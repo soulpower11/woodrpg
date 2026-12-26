@@ -209,6 +209,8 @@ protection = プロテクト回避
 linkage = GBAとリンク
 sd save = SDに直接セーブ
 homebrew reset = Reset in Homebrew
+reset hotkey = Reset Hotkey
+rts = Real Time Save
 
 [switches]
 Enable = オン
@@ -236,6 +238,7 @@ filelist style = ファイルリストのスタイル
 oldschool = 簡易
 modern = アイコン
 internal = 内部情報
+small = Small icons
 animation = アニメ
 12 hour = 12-hour clock
 
@@ -274,5 +277,31 @@ flash memory = Flash Memory
 microsd card = microSD Card
 slot2 card = Slot2 Card
 favorites = Favorites
+
+[hotkeys]
+l-r-a-b-↓ = l-r-a-b-↓
+l-r-b-y-↓ = l-r-b-y-↓
+l-r-a-b-x-y = l-r-a-b-x-y
+b-y-touch = b-y-touch
+start-r-touch = start-r-touch
+
+[updater]
+update = Update
+update ? = Do you want to update?
+updater = Update module
+menu = Main module
+savesize.bin = savesize.bin
+cheats = Cheats DB
+connecting = Connecting
+failed = failed
+updated = updated
+fresh = already updated
+stop = Do you want to stop transfer?
+download = Downloaded %d bytes
+unpack = Unpacking
+
+[crc32]
+crc32 = CRC32
+calculation = CRC32を計算する
 
 [end]

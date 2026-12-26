@@ -209,6 +209,8 @@ protection = 反制燒錄保護
 linkage = Link with GBA
 sd save = Save directly to SD
 homebrew reset = Reset in Homebrew
+reset hotkey = Reset Hotkey
+rts = Real Time Save
 
 [switches]
 Enable = 開啟
@@ -236,6 +238,7 @@ filelist style = 列表格式
 oldschool = 傳統
 modern = 圖示
 internal = 遊戲標題
+small = Small icons
 animation = 動畫
 12 hour = 12-hour clock
 
@@ -274,5 +277,31 @@ flash memory = Flash Memory
 microsd card = microSD Card
 slot2 card = Slot2 Card
 favorites = Favorites
+
+[hotkeys]
+l-r-a-b-↓ = l-r-a-b-↓
+l-r-b-y-↓ = l-r-b-y-↓
+l-r-a-b-x-y = l-r-a-b-x-y
+b-y-touch = b-y-touch
+start-r-touch = start-r-touch
+
+[updater]
+update = Update
+update ? = Do you want to update?
+updater = Update module
+menu = Main module
+savesize.bin = savesize.bin
+cheats = Cheats DB
+connecting = Connecting
+failed = failed
+updated = updated
+fresh = already updated
+stop = Do you want to stop transfer?
+download = Downloaded %d bytes
+unpack = Unpacking
+
+[crc32]
+crc32 = CRC32
+calculation = 計算 CRC32
 
 [end]

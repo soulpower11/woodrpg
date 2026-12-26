@@ -59,8 +59,8 @@ title = Confirmare
 text = Fişierul nu se poate recupera dupa ştergere, continuaţi ştergerea "%s"?
 
 [do not delete directory]
-title = Avertizare
-text = Directorul nu este gol, nu se poate şterge.
+title = Eroare
+text = Operaţiunea de ştergere oprită!
 
 [restore save fail]
 title = Eroare
@@ -209,6 +209,8 @@ protection = Bypass protecţie
 linkage = Leagă cu GBA
 sd save = Salvează direct pe cardul SD
 homebrew reset = Resetare în Homebrew
+reset hotkey = Comandă de Resetare
+rts = Real Time Save
 
 [switches]
 Enable = Activ
@@ -236,6 +238,7 @@ filelist style = Stilul listei de fişiere
 oldschool = Old school
 modern = Modern
 internal = Internal
+small = Icoane Mici
 animation = Animaţie
 12 hour = Mod de 12 ore
 
@@ -274,5 +277,31 @@ flash memory = Memorie Flash
 microsd card = Card microSD
 slot2 card = Card Slot2
 favorites = Favoriţi
+
+[hotkeys]
+l-r-a-b-↓=l-r-a-b-↓
+l-r-b-y-↓=l-r-b-y-↓
+l-r-a-b-x-y=l-r-a-b-x-y
+b-y-touch=b-y-ecran
+start-r-touch=start-r-ecran
+
+[updater]
+update = Update
+update ? = Vreţi să faceţi Update?
+updater = Modul Update
+menu = Modul principal
+savesize.bin = savesize.bin
+cheats = DB Trişări
+connecting = Conectare
+failed = eşuat
+updated = updatat
+fresh = deja updatat
+stop = Vreţi să opriţi transferul?
+download = Downloadat %d bytes
+unpack = Despachetare
+
+[crc32]
+crc32 = CRC32
+calculation = Calculare CRC32
 
 [end]

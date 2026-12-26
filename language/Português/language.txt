@@ -40,11 +40,11 @@ text = Esta pasta já contém um arquivo com o mesmo nome. Gostaria de substitui
 
 [copy dest is directory]
 title = Erro copiando arquivo ou pasta.
-text = Já existe uma pasta com o mesmo nome. Não é possivel copiar o arquivo.
+text = Já existe uma pasta com o mesmo nome. Não é possível copiar o arquivo.
 
 [move dest is directory]
 title = Erro movendo arquivo ou pasta.
-text = Já existe uma pasta com o mesmo nome. Não é possivel mover o arquivo.
+text = Já existe uma pasta com o mesmo nome. Não é possível mover o arquivo.
 
 [no copy dir]
 title = Erro copiado/colando pasta.
@@ -109,7 +109,7 @@ tab2 = Funcionalidades
 
 [system setting]
 title = Configurações do sistema
-safe mode = Safe Mode
+safe mode = Modo de Segurança
 
 [rom info]
 title = Detalhes do Arquivo
@@ -158,11 +158,11 @@ item1 = Habilitado
 [language]
 text = Interface de linguagem
 ja = 日本語
-en = english
-fr = français
-de = deutsch
-it = italiano
-es = español
+en = English
+fr = Français
+de = Deutsch
+it = Italiano
+es = Español
 
 [ui style]
 text = Tema de interface
@@ -208,7 +208,9 @@ dma = Modo DMA
 protection = Ignorar Proteção
 linkage = Link com GBA
 sd save = Salvar diretamente no SD
-homebrew reset = Reset in Homebrew
+homebrew reset = Resetar Homebrew
+reset hotkey = Atalho do Soft-Reset
+rts = Real Time Save
 
 [switches]
 Enable = Habilitado
@@ -236,22 +238,23 @@ filelist style = Estilo de listagem de arquivos
 oldschool = Old school
 modern = Moderno
 internal = Interno
+small = Small icons
 animation = Animação
-12 hour = 12-hour clock
+12 hour = Modo 12-horas
 
 [gba settings]
 title = Configurações GBA
 sleephack = Modo dormir GBA
 autosave = Criar backup do save de GBA ao iniciar
-mode = Slot-2 mode
-modegba = gba
-modends = nds
-modeask = ask
-modetext = Launch slot-2 in NDS mode?
+mode = Modo Slot-2
+modegba = GBA
+modends = NDS
+modeask = Solicitar
+modetext = Iniciar slot-2 em modo NDS?
 
 [sd save]
 title = Aviso
-text = Este jogo não pode ser iniciado apartir da Memória Flash Interna do R4/M3, favor copiar o jogo sa Memória Interna do R4/M3 para o cartão SD e tente novamente.
+text = Este jogo não pode ser iniciado a partir da Memória Flash Interna do R4/M3, favor copiar o jogo na Memória Interna do R4/M3 para o cartão SD e tente novamente.
 
 [icon]
 icon = Mostrar ícone
@@ -262,7 +265,7 @@ firmware = Firmware
 [cheats]
 title = Cheats
 info = Mais…
-deselect = Deselect all
+deselect = Desmarc. todos
 
 [saveslot]
 title = Copiar Save Slot de Origem
@@ -270,9 +273,35 @@ confirm = Tem certeza que deseja copiar o save do slot?
 target slot = Salvar Save Slot de Destino
 
 [mainlist]
-flash memory = Flash Memory
+flash memory = Memória Flash
 microsd card = microSD Card
 slot2 card = Slot2 Card
-favorites = Favorites
+favorites = Favoritos
+
+[hotkeys]
+l-r-a-b-↓ = L-R-A-B-↓
+l-r-b-y-↓ = L-R-B-Y-↓
+l-r-a-b-x-y = L-R-A-B-X-Y
+b-y-touch = B-Y-TelaTouch
+start-r-touch = Start-R-TelaTouch
+
+[updater]
+update = Update
+update ? = Do you want to update?
+updater = Update module
+menu = Main module
+savesize.bin = savesize.bin
+cheats = Cheats DB
+connecting = Connecting
+failed = failed
+updated = updated
+fresh = already updated
+stop = Do you want to stop transfer?
+download = Downloaded %d bytes
+unpack = Unpacking
+
+[crc32]
+crc32 = CRC32
+calculation = Calculating CRC32
 
 [end]

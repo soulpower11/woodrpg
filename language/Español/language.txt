@@ -1,4 +1,11 @@
-﻿// Spanish language file for the Wood Firmwares by Yellow Wood Goblin. Modified and updated by PabloACZ. Very thanks to germich3, pichon64, Mhetralla and pepeluis33, for starting the translation project.
+﻿// Spanish language file for the Wood Firmwares by Yellow Wood Goblin:
+// Modified and updated by PabloACZ.
+// Very thanks to germich3, pichon64, Mhetralla and pepeluis33, for starting the translation project.
+// ______________________________________________________________
+//
+// Archivo de idioma español para los Firmwares Wood de Yellow Wood Goblin:
+// Modificado y actualizado por PabloACZ.
+// Agradecimientos a germich3, pichon64, Mhetralla y pepeluis33 por comenzar este proyecto.
 
 [font]
 main = liberation.pcf
@@ -60,7 +67,7 @@ text = El elemento no podrá ser recuperado si se elimina. ¿Borrar "%s" de toda
 
 [do not delete directory]
 title = Error
-text = El directorio no está vacío. No puede eliminarse.
+text = Eliminación de datos abortada.
 
 [restore save fail]
 title = Error
@@ -209,6 +216,8 @@ protection = Sobrepasar la protección AP
 linkage = Enlazar con GBA (SLOT-2)
 sd save = Guardar directamente en la SD
 homebrew reset = SoftReset en apps. homebrew
+reset hotkey = Comb. botones del SoftReset
+rts = Real Time Save
 
 [switches]
 Enable = sí
@@ -236,6 +245,7 @@ filelist style = Estilo de la lista de archivos
 oldschool = antiguo
 modern = moderno
 internal = detallado
+small = íconos pequeños
 animation = Animación de íconos
 12 hour = Sistema horario de 12 horas
 
@@ -274,5 +284,31 @@ flash memory = Memoria flash
 microsd card = Tarjeta micro SD
 slot2 card = Flashcard de SLOT-2
 favorites = Favoritos
+
+[hotkeys]
+l-r-a-b-↓ = l+r+a+b+↓
+l-r-b-y-↓ = l+r+b+y+↓
+l-r-a-b-x-y = l+r+a+b+x+y
+b-y-touch = b+y+p.táctil
+start-r-touch = start+r+p.táctil
+
+[updater]
+update = Actualizar
+update ? = ¿Seguro de que quieres actualizar estos datos?
+updater = Módulo updater.dat
+menu = Firmware Wood
+savesize.bin = savesize.bin
+cheats = USRCHEAT.DAT
+connecting = Conectando
+failed = actualización fallida
+updated = actualizado correctamente
+fresh = ya tienes la última versión
+stop = ¿Quieres parar la transferencia?
+download = %d bytes descargados
+unpack = Descomprimiendo
+
+[crc32]
+crc32 = CRC32
+calculation = Calculando CRC32…
 
 [end]
