@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wood R.P.G. game check</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7f4;--fg:#1d211a;--dim:#5e6658;--line:#cfd5c8;--card:#fff;--ok:#2c6e1f;--bad:#b3261e;--note:#8a5a00}
+@media(prefers-color-scheme:dark){:root{--bg:#161914;--fg:#e8ebe4;--dim:#a2ab9a;--line:#3a4135;--card:#1f231c;--ok:#8fd17d;--bad:#ff9d94;--note:#f0c060}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:32px 16px}h1{font-size:26px;margin:0 0 8px}p{margin:0 0 16px;max-width:65ch}
+#drop{border:2px dashed var(--line);border-radius:8px;background:var(--card);padding:28px 16px;text-align:center}#drop.over{border-color:var(--ok)}
+button{font:inherit;padding:8px 16px;margin:4px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+button:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+progress{width:100%;margin-top:16px}#state{margin:8px 0 16px;color:var(--dim)}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:8px;border-top:1px solid var(--line)}
+td:first-child{overflow-wrap:anywhere;min-width:180px}.ok{color:var(--ok)}.bad{color:var(--bad)}.note{color:var(--note)}small{color:var(--dim);display:block}
+[hidden]{display:none!important}
+</style></head><body><main>
+<h1>Wood R.P.G. game check</h1>
+<p>Runs the game patcher of the loader on your .nds files and looks for problems: parts which overlap in memory, save states which can not work, card checks which are not found. Your games are only read on this computer, nothing is uploaded.</p>
+<div id="drop"><p style="margin:0 auto 8px">Drop .nds files or a folder here, or</p>
+<button id="folder">Choose a folder</button><button id="files">Choose files</button>
+<input id="in1" type="file" webkitdirectory hidden><input id="in2" type="file" accept=".nds" multiple hidden></div>
+<progress id="bar" value="0" max="1" hidden></progress><div id="state" role="status"></div>
+<div id="result" hidden><button id="copy">Copy report</button><button id="save">Save report</button> <label><input type="checkbox" id="all"> Show games without problems</label>
+<div class="wrap"><table><thead><tr><th>Game</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+</main>
+<script id="check" type="text/plain">/*CHECK*/
+const modules={};
+onmessage=e=>{
+  if(e.data.wasm) {for(const c in e.data.wasm) modules[c]=new WebAssembly.Module(Uint8Array.from(atob(e.data.wasm[c]),x=>x.charCodeAt(0)));return;}
+  const f=e.data.file,read=new FileReaderSync();
+  try
+  {
+    if(f.size<512) throw new Error('file is too small');
+    const r=checkGame(modules,f.size,(p,n)=>new Uint8Array(read.readAsArrayBuffer(f.slice(p,p+n))));delete r.raw;postMessage(r);
+  }
+  catch(x) {postMessage({error:x.message});}
+};
+</script>
+<script>
+const WASM=/*WASM*/;
+const $=x=>document.getElementById(x),SECONDS=60;
+const code=URL.createObjectURL(new Blob([$('check').textContent],{type:'text/javascript'}));
+let worker=null,queue=[],done=[],total=0,busy=false;
+const start=()=>{worker=new Worker(code);worker.postMessage({wasm:WASM});};
+const ask=file=>new Promise(ok=>{
+  if(!worker) start();
+  const end=r=>{clearTimeout(t);ok(r);};
+  const stop=text=>{worker.terminate();worker=null;end({error:text});};
+  const t=setTimeout(()=>stop('no answer after '+SECONDS+' seconds, loader hangs'),SECONDS*1000);
+  worker.onmessage=e=>end(e.data);worker.onerror=e=>stop(e.message||'check failed');
+  worker.postMessage({file});
+});
+// [class, text, when]
+const lines=r=>r.error?[['bad',r.error,'']]:[...Object.keys(r.bad).map(t=>['bad',t,r.bad[t].join(', ')]),...Object.keys(r.note).map(t=>['note',t,r.note[t].join(', ')])];
+function show(d)
+{
+  const l=lines(d.r),tr=document.createElement('tr'),a=document.createElement('td'),b=document.createElement('td');
+  a.textContent=d.name;const s=document.createElement('small');s.textContent=d.r.code?d.r.code+' rev '+d.r.rev:'';a.append(s);
+  if(!l.length) {b.textContent='OK';b.className='ok';tr.dataset.ok=1;tr.hidden=!$('all').checked;}
+  for(const [c,t,w] of l) {const p=document.createElement('div');p.className=c;p.textContent=t;const m=document.createElement('small');m.textContent=w;p.append(m);b.append(p);}
+  tr.append(a,b);$('rows').append(tr);
+}
+const report=()=>{
+  const p=done.filter(d=>lines(d.r).length);
+  return 'Wood R.P.G. game check: '+done.length+' games, '+p.length+' with findings\n\n'+p.map(d=>d.name+' ['+(d.r.code||'?')+' rev '+(d.r.rev??'?')+']\n'+lines(d.r).map(l=>'  '+l[0].toUpperCase()+' '+l[1]+(l[2]?' ('+l[2]+')':'')).join('\n')).join('\n')
+    +'\n\nOK: '+done.filter(d=>!lines(d.r).length).map(d=>d.r.code+'.'+d.r.rev).join(' ')+'\n';
+};
+async function add(files)
+{
+  files=files.filter(f=>/\.nds$/i.test(f.name)&&!f.name.startsWith('._'));
+  if(!files.length) {if(!busy) $('state').textContent='No .nds files found. Unpack zip and 7z files first.';return;}
+  queue.push(...files);total+=files.length;
+  if(busy) return;
+  busy=true;$('bar').hidden=$('result').hidden=false;
+  while(queue.length)
+  {
+    const f=queue.shift();$('bar').value=done.length/total;$('state').textContent=(done.length+1)+' of '+total+': '+f.name;
+    const d={name:f.name,r:await ask(f)};done.push(d);show(d);
+  }
+  busy=false;$('bar').hidden=true;const n=done.filter(d=>lines(d.r).length).length;
+  $('state').textContent=done.length+' checked, '+(n?n+' with findings.':'no problems found.');
+}
+async function entries(e)
+{
+  if(e.isFile) return [await new Promise((ok,no)=>e.file(ok,no))];
+  const r=e.createReader(),all=[];
+  for(;;) {const l=await new Promise((ok,no)=>r.readEntries(ok,no));if(!l.length) break;for(const x of l) all.push(...await entries(x));}
+  return all;
+}
+$('folder').onclick=()=>$('in1').click();$('files').onclick=()=>$('in2').click();
+$('in1').onchange=$('in2').onchange=e=>{const l=[...e.target.files];e.target.value='';add(l);};
+document.ondragover=e=>{e.preventDefault();$('drop').className='over';};
+document.ondragleave=()=>{$('drop').className='';};
+document.ondrop=async e=>{e.preventDefault();$('drop').className='';const l=[...e.dataTransfer.items].map(x=>x.webkitGetAsEntry()).filter(Boolean);add((await Promise.all(l.map(entries))).flat());};
+$('all').onchange=()=>{for(const r of $('rows').children) if(r.dataset.ok) r.hidden=!$('all').checked;};
+$('copy').onclick=async()=>{try {await navigator.clipboard.writeText(report());$('copy').textContent='Copied';} catch(x) {$('save').click();}};
+$('save').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([report()],{type:'text/plain'}));a.download='gamecheck.txt';a.click();};
+</script></body></html>
