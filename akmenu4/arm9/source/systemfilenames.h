@@ -30,7 +30,11 @@
 #define SFN_SDCARD_LIST             SFN_SYSTEM_DIR"sdlist.ini"
 #define SFN_GLOBAL_SETTINGS         SFN_SYSTEM_DIR"globalsettings.ini"
 #define SFN_FAVORITES               SFN_SYSTEM_DIR"favorites.ini"
-#if defined(_STORAGE_dstt)
+#if defined(_KERNEL_ttmenu)
+#define SFN_KERNEL                  "fat0:/ttmenu.dat"
+#elif defined(_KERNEL_scfw)
+#define SFN_KERNEL                  "fat0:/scfw.sc"
+#elif defined(_STORAGE_dstt)
 #define SFN_KERNEL                  "fat0:/r4.dat"
 #elif defined(_STORAGE_r4)
 #define SFN_KERNEL                  "fat0:/_ds_menu.dat"

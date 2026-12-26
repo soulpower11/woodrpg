@@ -22,6 +22,9 @@ STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_dstt -DWOOD162 -W
 else
 STORAGE_DEFINES	:=	-D_STORAGE_$(STORAGE)
 endif
+ifneq ($(KERNEL),) # same card with other name of the boot file: ttmenu, scfw
+STORAGE_DEFINES	+=	-D_KERNEL_$(KERNEL)
+endif
 BUILD		:=	$(STORAGE)/build
 SOURCES		:=	source
 INCLUDES	:=	include $(BUILD)

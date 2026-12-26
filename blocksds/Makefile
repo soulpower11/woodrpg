@@ -13,7 +13,7 @@ CARD	:= $(strip $(filter dstt,$(STORAGE)))
 TOP	:= ..
 B	?= build
 NDS	:= $(BLOCKSDS)/libs/libnds
-DEFINES	:= -D__NDS__ -D__BLOCKSDS__ -D_STORAGE_r4 -D_STORAGE_ace3dsp $(if $(CARD),-D_STORAGE_$(CARD)) -Dstricmp=strcasecmp -Dvasiprintf=vasprintf
+DEFINES	:= -D__NDS__ -D__BLOCKSDS__ -D_STORAGE_r4 -D_STORAGE_ace3dsp $(if $(CARD),-D_STORAGE_$(CARD)) $(if $(KERNEL),-D_KERNEL_$(KERNEL)) -Dstricmp=strcasecmp -Dvasiprintf=vasprintf
 COMMON	:= -Iinclude -I$(NDS)/include -MMD -MP -ffunction-sections -fdata-sections -fomit-frame-pointer -Os -w $(DEFINES)
 
 # ---- arm9
@@ -55,6 +55,10 @@ R4DENC	?= python3 r4denc.py
 
 ifeq ($(CARD),)
 all: $(B)/_DS_MENU.DAT $(B)/_DSMENU.DAT
+else ifeq ($(KERNEL),ttmenu)
+all: $(B)/TTMENU.DAT
+else ifeq ($(KERNEL),scfw)
+all: $(B)/SCFW.SC
 else
 all: $(B)/R4.DAT
 endif
@@ -73,6 +77,18 @@ $(B)/R4.DAT: $(B)/arm9.elf $(B)/arm7.elf pack_r4dat.py
 	@echo "  PACK    $@"
 	@$(NDSTOOL) -c $(B)/R4.nds -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;r4i-sdhc.com;built with BlocksDS" > /dev/null
 	@python3 pack_r4dat.py $(B)/R4.nds $@
+
+# original DSTT: not encrypted, the card starts a normal .nds file
+$(B)/TTMENU.DAT: $(B)/arm9.elf $(B)/arm7.elf pack.py
+	@echo "  PACK    $@"
+	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;dstt;built with BlocksDS" > /dev/null
+	@python3 pack.py $@
+
+# SuperCard DSONE SDHC and DSONEi: the same with game code ENG0
+$(B)/SCFW.SC: $(B)/arm9.elf $(B)/arm7.elf pack.py
+	@echo "  PACK    $@"
+	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -g ENG0 -b $(TOP)/akmenu4/akmenu4.bmp "wood;dsone sdhc;built with BlocksDS" > /dev/null
+	@python3 pack.py $@
 
 $(B)/arm9.elf: $(OBJ9)
 	@echo "  LD      $@"

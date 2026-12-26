@@ -41,7 +41,11 @@ class CAceMap
     u32 iMap[KPairs*2];
 };
 
-#if defined(_STORAGE_dstt)
+#if defined(_KERNEL_ttmenu) //original DSTT, otherwise the same as r4i-sdhc.com
+#define KERNEL_FILE "fat0:/ttmenu.dat"
+#elif defined(_KERNEL_scfw) //SuperCard DSONE SDHC and DSONEi, same hardware too
+#define KERNEL_FILE "fat0:/scfw.sc"
+#elif defined(_STORAGE_dstt)
 #define KERNEL_FILE "fat0:/r4.dat"
 #else
 #define KERNEL_FILE "fat0:/_ds_menu.dat"

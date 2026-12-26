@@ -11,13 +11,14 @@
 2. Install python3.
 3. Install `arm-none-eabi-gcc` (tested with 13.2) with newlib for the game loader, make, and `bdftopcf` for the fonts.
    devkitARM is not required, `compat/` replaces the parts of it that the source used.
-4. Run `./build_blocksds.sh` for Ace3DS+ / R4iLS or `./build_blocksds.sh dstt` for r4i-sdhc.com. It builds the libraries,
-   loader, menu and folder `__rpg`. The result is in `out/` or `out-dstt/`.
+4. Run `./build_blocksds.sh` for Ace3DS+ / R4iLS `./build_blocksds.sh dstt` for r4i-sdhc.com,
+   `./build_blocksds.sh ttmenu` for the original DSTT or `./build_blocksds.sh scfw` for SuperCard DSONE SDHC and DSONEi. It builds the libraries, loader, menu and folder `__rpg`. The result is in
+   `out/`, `out-dstt/`, `out-ttmenu/` or `out-scfw/`. `ttmenu` and `scfw` are `dstt` with another boot file.
 
 BLOCKSDS and WONDERFUL_TOOLCHAIN can be set if they are installed somewhere else.
 
 ## GitHub
-`.github/workflows/build.yml` builds both cards for each push to `main`, the packages are in "Artifacts" of the run. "Run workflow"
+`.github/workflows/build.yml` builds all cards for each push to `main`, the packages are in "Artifacts" of the run. "Run workflow"
 also makes a draft of a release with them. The commit can be selected, its text is `.github/release.md`.
 
 ## Single parts

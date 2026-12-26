@@ -1,4 +1,4 @@
-# Builds the kernels for both cards. "Run workflow" also makes a draft of a release: check it, then publish it on GitHub.
+# Builds the kernels for all cards. "Run workflow" also makes a draft of a release: check it, then publish it on GitHub.
 name: Build
 on:
   push:
@@ -45,6 +45,8 @@ jobs:
         run: |
           ./build_blocksds.sh ace3dsp
           ./build_blocksds.sh dstt
+          ./build_blocksds.sh ttmenu
+          ./build_blocksds.sh scfw
       - name: Packages
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -52,8 +54,10 @@ jobs:
           mkdir packages
           (cd out && zip -qr "../packages/Wood_${VERSION}_Ace3DS.zip" .)
           (cd out-dstt && zip -qr "../packages/Wood_${VERSION}_r4i-sdhc.zip" .)
+          (cd out-ttmenu && zip -qr "../packages/Wood_${VERSION}_DSTT.zip" .)
+          (cd out-scfw && zip -qr "../packages/Wood_${VERSION}_DSONE_SDHC.zip" .)
           cp .github/release.md packages/release.md
-          sha256sum packages/*.zip out/*.DAT out-dstt/*.DAT | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum packages/*.zip out/*.DAT out-dstt/*.DAT out-ttmenu/*.DAT out-scfw/*.SC | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: Wood_${{ steps.version.outputs.version }}
@@ -79,4 +83,4 @@ jobs:
           COMMIT: ${{ needs.build.outputs.commit }}
         run: |
           gh release create "v$VERSION" packages/*.zip --draft --target "$COMMIT" \
-            --title "Wood $VERSION for Ace3DS+ and r4i-sdhc.com" --notes-file packages/release.md
+            --title "Wood $VERSION for Ace3DS+, r4i-sdhc.com, DSTT and DSONE SDHC" --notes-file packages/release.md

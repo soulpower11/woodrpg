@@ -2,6 +2,11 @@ build/
 /out/
 /out-dstt/
 /blocksds/build-dstt/
+/out-ttmenu/
+/blocksds/build-ttmenu/
+/out-scfw/
+/blocksds/build-scfw/
+__pycache__/
 /compat/lib/
 /lib*/lib/
 /libunds/arm7/release/

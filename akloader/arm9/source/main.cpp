@@ -47,6 +47,10 @@
 
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)
 #define _MENU_NAME "/akmenu4.nds"
+#elif defined(_KERNEL_ttmenu)
+#define _MENU_NAME "/ttmenu.dat"
+#elif defined(_KERNEL_scfw)
+#define _MENU_NAME "/scfw.sc"
 #elif defined(_STORAGE_dstt)
 #define _MENU_NAME "/r4.dat"
 #elif defined(_STORAGE_r4)
@@ -170,7 +174,12 @@ int main(void)
     bool loadSucc = loadFile( (char *)filename, originSpeed, changedSpeed, sizeMask, hasRSA );
     if( loadSucc ) {
         dbg_printf("%08x\n", __NDSHeader->cardControl13 );
-        if( (__NDSHeader->arm7destination >= 0x037F8000 || 0x23232323 == gamecode(__NDSHeader->gameCode)) ) { // 0x23232323 = "####", homebrew programs
+#if defined(_KERNEL_scfw)
+        const bool isMenu = NULL != strstr( (char *)filename, _MENU_NAME ); // game code is ENG0, but it is not a game
+#else
+        const bool isMenu = false;
+#endif
+        if( isMenu || (__NDSHeader->arm7destination >= 0x037F8000 || 0x23232323 == gamecode(__NDSHeader->gameCode)) ) { // 0x23232323 = "####", homebrew programs
 #ifndef NDS_BOOT
             if( NULL == strstr((char *)filename,_MENU_NAME) ) {
                 // DLDI patch

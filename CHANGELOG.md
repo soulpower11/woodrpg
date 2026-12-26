@@ -6,6 +6,14 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.62: the source is brought to the level of the official Wood 1.62, for Ace3DS+
 - 1.63: built with BlocksDS, r4i-sdhc.com cards
 - 1.64: in-game menu with save states
+- 1.64.1: DSTT and SuperCard DSONE SDHC cards
+
+## 1.64.1
+
+Changes since 1.64. Nothing else has changed for Ace3DS+ and r4i-sdhc.com.
+
+- DSTT cards (`TTMENU.DAT`)
+- SuperCard DSONE SDHC and DSONEi cards (`SCFW.SC`). The first DSONE without SDHC is not supported
 
 ## 1.64
 
