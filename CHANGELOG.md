@@ -1,0 +1,73 @@
+# Changelog
+
+Unofficial continuation of the Wood R.P.G. 1.25 source (GPLv3, yellow wood goblin and others), not made by the authors of
+Wood. This branch is Wood 1.62 for Ace3DS+ / R4iLS with fixes, without other new features.
+
+Mostly written by an AI (Claude by Anthropic), see the AI notice in README.md.
+
+## Fixes on top of the official 1.62
+
+### Games
+- Pokemon Black 2 / White 2: no experience points
+- Cheats: games with more than 256K of cheats in `usrcheat.dat` had none
+- Cheats: codes that do not fit into memory are left out, they were written over the game. There is a warning
+- Files in many pieces: the loader wrote over its own code. Warning if a game is in too many pieces. A game with a
+  fragmented save file is not started, saving would damage other files
+- Pokemon Typing Adventure: saving used the map of the game file, not of the save file. German version works like the others
+- Mario vs. Donkey Kong - Mini-Land Mayhem!: language patch
+- Exit and reset of games wait until the card is free, clear the instruction cache and turn the memory protection and
+  caches of the game off
+- Wifi is turned off and 3D is cleaned before a game starts
+- Homebrew made with current libraries can exit to the menu
+- Message if a file cannot be opened, instead of staying at "Loading"
+
+### Menu
+- Crash in the list of cheats: Left on the first line
+- The menu asks to turn cheats on if cheats are selected while they are off
+- Noise on the bottom screen when the menu starts
+- Settings file could end up empty, there is an error message now if saving fails
+- Menu without a picture if the selected skin does not exist, another one is used now
+- `savesize.bin` made from an open list: 7470 games. If a revision of a game is not in the list, the first version is used
+
+### Not included
+- Wi-Fi updater
+- "Reset in Homebrew" does nothing, same as in the official Ace3DS+ kernel
+- Skin "ACE", font `bl2ck`, Czech language file. They can be copied from a 1.62 kernel
+- Texts that are new since 1.25 are in English in all languages, unless language files of a 1.62 kernel are used
+- Settings files, the menu makes them. Cheats are off until they are turned on
+
+## From 1.25 to 1.62
+
+The source of the official 1.26 - 1.62 was never released, so this was recovered from the official kernels.
+
+### Menu
+- Small icons view, wrapping lists and spin boxes, smooth touch scrolling with inertia
+- Reset hotkey (5 combinations), CRC32 tool, folder size, deleting of non-empty folders
+- List position kept after copy/delete, last started game selected after restart
+- File associations (`__rpg/associations.ini`)
+- Skin animation (`[animation] show,x,y,duration` + `frames/*.bmp`), `monday` option of the calendar
+- MoonShell 2 extlink, 3in1+ flash support
+- `savesize.bin` (Wood 1.27+), lookup by game code and rom revision; `savelist.bin` still works
+
+### Cards
+- `libioace3dsp`: driver for Ace3DS+ / R4iLS. Commands follow the zlib licensed Ace3DS+ DLDI driver, (C) 2023 lifehackerhansol
+
+### Game fixes, from Acekard R.P.G. 1.62
+In `akloader/arm9/source/patches_pr.cpp` and `patches.h`:
+- 124 new game entries in the anti-piracy tables, including 3 new tables
+- PatchOverlay19, PatchOverlay20, FixPatch03
+- Patch code unprot_019 and unprot_020 (new), unprot_015 and unprot_017 (revised).
+  The matching .s files are raw words with a reference disassembly, not original source
+- FixProtectionRegion2 is also used for BYNJ and BYSJ
+
+Tables 5 and 7-17 and the main table match the official binary after decoding.
+
+### Game fixes, from the Ace3DS+ 1.62 loader
+`#if defined(WOOD162)` in the code:
+- FixBugs, FixIntros, repatch tables (`patches_162.h`), save routines (`patches_sd.cpp`)
+- DSi enhanced games: memory layout, anti-piracy and Black/White experience fixes
+- Code for Ace3DS+ that goes into games: `akloader/patches/include/ace3dsp`
+
+Compared with the official loader in an emulator: same changes for 979 game codes in DS and DSi mode, all 176 save
+signatures, all code patterns, and same memory at the start of test programs. Differences on purpose are the fixes
+listed above.
