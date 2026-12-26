@@ -17,6 +17,8 @@ include $(DEVKITARM)/ds_rules
 STORAGE		?=	rpg
 ifeq ($(STORAGE),ace3dsp)
 STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -DWOOD162 -Wno-narrowing
+else ifeq ($(STORAGE),dstt) # code of the Ace3DS+ version with other card driver
+STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_dstt -DWOOD162 -Wno-narrowing
 else
 STORAGE_DEFINES	:=	-D_STORAGE_$(STORAGE)
 endif
@@ -46,7 +48,7 @@ LDFLAGS	=	-specs=../../specs/ds_arm9.specs -g $(ARCH) -B$(DEVKITARM)/lib/ -Wl,-M
 #---------------------------------------------------------------------------------
 # any extra libraries we wish to link with the project
 #---------------------------------------------------------------------------------
-ifeq ($(STORAGE),ace3dsp)
+ifneq ($(filter ace3dsp dstt,$(STORAGE)),)
 COMPAT_OBJS	:= $(wildcard $(DEVKITARM)/lib/sysbase.o $(DEVKITARM)/lib/build_argv.o)
 endif
 export COMPAT_OBJS
@@ -62,6 +64,9 @@ LIBDIRS	+=	$(LIBIORPG)
 endif
 ifeq ($(STORAGE),ace3dsp)
 LIBDIRS	+=	$(LIBIOACE3DSP)
+endif
+ifeq ($(STORAGE),dstt)
+LIBDIRS	+=	$(LIBIODSTT)
 endif
 ifeq ($(STORAGE),r4)
 LIBDIRS	+=	$(LIBIOR4)

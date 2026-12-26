@@ -47,6 +47,8 @@
 
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)
 #define _MENU_NAME "/akmenu4.nds"
+#elif defined(_STORAGE_dstt)
+#define _MENU_NAME "/r4.dat"
 #elif defined(_STORAGE_r4)
 #define _MENU_NAME "/_ds_menu.dat"
 #elif defined(_STORAGE_r4idsn)

@@ -17,6 +17,8 @@ include $(DEVKITARM)/ds_rules
 STORAGE		?=	rpg
 ifeq ($(STORAGE),ace3dsp)
 STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -DWOOD162 -Wno-narrowing
+else ifeq ($(STORAGE),dstt) # code of the Ace3DS+ version with other card driver
+STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_dstt -DWOOD162 -Wno-narrowing
 else
 STORAGE_DEFINES	:=	-D_STORAGE_$(STORAGE)
 endif

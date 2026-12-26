@@ -10,6 +10,9 @@
 
 #if defined(_STORAGE_ace3dsp)
 #include "acemaps.h"
+#if defined(_STORAGE_dstt)
+extern "C" u32 SCDSSDHC_IsSDHC(void);
+#endif
 #include <elm.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -88,9 +91,13 @@ void CAceMap::Apply(u32* aStart,u32* aEnd) const
     else if(0xdc0defac==*ii) *ii=iShift;
     else if(0xdc0defad==*ii) *ii=iMask;
     else if(0xdc0defae==*ii) *ii=iBase;
+#if defined(_STORAGE_dstt)
+    else if(0xdc0defb0==*ii) *ii=SCDSSDHC_IsSDHC()?0:9;
+#endif
   }
 }
 
+#if !defined(_STORAGE_dstt)
 static void aceCommand(u8* aCommand,u8 anId,u32 aValue)
 {
   aCommand[7]=anId;
@@ -124,4 +131,6 @@ void CAceMap::Read(u32 anOffset,void* aBuffer) const
   command[2]=1;
   cardPolledTransfer(0xa1586000,(u32*)aBuffer,128,command);
 }
+#endif
+
 #endif

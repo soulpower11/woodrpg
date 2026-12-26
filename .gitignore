@@ -1,5 +1,7 @@
 build/
 /out/
+/out-dstt/
+/blocksds/build-dstt/
 /compat/lib/
 /lib*/lib/
 /libunds/arm7/release/
@@ -14,3 +16,6 @@ build/
 *.DAT
 /fonts/*.pcf
 /dldi/ace3dsp_sd/game.dldi
+/dldi/dstt_sd/game.dldi
+/akloader/arm7/dstt/
+/akloader/arm9/dstt/

@@ -94,7 +94,7 @@ void CHbPatcher::InstallExit(u32 aFlags)
 {
   const u32 end=__NDSHeader->arm9destination+__NDSHeader->arm9binarySize;
   if(end>KBootStub) return;
-  if(!gAceMap.Build("fat0:/_ds_menu.dat",CAceMap::KPairsReset,CAceMap::EFail)) return;
+  if(!gAceMap.Build(KERNEL_FILE,CAceMap::KPairsReset,CAceMap::EFail)) return;
   memcpy((void*)KBootStub,bootstub_bin,bootstub_bin_size);
   gAceMap.Apply((u32*)KBootStub,(u32*)(KBootStub+bootstub_bin_size));
   boot_stub_size=bootstub_bin_size;
@@ -134,7 +134,7 @@ static u32 GetValueFromLDR(u32 ptr)
 void CHbPatcher::Patch(void)
 {
 #if defined(_STORAGE_ace3dsp)
-  if(!gAceMap.Build("fat0:/_ds_menu.dat",CAceMap::KPairsReset,CAceMap::EFail)) return;
+  if(!gAceMap.Build(KERNEL_FILE,CAceMap::KPairsReset,CAceMap::EFail)) return;
 #endif
   bool installed=false;
   u32* isr9=NULL;

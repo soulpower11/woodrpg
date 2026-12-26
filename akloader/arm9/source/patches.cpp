@@ -299,6 +299,9 @@ void CDsPatcher::Patch(void)
     }
     PatchArm7E(arm7address);
   }
+#if defined(_STORAGE_dstt)
+  else SearchArm7(); //patches the check of card id, answer of the card is different
+#endif
   PatchiDS(); //allow ids games work on common ds.
   PatchRepatch();
 }
@@ -364,6 +367,9 @@ void CDsiPatcher::Patch(void)
     }
     PatchArm7E(arm7address);
   }
+#if defined(_STORAGE_dstt)
+  else SearchArm7(); //patches the check of card id, answer of the card is different
+#endif
   PatchRepatch();
 }
 

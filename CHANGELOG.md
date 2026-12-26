@@ -4,11 +4,14 @@ Unofficial continuation of the Wood R.P.G. 1.25 source (GPLv3, yellow wood gobli
 authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, which use the numbers up to 1.64 as well.
 
 - 1.62: the source is brought to the level of the official Wood 1.62, for Ace3DS+
-- 1.63: built with BlocksDS
+- 1.63: built with BlocksDS, r4i-sdhc.com cards
 
 ## 1.63
 
 Changes since 1.62.
+
+### New
+- r4i-sdhc.com cards (DSTT hardware with SDHC): menu, homebrew, games, saves, soft reset, exit to menu
 
 ### Changed
 - Menu and loader are built with BlocksDS instead of devkitARM r32: `build_blocksds.sh`, see `blocksds/BUILDING.md`

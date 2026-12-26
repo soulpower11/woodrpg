@@ -7,11 +7,13 @@ CC	:= $(PREFIX)gcc
 CXX	:= $(PREFIX)g++
 OBJCOPY	:= $(PREFIX)objcopy
 
-STORAGE	:= ace3dsp
+STORAGE	?= ace3dsp
+# code of the Ace3DS+ version is used for all cards, driver is different
+CARD	:= $(strip $(filter dstt,$(STORAGE)))
 TOP	:= ..
 B	?= build
 NDS	:= $(BLOCKSDS)/libs/libnds
-DEFINES	:= -D__NDS__ -D__BLOCKSDS__ -D_STORAGE_r4 -D_STORAGE_$(STORAGE) -Dstricmp=strcasecmp -Dvasiprintf=vasprintf
+DEFINES	:= -D__NDS__ -D__BLOCKSDS__ -D_STORAGE_r4 -D_STORAGE_ace3dsp $(if $(CARD),-D_STORAGE_$(CARD)) -Dstricmp=strcasecmp -Dvasiprintf=vasprintf
 COMMON	:= -Iinclude -I$(NDS)/include -MMD -MP -ffunction-sections -fdata-sections -fomit-frame-pointer -Os -w $(DEFINES)
 
 # ---- arm9
@@ -19,6 +21,10 @@ M9	:= $(TOP)/akmenu4/arm9
 CPP9	:= $(filter-out %/crtsmall.cpp %/testcases.cpp,$(wildcard $(M9)/source/*.cpp $(M9)/source/ui/*.cpp $(M9)/source/font/*.cpp $(TOP)/akmenu4/share/*.cpp))
 C9	:= arm9/filesystem.c $(TOP)/libio$(STORAGE)/source/iointerface.c
 S9	:= arm9/reset.s
+ifeq ($(CARD),dstt)
+SCDS	:= $(TOP)/libiodstt/scds
+C9	+= $(wildcard $(SCDS)/*.c)
+endif
 # loader is built from ../akloader. LOADER_DIR=folder takes akloader_arm9.bin and akloader_arm7.bin from there
 ifeq ($(LOADER_DIR),)
 LDRBIN	:= $(B)/loader/akloader_arm9.bin $(B)/loader/akloader_arm7.bin
@@ -29,7 +35,7 @@ BIN9	:= $(wildcard $(M9)/data/*.bin) $(LDRBIN)
 OBJ9	:= $(addprefix $(B)/9/,$(notdir $(CPP9:=.o) $(C9:=.o) $(S9:=.o) $(BIN9:=.o)))
 HDR9	:= $(addprefix $(B)/bin/,$(notdir $(BIN9:.bin=_bin.h)))
 ARCH9	:= -mthumb -mcpu=arm946e-s+nofp
-FLAGS9	:= $(ARCH9) -DARM9 $(COMMON) -I$(B)/bin -I$(M9)/source -I$(M9)/source/ui -I$(M9)/source/font -I$(TOP)/akmenu4/share -I$(TOP)/libio$(STORAGE)/include
+FLAGS9	:= $(ARCH9) -DARM9 $(COMMON) -I$(B)/bin -I$(M9)/source -I$(M9)/source/ui -I$(M9)/source/font -I$(TOP)/akmenu4/share -I$(TOP)/libio$(STORAGE)/include $(if $(SCDS),-I$(SCDS)/include)
 WRAPS	:= $(foreach f,open stat opendir unlink rename dldiGetInternal,-Wl,--wrap=$(f))
 
 # ---- arm7
@@ -45,7 +51,11 @@ vpath %.bin $(sort $(dir $(BIN9)))
 NDSTOOL	?= $(BLOCKSDS)/tools/ndstool/ndstool
 R4DENC	?= r4denc
 
+ifeq ($(CARD),)
 all: $(B)/_DS_MENU.DAT $(B)/_DSMENU.DAT
+else
+all: $(B)/R4.DAT
+endif
 
 $(B)/_DS_MENU.DAT: CODE := ACEP
 $(B)/_DSMENU.DAT: CODE := R4XX
@@ -56,6 +66,11 @@ $(B)/%.DAT: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@python3 pack.py $(B)/$*.nds $(CODE)
 	@$(R4DENC) -k 0x4002 $(B)/$*.nds $(B)/$*.dat > /dev/null
 	@mv $(B)/$*.dat $@
+
+$(B)/R4.DAT: $(B)/arm9.elf $(B)/arm7.elf pack_r4dat.py
+	@echo "  PACK    $@"
+	@$(NDSTOOL) -c $(B)/R4.nds -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;r4i-sdhc.com;built with BlocksDS" > /dev/null
+	@python3 pack_r4dat.py $(B)/R4.nds $@
 
 $(B)/arm9.elf: $(OBJ9)
 	@echo "  LD      $@"

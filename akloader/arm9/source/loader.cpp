@@ -27,7 +27,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-#if defined(_STORAGE_r4)
+#if defined(_STORAGE_r4) && !defined(_STORAGE_dstt) //kernel is not encrypted there
 #include <ior4.h>
 #include "rpgmaps.h"
 #if defined(_STORAGE_ace3dsp)
@@ -74,7 +74,7 @@ static void loadMenu(const char* filename)
 
 bool loadFile(const char* filename,u32& originSpeed,u32& changedSpeed,u32& sizeMask,bool& hasRSA)
 {
-#if defined(_STORAGE_r4)
+#if defined(_STORAGE_r4) && !defined(_STORAGE_dstt)
   if(strstr(filename,"/_ds_menu.dat"))
   {
     loadMenu(filename);
@@ -179,10 +179,14 @@ bool loadFile(const char* filename,u32& originSpeed,u32& changedSpeed,u32& sizeM
 
   // overwrite card control info only if setting speed slower than origin speed
   // keeping origin header can get better compatibility and make most download play program to run
+#if defined(_STORAGE_dstt)
+  __NDSHeader->cardControl13=0x00180000; //card does not encrypt data
+#else
   if((changedSpeed&0x1fff)>(__NDSHeader->cardControl13&0x1fff))
   {
     __NDSHeader->cardControl13=changedSpeed;
   }
+#endif
 
   //this kills download play in korean games.
   //__NDSHeader->reserved1[8]=0; // change this for run iQue game on U/E/J machines

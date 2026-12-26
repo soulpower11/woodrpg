@@ -41,6 +41,12 @@ class CAceMap
     u32 iMap[KPairs*2];
 };
 
+#if defined(_STORAGE_dstt)
+#define KERNEL_FILE "fat0:/r4.dat"
+#else
+#define KERNEL_FILE "fat0:/_ds_menu.dat"
+#endif
+
 extern CAceMap gAceMap;
 u32 ioAceCardInfo(void);
 

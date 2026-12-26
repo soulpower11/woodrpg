@@ -767,7 +767,7 @@ void cMainWnd::setParam(void)
 #if defined(_STORAGE_rpg)
           loadRom( "fat0:/akmenu4.nds", 0, 0, 0 );
 #elif defined(_STORAGE_r4)
-          loadRom( "fat0:/_ds_menu.dat", "", 0, 0, 0 );
+          loadRom( SFN_KERNEL, "", 0, 0, 0 );
 #elif defined(_STORAGE_ak2i)
           loadRom( "fat0:/akmenu4.nds", "", 0, 0, 0 );
 #elif defined(_STORAGE_r4idsn)
@@ -790,7 +790,7 @@ void cMainWnd::setParam(void)
 #if defined(_STORAGE_rpg)
           loadRom( "fat0:/akmenu4.nds", 0, 0, 0 );
 #elif defined(_STORAGE_r4)
-          loadRom( "fat0:/_ds_menu.dat", "", 0, 0, 0 );
+          loadRom( SFN_KERNEL, "", 0, 0, 0 );
 #elif defined(_STORAGE_ak2i)
           loadRom( "fat0:/akmenu4.nds", "", 0, 0, 0 );
 #elif defined(_STORAGE_r4idsn)

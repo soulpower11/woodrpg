@@ -34,6 +34,13 @@
 #endif
 #include "sw_cw_ja_bin.h"
 
+// how the game reads the card: 0xa1000000|high|low. High and low are operands of arm instruction "orr"
+#if defined(_STORAGE_dstt)
+enum {KGameRomCtrl=0xa1180000,KOrrHigh=0x818,KOrrLow=0}; //data is not encrypted
+#else
+enum {KGameRomCtrl=0xa1416000,KOrrHigh=0x841,KOrrLow=0xa06};
+#endif
+
 void CPatcher::InitDMA4(void)
 {
   u32 clusterSize,clusterShift=0,sdhc=isSDHC()?0:9,clusterMask;
@@ -225,24 +232,24 @@ void CDsPatcher::PatchDMA4(void)
       if(*(ii+1)==0xe5900060&&*(ii+2)==0xe3c00407&&*(ii+3)==0xe38004a1&&*(ii+4)==0xe58a0004) //ldr r0, [r0,#0x60]|bic r0, r0, #0x7000000|orr r0, r0, #0xa1000000|str r0, [r10,#4]
       {
         PatchMem(KArm9,s32(ii+1),0xe3a004a1); //mov r0, #0xa1000000
-        PatchMem(KArm9,s32(ii+2),0xe3800841); //orr r0, #0x00410000
-        PatchMem(KArm9,s32(ii+3),0xe3800a06); //orr r0, #0x00006000
+        PatchMem(KArm9,s32(ii+2),0xe3800000|KOrrHigh); //orr r0, #0x00410000
+        PatchMem(KArm9,s32(ii+3),0xe3800000|KOrrLow); //orr r0, #0x00006000
       }
       //00 00 90 E5 07 04 C0 E3 A1 04 80 E3 04 00 8A E5
       //latency 3
       else if(*(ii+1)==0xe3c00407&&*(ii+2)==0xe38004a1&&*(ii+3)==0xe58a0004) //bic r0, r0, #0x7000000|orr r0, r0, #0xa1000000|str r0, [r10,#4]
       {
         PatchMem(KArm9,s32(ii+0),0xe3a004a1); //mov r0, #0xa1000000
-        PatchMem(KArm9,s32(ii+1),0xe3800841); //orr r0, #0x00410000
-        PatchMem(KArm9,s32(ii+2),0xe3800a06); //orr r0, #0x00006000
+        PatchMem(KArm9,s32(ii+1),0xe3800000|KOrrHigh); //orr r0, #0x00410000
+        PatchMem(KArm9,s32(ii+2),0xe3800000|KOrrLow); //orr r0, #0x00006000
       }
       //00 00 90 E5 00 00 54 13 07 04 C0 E3 01 50 A0 13 A1 04 80 E3
       //latency 9
       else if(((*(ii+1))&0xfff0ffff)==0x13500000&&*(ii+2)==0xe3c00407&&((*(ii+3))&0xffff0fff)==0x13a00001&&*(ii+4)==0xe38004a1) //cmpne r4, #0|bic r0, r0, #0x7000000|movne r5, #1|orr r0, r0, #0xa1000000
       {
         PatchMem(KArm9,s32(ii+0),0xe3a004a1); //mov r0, #0xa1000000
-        PatchMem(KArm9,s32(ii+2),0xe3800841); //orr r0, #0x00410000
-        PatchMem(KArm9,s32(ii+4),0xe3800a06); //orr r0, #0x00006000
+        PatchMem(KArm9,s32(ii+2),0xe3800000|KOrrHigh); //orr r0, #0x00410000
+        PatchMem(KArm9,s32(ii+4),0xe3800000|KOrrLow); //orr r0, #0x00006000
       }
     }
     else if(((*ii)&0xff00ffff)==0x48006e01) //ldr r1, [r0,#0x60]|ldr r0, =0xf8ffffff
@@ -255,7 +262,7 @@ void CDsPatcher::PatchDMA4(void)
         if(0x00433643!=GameCodeAll())
         {
           PatchMem(KArm9,s32(ii+1),0xe0014900); //ldr r1, data|b xxx
-          PatchMem(KArm9,s32(ii+2),0xa1416000); //data: .word 0xa1416000|xxx:
+          PatchMem(KArm9,s32(ii+2),KGameRomCtrl); //data: .word 0xa1416000|xxx:
         }
       }
       //01 6E 21 48 01 40 21 48 01 43 00 98
@@ -263,7 +270,7 @@ void CDsPatcher::PatchDMA4(void)
       else if(((*(ii+1))&0xff00ffff)==0x48004001&&*(ii+2)==0x98004301) //ands r1, r0|ldr r0, =0xa1000000|orrs r1, r0|ldr r0, [sp]
       {
         PatchMem(KArm9,s32(ii+0),0xe0014900); //ldr r1, data|b xxx
-        PatchMem(KArm9,s32(ii+1),0xa1416000); //data: .word 0xa1416000|xxx:
+        PatchMem(KArm9,s32(ii+1),KGameRomCtrl); //data: .word 0xa1416000|xxx:
         PatchMem(KArm9,s32(ii+2),0x980046c0);
       }
     }
@@ -274,8 +281,8 @@ void CDsPatcher::PatchDMA4(void)
       if(((*(ii+1))&0xffff0fff)==0x13a00001&&*(ii+2)==0xe3c00407&&*(ii+3)==0xe38004a1&&((*(ii+4))&0xfff0ffff)==0xe3500000&&((*(ii+5))&0xfff0ffff)==0xe5800004&&0x4c4f43!=GameCodeAll()) //movne rX, #1|bic r0, r0, #0x7000000|orr r0, r0, #0xa1000000|cmp rX, #0|str r0, [rY,#4]
       {
         PatchMem(KArm9,s32(ii+0),0xe3a004a1); //mov r0, #0xa1000000
-        PatchMem(KArm9,s32(ii+2),0xe3800841); //orr r0, #0x00410000
-        PatchMem(KArm9,s32(ii+3),0xe3800a06); //orr r0, #0x00006000
+        PatchMem(KArm9,s32(ii+2),0xe3800000|KOrrHigh); //orr r0, #0x00410000
+        PatchMem(KArm9,s32(ii+3),0xe3800000|KOrrLow); //orr r0, #0x00006000
       }
     }
     //00 10 91 E5 07 14 C1 E3 A1 14 81 E3 00 10 80 E5
@@ -285,8 +292,8 @@ void CDsPatcher::PatchDMA4(void)
       if(*(ii+1)==0xe3c11407&&*(ii+2)==0xe38114a1&&*(ii+3)==0xe5801000&&0x4e3342!=GameCodeAll()) //bic r1, r1, #0x7000000|orr r1, r1, #0xa1000000|str r1, [r0]
       {
         PatchMem(KArm9,s32(ii+0),0xe3a014a1); //mov r1, #0xa1000000
-        PatchMem(KArm9,s32(ii+1),0xe3811841); //orr r1, #0x00410000
-        PatchMem(KArm9,s32(ii+2),0xe3811a06); //orr r1, #0x00006000
+        PatchMem(KArm9,s32(ii+1),0xe3811000|KOrrHigh); //orr r1, #0x00410000
+        PatchMem(KArm9,s32(ii+2),0xe3811000|KOrrLow); //orr r1, #0x00006000
       }
     }
     //04 48 01 40 A1 20 00 06 01 43 03 48
@@ -296,7 +303,7 @@ void CDsPatcher::PatchDMA4(void)
       if(*(ii+1)==0x060020a1&&*(ii+2)==0x48034301) //movs r0, #0xa1|lsls r0, r0, #0x18|orrs r1, r0|ldr r0, =0x40001a4
       {
         PatchMem(KArm9,s32(ii+0),0xe0014900); //ldr r1, data|b xxx
-        PatchMem(KArm9,s32(ii+1),0xa1416000); //data: .word 0xa1416000|xxx:
+        PatchMem(KArm9,s32(ii+1),KGameRomCtrl); //data: .word 0xa1416000|xxx:
         PatchMem(KArm9,s32(ii+2),0x480346c0);
       }
     }
@@ -308,7 +315,7 @@ void CDsPatcher::PatchDMA4(void)
       if(*(ii+1)==0x20a14001&&*(ii+2)==0x43010600) //ands r1, r0|movs r0, #0xa1|lsls r0, r0, #0x18|orrs r1, r0
       {
         PatchMem(KArm9,s32(ii+1),0xe0014900); //ldr r1, data|b xxx
-        PatchMem(KArm9,s32(ii+2),0xa1416000); //data: .word 0xa1416000|xxx:
+        PatchMem(KArm9,s32(ii+2),KGameRomCtrl); //data: .word 0xa1416000|xxx:
       }
     }
     else if(((*ii)&0xffffff00)==0x40014800) //ldr r0, =0xf8ffffff|ands r1, r0
@@ -318,7 +325,7 @@ void CDsPatcher::PatchDMA4(void)
       if(((*(ii+1))&0xffffff00)==0x43014800&&*(ii+2)==0x60419800) //ldr r0, =0xa1000000|orrs r1, r0|ldr r0, [sp]|str r1, [r0,#4]
       {
         PatchMem(KArm9,s32(ii+0),0xe0014900); //ldr r1, data|b xxx
-        PatchMem(KArm9,s32(ii+1),0xa1416000); //data: .word 0xa1416000|xxx:
+        PatchMem(KArm9,s32(ii+1),KGameRomCtrl); //data: .word 0xa1416000|xxx:
       }
       //1F 48 01 40 A1 20 00 06 01 43 00 98
       //latency 12
@@ -326,7 +333,7 @@ void CDsPatcher::PatchDMA4(void)
       else if(*(ii+1)==0x060020a1&&*(ii+2)==0x98004301) //movs r0, #0xa1|lsls r0, r0, #0x18|orrs r1, r0|ldr r0, [sp]
       {
         PatchMem(KArm9,s32(ii+0),0xe0014900); //ldr r1, data|b xxx
-        PatchMem(KArm9,s32(ii+1),0xa1416000); //data: .word 0xa1416000|xxx:
+        PatchMem(KArm9,s32(ii+1),KGameRomCtrl); //data: .word 0xa1416000|xxx:
         PatchMem(KArm9,s32(ii+2),0x980046c0);
       }
     }
@@ -338,7 +345,7 @@ void CDsPatcher::PatchDMA4(void)
       if(*(ii+1)==0x43021c0a&&*(ii+2)==0x431101c1&&*(ii+3)==0x43010140) //mov r2,r1|orr r2, r0|lsl r1, r0, #7|orr r1, r2|lsl r0, #5|orr r1, r0
       {
         PatchMem(KArm9,s32(ii+2),0xe0014900); //ldr r1, data|b xxx
-        PatchMem(KArm9,s32(ii+3),0xa1416000); //data: .word 0xa1416000|xxx:
+        PatchMem(KArm9,s32(ii+3),KGameRomCtrl); //data: .word 0xa1416000|xxx:
       }
     }
     //10 B4 81 B0 10 4B 11 4A
@@ -417,8 +424,8 @@ void CDsPatcher::PatchDMA4(void)
       else if(*ii==0xe1810000&&*(ii+1)==0xe3800102&&*(ii+2)==0xe3800202) //orr r0, r1, r0|orr r0, r0, #0x80000000|orr r0, r0, #0x20000000
       {
         PatchMem(KArm9,s32(ii+0),0xe3a004a1); //mov r0, #0xa1000000
-        PatchMem(KArm9,s32(ii+1),0xe3800841); //orr r0, #0x00410000
-        PatchMem(KArm9,s32(ii+2),0xe3800a06); //orr r0, #0x00006000
+        PatchMem(KArm9,s32(ii+1),0xe3800000|KOrrHigh); //orr r0, #0x00410000
+        PatchMem(KArm9,s32(ii+2),0xe3800000|KOrrLow); //orr r0, #0x00006000
       }
     }
     //F0 B4 0A 0A 00 06 16 1C 06 43 02 20
@@ -617,8 +624,8 @@ void CDsiPatcher::PatchDMA4(void)
       if(*(ii+1)==0xe3c11407&&*(ii+2)==0xe38114a1&&*(ii+3)==0xe5801000) //bic r1, r1, #0x7000000|orr r1, r1, #0xa1000000|str r1, [r0]
       {
         PatchMem(KArm9,s32(ii+0),0xe3a014a1); //mov r1, #0xa1000000
-        PatchMem(KArm9,s32(ii+1),0xe3811841); //orr r1, #0x00410000
-        PatchMem(KArm9,s32(ii+2),0xe3811a06); //orr r1, #0x00006000
+        PatchMem(KArm9,s32(ii+1),0xe3811000|KOrrHigh); //orr r1, #0x00410000
+        PatchMem(KArm9,s32(ii+2),0xe3811000|KOrrLow); //orr r1, #0x00006000
       }
     }
     //04 48 01 40 A1 20 00 06 01 43 03 48
@@ -628,7 +635,7 @@ void CDsiPatcher::PatchDMA4(void)
       if(*(ii+1)==0x060020a1&&*(ii+2)==0x48034301) //movs r0, #0xa1|lsls r0, r0, #0x18|orrs r1, r0|ldr r0, =0x40001a4
       {
         PatchMem(KArm9,s32(ii+0),0xe0014900); //ldr r1, data|b xxx
-        PatchMem(KArm9,s32(ii+1),0xa1416000); //data: .word 0xa1416000|xxx:
+        PatchMem(KArm9,s32(ii+1),KGameRomCtrl); //data: .word 0xa1416000|xxx:
         PatchMem(KArm9,s32(ii+2),0x480346c0);
       }
     }
