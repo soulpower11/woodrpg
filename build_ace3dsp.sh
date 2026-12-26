@@ -26,7 +26,8 @@ command -v bdftopcf > /dev/null || { echo "bdftopcf not found (package xfonts-ut
 make -s -C fonts
 env -u TARGET -u STORAGE make -s -C dldi/ace3dsp_sd
 rm -rf out/__rpg
-mkdir -p out/__rpg/fonts
+mkdir -p out/__rpg/fonts out/__rpg/cheats out/__rpg/icons # last two are empty: for usrcheat.dat and own icons
+printf '[system]\r\nuiName = gbatemp\r\n' > out/__rpg/globalsettings.ini # same as in the official package
 cp fonts/*.pcf out/__rpg/fonts/
 cp -r ui language out/__rpg/
 cp dldi/ace3dsp_sd/game.dldi out/__rpg/

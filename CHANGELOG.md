@@ -37,7 +37,7 @@ Mostly written by an AI (Claude by Anthropic), see the AI notice in README.md.
 - Wi-Fi updater
 - Skin "ACE" and font `bl2ck` of the Ace3DS+ package. They can be copied from a 1.62 kernel
 - A few texts of this version, such as warnings, are in English in all languages
-- Settings files, the menu makes them. Cheats are off until they are turned on
+- `associations.ini` and `backlight.ini`. Cheats are off until they are turned on
 
 ## From 1.25 to 1.62
 

@@ -71,6 +71,7 @@ jobs:
           TAG: ${{ github.ref_name }}
           NAME: ${{ needs.build.outputs.name }}
         run: |
+          mkdir -p card/__rpg/cheats card/__rpg/icons # empty folders are not kept in artifacts
           (cd card && zip -qr "../$NAME.zip" .)
           gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "Wood $TAG for Ace3DS+" --notes-file CHANGELOG.md
           gh release upload "$TAG" "$NAME.zip" --clobber

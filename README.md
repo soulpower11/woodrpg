@@ -11,6 +11,8 @@ New features (save states, in-game menu, other cards) are in the branch `blocksd
 
 ## Install
 Copy `_DS_MENU.DAT`, `_DSMENU.DAT` and the folder `__rpg` to the memory card. Keep a copy of your old files, and of your save files.
+`globalsettings.ini` is the one of the official
+package and sets the skin gbatemp: do not copy it if you want to keep your settings.
 
 ## AI notice
 The changes since Wood R.P.G. 1.25 were mostly written by an AI (Claude by Anthropic), directed and tested by
