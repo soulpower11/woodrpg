@@ -43,7 +43,12 @@ ITCM_CODE static void BootITCM(void)
 
 ITCM_CODE void resetAndLoop(void)
 {
-  zeroMemoryITCM((void*)0x023c0000,0x3a000);
+  if(boot_stub_size)
+  {
+    zeroMemoryITCM((void*)0x023c0000,0x34000);
+    zeroMemoryITCM((void*)(0x023f4000+boot_stub_size),0x6000-boot_stub_size);
+  }
+  else zeroMemoryITCM((void*)0x023c0000,0x3a000);
   if(copy_data_itcm) copyMemoryITCM((void*)0x06040000,(void*)data_destination_itcm,data_size_itcm);
   resetARM9Memory();
   IC_InvalidateAllITCM();

@@ -54,6 +54,14 @@ ITCM_CODE void resetARM9Memory(void)
   zeroMemoryITCM(OAM,2048); //0x07000000
   zeroMemoryITCM((void*)0x04000000,0x60);
   zeroMemoryITCM((void*)0x04001000,0x60);
+#if defined(_STORAGE_ace3dsp)
+  *(vu16*)0x0400006c=0; *(vu16*)0x0400106c=0; // brightness, the menu can be dark
+  // 3d of the last game: errors, interrupts of the queue
+  *(vu32*)0x04000600=0x8000;
+  *(vu16*)0x04000060=0x3000;
+  *(vu32*)0x04000064=0; // capture
+  *(vu8*)0x040001a0=0; // spi of the card, high byte belongs to the driver
+#endif
   zeroMemoryITCM(VRAM,656*1024); //0x06800000..0x068a3fff
 
   VRAM_CR=0x00000000;

@@ -23,3 +23,5 @@
 bool copy_data_itcm INT_TABLE_SECTION=false;
 u32 data_destination_itcm INT_TABLE_SECTION=0x023c0000;
 u32 data_size_itcm INT_TABLE_SECTION=0;
+
+u32 boot_stub_size INT_TABLE_SECTION=0;

@@ -23,10 +23,13 @@
 #include "patch7_bin.h"
 #include "patch7wram_sr_bin.h"
 #include "resetpatch9_bin.h"
-#if defined(_STORAGE_r4)
+#if defined(_STORAGE_r4) && !defined(_STORAGE_ace3dsp)
 #include "rpgmaps.h"
 #endif
 #include "dbgtool.h"
+#if defined(_STORAGE_ace3dsp)
+#include "acemaps.h"
+#endif
 
 u32 CDsPatcher::SoftResetTarget(void)
 {
@@ -64,6 +67,66 @@ u32 CDsPatcher::SoftResetTarget(void)
   }
 }
 
+#if defined(_STORAGE_ace3dsp)
+u32 CPatcher::Hotkey(void)
+{
+  // REG_KEYINPUT|REG_EXTKEYINPUT<<10, 0 - pressed, see resetpatch9.s
+  static const u32 keys[]=
+  {
+    0x0001fc7c, //L+R+A+B+Down
+    0x0001f47d, //L+R+B+Y+Down
+    0x0001f0fc, //L+R+A+B+X+Y
+    0x0000f7fd, //B+Y+touch
+    0x0000fef7  //Start+R+touch
+  };
+  const u32 index=(iParam&PATCH_HOTKEY_MASK)>>PATCH_HOTKEY_SHIFT;
+  return (index<ArraySize(keys))?keys[index]:0;
+}
+
+void CPatcher::InstallReset(u32 anISR,s32 anISRAddress,u32 aDestination)
+{
+  if(!gAceMap.Build("fat0:/_ds_menu.dat",CAceMap::KPairsReset,CAceMap::EFail)) return; //only reset does not work
+  PatchMem(KArm9,anISRAddress,aDestination);
+  memcpy((void*)aDestination,resetpatch9_bin,resetpatch9_bin_size);
+  u32* end=(u32*)(aDestination+resetpatch9_bin_size);
+  for(u32* ii=(u32*)aDestination;ii<end;++ii)
+  {
+    if(0xEFC0DE01==*ii) *ii=anISR; // old isr
+    else if(0xEFC0DE02==*ii) *ii=(u32)anISRAddress; //patched address
+    else if(0xEFC0DE03==*ii) *ii=Hotkey();
+    else if(0xEFC0DE10==*ii) *ii=IsDMA()?0xe12fff31:0xe1a00000; //blx r1 or nop
+    else if(0xEFC0DE11==*ii) *ii=iPatchDMA4Entry+1;
+  }
+  gAceMap.Apply((u32*)aDestination,end);
+}
+
+void CDsPatcher::PatchArm9(u32& anArm7Address)
+{
+  anArm7Address=0;
+  u32* start=(u32*)__NDSHeader->arm9executeAddress;
+  if(GameCodeAll()==0x474942) start=(u32*)0x2000800; //Combat of Giants - Mutant Insects
+  while(0xffff0000!=*(start++)) ;
+  u32* address=start-3;
+  u32 destination=SoftResetTarget();
+  if(destination==KMemSoftReset) FixProtectionRegion2();
+  InstallReset(*address,s32(address),destination);
+}
+
+void CDsiPatcher::PatchArm9(u32& anArm7Address)
+{
+  anArm7Address=0;
+  u32* address=NULL;
+  for(u32* ii=(u32*)__NDSHeader->arm9destination;ii<(u32*)(__NDSHeader->arm9destination+__NDSHeader->arm9binarySize);++ii)
+  {
+    if(0xffff0000==*ii)
+    {
+      address=ii-3;
+      break;
+    }
+  }
+  InstallReset(address?*address:0,s32(address),iPatchArm9Entry);
+}
+#else
 void CDsPatcher::PatchArm9(u32& anArm7Address)
 {
   anArm7Address=0;
@@ -83,7 +146,7 @@ void CDsPatcher::PatchArm9(u32& anArm7Address)
   }
 
   u32* arm9start=NULL;u32* arm7start=NULL;
-#if defined(_STORAGE_r4)
+#if defined(_STORAGE_r4) && !defined(_STORAGE_ace3dsp)
   u32 loader_addr=GetR4Address("fat0:/_DS_MENU.DAT")&0xfffffffe;
 #endif
   for(u32* ii=(u32*)resetpatch9_bin;ii<(u32*)(resetpatch9_bin+resetpatch9_bin_size);++ii)
@@ -111,7 +174,7 @@ void CDsPatcher::PatchArm9(u32& anArm7Address)
     {
       *ii=iPatchDMA4Entry+1;
     }
-#if defined(_STORAGE_r4)
+#if defined(_STORAGE_r4) && !defined(_STORAGE_ace3dsp)
     else if(0xefc0de20==*ii)
     {
       *ii=0xb4000000|(loader_addr>>8);
@@ -144,7 +207,7 @@ void CDsiPatcher::PatchArm9(u32& anArm7Address)
     }
   }
   u32* arm9start=NULL;u32* arm7start=NULL;
-#if defined(_STORAGE_r4)
+#if defined(_STORAGE_r4) && !defined(_STORAGE_ace3dsp)
   u32 loader_addr=GetR4Address("fat0:/_DS_MENU.DAT")&0xfffffffe;
 #endif
   for(u32* ii=(u32*)resetpatch9_bin;ii<(u32*)(resetpatch9_bin+resetpatch9_bin_size);++ii)
@@ -172,7 +235,7 @@ void CDsiPatcher::PatchArm9(u32& anArm7Address)
     {
       *ii=iPatchDMA4Entry+1;
     }
-#if defined(_STORAGE_r4)
+#if defined(_STORAGE_r4) && !defined(_STORAGE_ace3dsp)
     else if(0xefc0de20==*ii)
     {
       *ii=0xb4000000|(loader_addr>>8);
@@ -190,6 +253,7 @@ void CDsiPatcher::PatchArm9(u32& anArm7Address)
   PatchMem(KArm9,s32(original_isr_addr),iPatchArm9Entry);
   memcpy((void*)iPatchArm9Entry,resetpatch9_bin,resetpatch9_bin_size);
 }
+#endif
 
 void CPatcher::SearchArm7(void)
 {

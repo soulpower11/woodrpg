@@ -56,7 +56,20 @@ static void prepairReset()
 {
   REG_IME=IME_DISABLE;
 
+#if defined(_STORAGE_ace3dsp)
+  if(REG_POWERCNT&2)
+  {
+    // wifi can be still on after the reset of a game which has used it, next game expects it off
+    *(vu16*)0x04808012=0; // interrupts
+    *(vu16*)0x04808010=0xffff;
+    *(vu16*)0x04808030=0; // receive
+    *(vu16*)0x048080ae=0; // transmit
+    *(vu16*)0x04808004=0; // mode
+  }
+  REG_POWERCNT=POWER_SOUND;
+#else
   REG_POWERCNT|=POWER_SOUND;
+#endif
 
   //reset DMA&Timers
   for(u32 ii=0;ii<4;++ii)

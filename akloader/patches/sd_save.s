@@ -33,6 +33,16 @@ ProcessSave:
 	push	{r0-r7, lr}
 	sub	sp, #508
 	sub	sp, #4
+.ifdef WOOD162
+	@ do nothing if the card belongs to arm7
+	mov	r5, #128
+	ldr	r2, CARD_COMMAND_0
+	add	r2, #0x5c	@ 0x4000204
+	lsl	r3, r5, #4	@ 0x800
+	ldrh	r2, [r2]
+	tst	r2, r3
+	beq	ProcessSave_exit
+.endif
 	ldr	r7, [r0, #12]
 	ldr	r4, [r0, #16]
 	cmp	r1, #0
@@ -46,7 +56,9 @@ ProcessSave_data_no_read:
 	and	r4, r4, r3
 	ldr	r6, [r0, #20]
 
+.ifndef WOOD162
 	mov	r5, #128
+.endif
 	lsl	r5, r5, #2
 	sub	r3, r5, #1
 	and	r3, r4, r3

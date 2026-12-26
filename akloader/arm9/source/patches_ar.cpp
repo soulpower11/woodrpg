@@ -23,11 +23,95 @@
 #include <fcntl.h>
 #include <unistd.h>
 
+#if defined(_STORAGE_ace3dsp)
+// Entry of a game can be bigger than the memory used by the official loader (256K), it had no cheats at all then.
+// Only selected cheats are taken from the file here.
+class CCheatFile
+{
+  public:
+    CCheatFile(int aFile,u32 aOffset,u32 aSize): iFile(aFile),iOffset(aOffset),iSize(aSize),iBase(0),iLoaded(0) {};
+    u8 Byte(u32 aPos)
+    {
+      if(aPos>=iSize) return 0;
+      if(aPos<iBase||aPos>=iBase+iLoaded)
+      {
+        iBase=aPos&~511;
+        iLoaded=iSize-iBase;
+        if(iLoaded>KWindow) iLoaded=KWindow;
+        lseek(iFile,iOffset+iBase,SEEK_SET);
+        read(iFile,(void*)KBuffer,iLoaded);
+      }
+      return ((u8*)KBuffer)[aPos-iBase];
+    }
+    u32 Word(u32 aPos)
+    {
+      return Byte(aPos)|(Byte(aPos+1)<<8)|(Byte(aPos+2)<<16)|(Byte(aPos+3)<<24);
+    }
+    u32 SkipString(u32 aPos)
+    {
+      while(Byte(aPos)) ++aPos;
+      return aPos+1;
+    }
+    u32 Select(u32* aTarget,u32* aEnd) //returns number of selected cheats
+    {
+      u32 selected=0,pos=(SkipString(0)+3)&~3;
+      const u32 count=Word(pos)&0x0fffffff;
+      pos+=36;
+      for(u32 cc=0;cc<count&&pos<iSize;)
+      {
+        u32 items=1;
+        u32 header=Word(pos);
+        if((header>>28)&1)
+        {
+          items=header&0x00ffffff;
+          pos=(SkipString(SkipString(pos+4))+3)&~3;
+          ++cc;
+        }
+        for(;items&&pos<iSize;--items,++cc)
+        {
+          header=Word(pos);
+          const u32 words=(header&0x00ffffff)+1;
+          if((header&0xff000000)&&words<=u32(aEnd-aTarget))
+          {
+            *aTarget++=0x01000000|(words-1);
+            for(u32 ii=1;ii<words;++ii) *aTarget++=Word(pos+ii*4);
+            ++selected;
+          }
+          pos+=words*4;
+        }
+      }
+      return selected;
+    }
+  private:
+    enum
+    {
+      KBuffer=0x23b0000,
+      KWindow=0x10000
+    };
+    int iFile;
+    u32 iOffset,iSize,iBase,iLoaded;
+};
+#endif
+
 u32 CPatcher::LoadARCodeTable(u32 aPatchEntry7,u32 aPatchEntry7End)
 {
   u32 codeTableStart=(aPatchEntry7End+7)&~7;
   u32* codeTable=(u32*)codeTableStart;
   u32* ccode=(u32*)0x06040000;
+#if defined(_STORAGE_ace3dsp)
+  u32 cheatCount=0;
+  int fc=open("fat0:/__rpg/cheats/usrcheat.dat",O_RDONLY);
+  if(fc>=0)
+  {
+    CCheatFile file(fc,iCheatOffset,iCheatSize);
+    cheatCount=file.Select(ccode,ccode+0x10000);
+    close(fc);
+  }
+  //patches for restart of a game are placed after the table
+  u32 limit=0xffffffff;
+  if(aPatchEntry7==0x2000400) limit=0x2001000-0x200;
+  else if(aPatchEntry7<0x23ff000) limit=0x23ff000-0x200-(IsPokemonGame()?0x380:0);
+#else
   if(iCheatSize<=0x40000)
   {
     int fc=open("fat0:/__rpg/cheats/usrcheat.dat",O_RDONLY);
@@ -53,6 +137,8 @@ u32 CPatcher::LoadARCodeTable(u32 aPatchEntry7,u32 aPatchEntry7End)
   cheatCount&=0x0fffffff;
   ccode+=9;
 
+#endif
+
   u32 cc=0;
   while(cc<cheatCount)
   {
@@ -75,6 +161,9 @@ u32 CPatcher::LoadARCodeTable(u32 aPatchEntry7,u32 aPatchEntry7End)
       u32* cheatData=(u32*)(((u32)cheatNote+strlen(cheatNote)+1+3)&~3);
       u32 cheatDataLen=(*cheatData++)>>1;
 
+#if defined(_STORAGE_ace3dsp)
+      if((u32)(codeTable+cheatDataLen*2+2)>limit) cheatDataLen=0; //no place for it, better than to write over the game
+#endif
       if(cheatDataLen&&(*ccode&0xff000000))
       {
         u32 code,value;

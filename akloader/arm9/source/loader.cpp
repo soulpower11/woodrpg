@@ -30,6 +30,25 @@
 #if defined(_STORAGE_r4)
 #include <ior4.h>
 #include "rpgmaps.h"
+#if defined(_STORAGE_ace3dsp)
+#include "acemaps.h"
+static void loadMenu(const char* filename)
+{
+  ioAceCardInfo();
+  if(!gAceMap.Build(filename)) return;
+  ioAceCardInfo();
+  zeroMemoryITCM((void*)0x027ffe00,0x200);
+  gAceMap.Read(0,(void*)0x027ffe00);
+  for(u32 pos=0;pos<__NDSHeader->arm9binarySize;pos+=512)
+  {
+    gAceMap.Read(__NDSHeader->arm9romOffset+pos,(void*)(__NDSHeader->arm9destination+pos));
+  }
+  for(u32 pos=0;pos<__NDSHeader->arm7binarySize;pos+=512)
+  {
+    gAceMap.Read(__NDSHeader->arm7romOffset+pos,(void*)(__NDSHeader->arm7destination+pos));
+  }
+}
+#else
 static void loadMenu(const char* filename)
 {
   ioR4ReadCardInfo();
@@ -50,6 +69,7 @@ static void loadMenu(const char* filename)
     pos+=512;
   }
 }
+#endif
 #endif
 
 bool loadFile(const char* filename,u32& originSpeed,u32& changedSpeed,u32& sizeMask,bool& hasRSA)

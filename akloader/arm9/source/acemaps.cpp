@@ -1,0 +1,127 @@
+/*
+    acemaps.cpp
+    File maps and kernel loading for Ace3DS+, recovered from the official Wood 1.62 kernel for Ace3DS+
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+*/
+
+#if defined(_STORAGE_ace3dsp)
+#include "acemaps.h"
+#include <elm.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <string.h>
+#include <nds/card.h>
+#include "msgdisplay.h"
+
+CAceMap gAceMap;
+
+bool CAceMap::Build(const char* aPath,u32 aPairs,TPieces aPieces)
+{
+  int fd=open(aPath,O_RDONLY);
+  if(fd<0) return false;
+  u32 perCluster=1,sector=0;
+  ELM_SectorsPerClusterFromHandle(fd,&perCluster);
+  iMask=perCluster-1;
+  iShift=0;
+  while(perCluster>1)
+  {
+    perCluster>>=1;
+    iShift++;
+  }
+  memset(iMap,0,sizeof(iMap));
+  u32 pos=0,index=0,expected=0;
+  u32 cluster=ELM_GetFAT(fd,1,&sector);
+  iBase=sector-((cluster-2)<<iShift);
+  while(cluster)
+  {
+    if(cluster!=expected)
+    {
+      if(pos+1>=aPairs)
+      {
+        // Official loader writes over its own code here. Too many pieces, file must be copied again.
+        if(EContinue==aPieces) break;
+        close(fd);
+        if(EFail==aPieces) return false;
+        showMsg(MSGID_LOADING,MSG_ERROR_MAP_COLOR);
+        while(true) ;
+      }
+      iMap[pos*2]=index;
+      iMap[pos*2+1]=cluster;
+      ++pos;
+    }
+    expected=cluster+1;
+    ++index;
+    cluster=ELM_GetFAT(fd,cluster,&sector);
+  }
+  iMap[pos*2]=0xffffffff;
+  iMap[pos*2+1]=0;
+  close(fd);
+  return true;
+}
+
+u32 CAceMap::Sector(u32 anOffset) const
+{
+  const u32 sector=anOffset>>9,cluster=sector>>iShift;
+  u32 pos=1;
+  while(pos<KPairs&&cluster>=iMap[pos*2]) ++pos;
+  --pos;
+  return iBase+((cluster-iMap[pos*2]+iMap[pos*2+1]-2)<<iShift)+(sector&iMask);
+}
+
+void CAceMap::Apply(u32* aStart,u32* aEnd) const
+{
+  for(u32* ii=aStart;ii<aEnd;++ii)
+  {
+    if(0xdc0defa2==*ii)
+    {
+      for(u32 jj=0;jj<KPairs*2;jj+=2)
+      {
+        ii[jj]=iMap[jj];
+        ii[jj+1]=iMap[jj+1];
+        if(0xffffffff==iMap[jj]) break;
+      }
+    }
+    else if(0xdc0defac==*ii) *ii=iShift;
+    else if(0xdc0defad==*ii) *ii=iMask;
+    else if(0xdc0defae==*ii) *ii=iBase;
+  }
+}
+
+static void aceCommand(u8* aCommand,u8 anId,u32 aValue)
+{
+  aCommand[7]=anId;
+  aCommand[6]=aValue>>24;
+  aCommand[5]=aValue>>16;
+  aCommand[4]=aValue>>8;
+  aCommand[3]=aValue;
+  aCommand[2]=aCommand[1]=aCommand[0]=0;
+}
+
+u32 ioAceCardInfo(void)
+{
+  u8 command[8];
+  u32 data=0;
+  aceCommand(command,0xb0,0);
+  cardPolledTransfer(0xa7586000,&data,1,command);
+  return data;
+}
+
+void CAceMap::Read(u32 anOffset,void* aBuffer) const
+{
+  u8 command[8];
+  u32 data;
+  aceCommand(command,0xb9,Sector(anOffset));
+  do
+  {
+    data=0xffffffff;
+    cardPolledTransfer(0xa7586000,&data,1,command);
+  } while(data);
+  aceCommand(command,0xbf,anOffset);
+  command[2]=1;
+  cardPolledTransfer(0xa1586000,(u32*)aBuffer,128,command);
+}
+#endif

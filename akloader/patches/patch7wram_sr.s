@@ -17,6 +17,44 @@
     along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
+.ifdef WOOD162
+.arm
+	adr	r1, (start+1)
+	bx	r1
+.thumb
+start:
+	ldr	r0, keys_addr
+	ldr	r3, main_addr
+	ldrh	r1, [r0]
+	str	r1, [r3]	@ X, Y, touch for the hotkey check of arm9
+	add	r0, #0xd2	@ 0x4000208
+	ldr	r1, [r3, #0xc]	@ state is an offset of the code to run
+	add	pc, r1
+	@ state -2: idle
+	bx	lr
+	@ state 0: reset is requested
+	strh	r1, [r0]
+	add	r0, #0xfc
+	add	r0, #0xfc	@ 0x4000400
+	mov	r2, #0x48
+clearSound:
+	stmia	r0!, {r1}
+	sub	r2, #1
+	bne	clearSound
+	mov	r1, #0x10
+	neg	r1, r1
+	str	r1, [r3, #0xc]
+	b	start		@ state -16: wait for arm9
+	@ state 0x16: arm9 has finished
+	mov	r1, #0x8f
+	lsl	r1, r1, #18	@ 0x23c0000
+	mov	pc, r1
+	.align 2
+main_addr:
+	.word	0x27fff60
+keys_addr:
+	.word	0x4000136
+.else
 .arm
 	adr	r1, (start+1)
 	bx	r1
@@ -56,5 +94,6 @@ main_code:
 	.word	0xEFC0DE01
 REG_IME:
 	.word	0x04000208
+.endif
 .end
 

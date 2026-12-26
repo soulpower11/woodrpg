@@ -32,7 +32,33 @@
 #include "unprot_008_bin.h"
 #include "unprot_011_bin.h"
 #include "unprot_012_bin.h"
+#include "unprot_015_bin.h"
+#include "unprot_017_bin.h"
 #include "unpatch9_bin.h"
+#if defined(_STORAGE_ace3dsp)
+#include "acemaps.h"
+#include "save_typing_bin.h"
+#endif
+
+#if defined(_STORAGE_ace3dsp)
+//Pokemon Typing DS: the save is in flash memory of an unusual kind, functions of the game are replaced
+void CDsPatcher::PatchTyping(u32 aData,u32 aLoad,u32 aSave,u32 aCheck,u32 aNop,u32 aResult)
+{
+  NeedUncompressed();
+  const u32 entry=KMemDma;
+  u32* start=(u32*)entry;
+  u32* end=(u32*)(entry+save_typing_bin_size);
+  memcpy(start,save_typing_bin,save_typing_bin_size);
+  for(u32* ii=start;ii<end;++ii) if(*ii==0xefc0de80) *ii=aData;
+  gAceMap.Build(SaveName());
+  gAceMap.Apply(start,end);
+  PatchMem(KArm9,aLoad,GenerateThumbBL(aLoad,entry+4));
+  PatchMem(KArm9,aSave,GenerateThumbBL(aSave,entry+6));
+  PatchMem(KArm9,aCheck,0x02001000);
+  PatchMem(KArm9,-aNop,0x46c0); //nop
+  PatchMem(KArm9,-aResult,0x2100); //movs r1, #0
+}
+#endif
 
 void CDsPatcher::PatchDumbSave(void)
 {
@@ -85,6 +111,17 @@ void CDsPatcher::PatchDumbSave(void)
       NeedUncompressed();
       PatchMem(KArm9,0x020de218,0xe3a000aa); //mov r0, #0xaa
       break;
+#if defined(_STORAGE_ace3dsp)
+    case 0x4a505a55: //UZPJ
+      PatchTyping(0x020c7d2c,0x02018d04,0x0201953c,0x02018e50,0x02001482,0x0205a428);
+      break;
+    case 0x50505a55: //UZPP
+      PatchTyping(0x020c30cc,0x02018e20,0x02019658,0x02018f6c,0x0200147e,0x0205b24c);
+      break;
+    case 0x46505a55: //UZPF
+      PatchTyping(0x020c30ec,0x02018e20,0x02019658,0x02018f6c,0x0200147e,0x0205b258);
+      break;
+#endif
   }
 }
 
@@ -811,6 +848,9 @@ u32* CPatcher::PatchRepatch9(void)
 
 #include "patches_pop.h"
 #include "patches_idr.h"
+#if defined(WOOD162)
+#include "patches_162.h"
+#endif
 u32* CPatcher::PushRepatch9(u32* aTarget,bool aType)
 {
   if(aType) *aTarget++=CountRepatch9();
@@ -829,14 +869,49 @@ u32* CPatcher::PushRepatch9(u32* aTarget,bool aType)
       more_ptr=idr_info;
       more_count=ArraySize(idr_info);
       break;
+#if defined(WOOD162)
+    case 0x45444956: //VIDE
+      more_ptr=vide_info;
+      more_count=ArraySize(vide_info);
+      more_fill=0xe1500000; //cmp r0, r0
+      break;
+    case 0x4a444154: //TADJ
+      more_ptr=taj_info;
+      more_count=ArraySize(taj_info);
+      more_fill=0x4280; //cmp r0, r0
+      break;
+    case 0x45444154: //TADE
+      more_ptr=tae_info;
+      more_count=ArraySize(tae_info);
+      more_fill=0x4280; //cmp r0, r0
+      break;
+    case 0x50444154: //TADP
+      more_ptr=tap_info;
+      more_count=ArraySize(tap_info);
+      more_fill=0x4280; //cmp r0, r0
+      break;
+    case 0x4b444154: //TADK
+      more_ptr=tak_info;
+      more_count=ArraySize(tak_info);
+      more_fill=0x4280; //cmp r0, r0
+      break;
+#endif
   }
   if(more_count&&more_ptr)
   {
     for(u32 ii=0;ii<more_count;++ii)
     {
+#if defined(WOOD162)
+      const bool thumb=(more_fill<0x10000);
+      aTarget[ii*2]=thumb?-more_ptr[ii]:more_ptr[ii];
+      aTarget[ii*2+1]=more_fill;
+      if(thumb) *(u16*)(more_ptr[ii])=more_fill;
+      else *(u32*)(more_ptr[ii])=more_fill;
+#else
       aTarget[ii*2]=more_ptr[ii];
       aTarget[ii*2+1]=more_fill;
       *(u32*)(more_ptr[ii])=more_fill;
+#endif
     }
     aTarget+=more_count*2;
   }
@@ -852,6 +927,26 @@ u32 CPatcher::CountRepatch9(void)
     case 0x45505056: //5017 - Prince of Persia - The Forgotten Sands (USA) (En,Fr,De,Es,It,Nl) (NDSi Enhanced)
       add=ArraySize(pop_info);
       break;
+#if defined(WOOD162)
+    case 0x56444956: //VIDV
+      add=ArraySize(idr_info);
+      break;
+    case 0x45444956: //VIDE
+      add=ArraySize(vide_info);
+      break;
+    case 0x4a444154: //TADJ
+      add=ArraySize(taj_info);
+      break;
+    case 0x45444154: //TADE
+      add=ArraySize(tae_info);
+      break;
+    case 0x50444154: //TADP
+      add=ArraySize(tap_info);
+      break;
+    case 0x4b444154: //TADK
+      add=ArraySize(tak_info);
+      break;
+#endif
   }
   return iPatchSize[KArm9]+add;
 }
@@ -1091,6 +1186,17 @@ void CDsPatcher::FixBugs(void)
   //"0676 - Akumajou Dracula - Gallery of Labyrinth (Japan)"
   else if(0x4a424341==GameCode())
   {
+#if defined(WOOD162)
+    if(1==__NDSHeader->romversion)
+    {
+      PatchMem(KArm9,0x0200753c,0xeb023286); //bl xxx
+      PatchMem(KArm9,0x02007544,0xe1a00000); //nop
+      PatchMem(KArm9,0x02007624,0xeb02324c); //bl xxx
+      PatchMem(KArm9,0x0200762c,0xea000003); //b xxx
+    }
+    else if(0==__NDSHeader->romversion)
+#endif
+    {
     PatchMem(KArm9,0x02007910,0xeb0250b0);
     PatchMem(KArm9,0x02007918,0xea000004);
     PatchMem(KArm9,0x02007a00,0xeb025074);
@@ -1098,6 +1204,7 @@ void CDsPatcher::FixBugs(void)
     PatchMem(KArm9,0x02007a0c,0xe59f0028);
     PatchMem(KArm9,0x02007a10,0xe0281097);
     PatchMem(KArm9,0x02007a14,0xea000003);
+    }
   }
   //"0881 - Castlevania - Portrait of Ruin (Europe) (En,Fr,De,Es,It)"
   else if(0x50424341==GameCode())
@@ -1211,7 +1318,11 @@ void CDsPatcher::FixBugs(void)
           address=0x0201a570;
           break;
       }
+#if defined(WOOD162)
+      if(address) PatchMem(KArm7,-address,0x46c0); // nop, done again by arm7 after reset
+#else
       if(address) PatchMem(KArm9,-address,0x46c0); // nop
+#endif
     }
   }
   else if(0x45545559==GameCode()) //"Ultimate Mortal Kombat (USA) (En,Fr,De,Es,It)"
@@ -1238,6 +1349,26 @@ void CDsPatcher::FixBugs(void)
       PatchMem(KArm9,0x02000b9c,0xe8bd8008); //ldmfd  sp!, {r3,pc}
     }
   }
+#if defined(WOOD162)
+  switch(GameCode())
+  {
+    case 0x4a464641: //AFFJ
+      PatchMem(KArm9,0x0206e5f8,0x0afffff4); //beq xxx
+      break;
+    case 0x45464641: //AFFE
+      PatchMem(KArm9,0x0206e828,0x0afffff4); //beq xxx
+      break;
+    case 0x50464641: //AFFP
+      PatchMem(KArm9,0x0206f2ec,0x0afffff4); //beq xxx
+      break;
+    case 0x454e5142: //BQNE
+      for(u32 ii=0;ii<ArraySize(bqne_info);++ii) PatchMem(KArm9,-bqne_info[ii],0x4280); //cmp r0, r0
+      break;
+    case 0x504e5142: //BQNP
+      for(u32 ii=0;ii<ArraySize(bqnp_info);++ii) PatchMem(KArm9,-bqnp_info[ii],0x4280); //cmp r0, r0
+      break;
+  }
+#endif
 }
 
 // introes cause problems.
@@ -1253,6 +1384,14 @@ void CDsPatcher::FixIntros(void)
     case 0x45324242: //5043 - My Baby - First Steps (USA) (En,Fr,Es)
     case 0x45465042: //5044 - Princess and the Frog, The (USA) (En,Fr,Es)
     case 0x45504442: //5052 - Dora Puppy (USA)
+#if defined(WOOD162)
+    case 0x455a4742: //BGZE
+    case 0x45444d42: //BMDE
+    case 0x454d5042: //BPME
+    case 0x45565442: //BTVE
+    case 0x45363543: //C56E
+    case 0x45434843: //CHCE
+#endif
       if(*(u32*)0x02000800!=0xe3a0c301)
       {
         PatchMem(KArm7,0x02380000,0xe3a0c301); //mov r12, #0x4000000
@@ -1287,6 +1426,113 @@ void CDsiPatcher::PatchDumbSave(void)
       NeedUncompressed();
       PatchOverlay14(0x02079020,KMemProtMeAA,231,0x02180c58);
       break;
+#if defined(WOOD162)
+    case 0x44415249: //IRAD
+      NeedUncompressed();
+      PatchOverlay14(0x020790ac,KMemProtMeAA,231,0x02180938);
+      break;
+    case 0x46415249: //IRAF
+      NeedUncompressed();
+      PatchOverlay14(0x020790ac,KMemProtMeAA,231,0x02180978);
+      break;
+    case 0x49415249: //IRAI
+      NeedUncompressed();
+      PatchOverlay14(0x020790ac,KMemProtMeAA,231,0x021808f8);
+      break;
+    case 0x4b415249: //IRAK
+      NeedUncompressed();
+      PatchOverlay14(0x020797c8,KMemProtMeAA,231,0x021810d8);
+      break;
+    case 0x4f415249: //IRAO
+      NeedUncompressed();
+      PatchOverlay14(0x0207912c,KMemProtMeAA,231,0x021809f8);
+      break;
+    case 0x53415249: //IRAS
+      NeedUncompressed();
+      PatchOverlay14(0x020790fc,KMemProtMeAA,231,0x02180998);
+      break;
+    case 0x44425249: //IRBD
+      NeedUncompressed();
+      PatchOverlay14(0x02079094,KMemProtMeAA,231,0x02180918);
+      break;
+    case 0x46425249: //IRBF
+      NeedUncompressed();
+      PatchOverlay14(0x02079094,KMemProtMeAA,231,0x02180958);
+      break;
+    case 0x49425249: //IRBI
+      NeedUncompressed();
+      PatchOverlay14(0x02079094,KMemProtMeAA,231,0x021808d8);
+      break;
+    case 0x4b425249: //IRBK
+      NeedUncompressed();
+      PatchOverlay14(0x020797b0,KMemProtMeAA,231,0x021810d8);
+      break;
+    case 0x4f425249: //IRBO
+      NeedUncompressed();
+      PatchOverlay14(0x02079114,KMemProtMeAA,231,0x021809d8);
+      break;
+    case 0x53425249: //IRBS
+      NeedUncompressed();
+      PatchOverlay14(0x020790e4,KMemProtMeAA,231,0x02180998);
+      break;
+    //Black 2/White 2: arguments are swapped in the official kernel, no experience there
+    case 0x44445249: //IRDD
+      NeedUncompressed();
+      PatchOverlay14(0x02071176,KMemProtMeAA,338,0x0217ca58,true);
+      break;
+    case 0x46445249: //IRDF
+      NeedUncompressed();
+      PatchOverlay14(0x02071206,KMemProtMeAA,338,0x0217cb58,true);
+      break;
+    case 0x49445249: //IRDI
+      NeedUncompressed();
+      PatchOverlay14(0x02071176,KMemProtMeAA,338,0x0217ca38,true);
+      break;
+    case 0x4a445249: //IRDJ
+      NeedUncompressed();
+      PatchOverlay14(0x02070ed6,KMemProtMeAA,338,0x0217c498,true);
+      break;
+    case 0x4b445249: //IRDK
+      NeedUncompressed();
+      PatchOverlay14(0x020718e2,KMemProtMeAA,338,0x0217d258,true);
+      break;
+    case 0x4f445249: //IRDO
+      NeedUncompressed();
+      PatchOverlay14(0x020711f6,KMemProtMeAA,338,0x0217cb38,true);
+      break;
+    case 0x53445249: //IRDS
+      NeedUncompressed();
+      PatchOverlay14(0x020711c6,KMemProtMeAA,338,0x0217cad8,true);
+      break;
+    case 0x44455249: //IRED
+      NeedUncompressed();
+      PatchOverlay14(0x0207114a,KMemProtMeAA,338,0x0217ca38,true);
+      break;
+    case 0x46455249: //IREF
+      NeedUncompressed();
+      PatchOverlay14(0x020711da,KMemProtMeAA,338,0x0217cb38,true);
+      break;
+    case 0x49455249: //IREI
+      NeedUncompressed();
+      PatchOverlay14(0x0207114a,KMemProtMeAA,338,0x0217c9f8,true);
+      break;
+    case 0x4a455249: //IREJ
+      NeedUncompressed();
+      PatchOverlay14(0x02070eaa,KMemProtMeAA,338,0x0217c478,true);
+      break;
+    case 0x4b455249: //IREK
+      NeedUncompressed();
+      PatchOverlay14(0x020718b6,KMemProtMeAA,338,0x0217d238,true);
+      break;
+    case 0x4f455249: //IREO
+      NeedUncompressed();
+      PatchOverlay14(0x020711ca,KMemProtMeAA,338,0x0217caf8,true);
+      break;
+    case 0x53455249: //IRES
+      NeedUncompressed();
+      PatchOverlay14(0x0207119a,KMemProtMeAA,338,0x0217cab8,true);
+      break;
+#endif
   }
 }
 
@@ -1484,6 +1730,215 @@ void CDsiPatcher::PatchFlashCardCheck(void)
       NeedUncompressed();
       PatchOverlay12(0x02009cf8,KDsiProtMe,0x0200752c,280,true); //size 1024
       break;
+#if defined(WOOD162)
+    case 0x44415249: //IRAD
+    case 0x46415249: //IRAF
+    case 0x49415249: //IRAI
+      FixPatch02(unprot_012_bin,unprot_012_bin_size,EFix01);
+      NeedUncompressed();
+      PatchOverlay12(0x020790e0,KMemProtMe,0x02076b54,280,true);
+      break;
+    case 0x4b415249: //IRAK
+      FixPatch02(unprot_012_bin,unprot_012_bin_size,EFix01);
+      NeedUncompressed();
+      PatchOverlay12(0x020797fc,KMemProtMe,0x02077270,280,true);
+      break;
+    case 0x4f415249: //IRAO
+      FixPatch02(unprot_012_bin,unprot_012_bin_size,EFix01);
+      NeedUncompressed();
+      PatchOverlay12(0x02079160,KMemProtMe,0x02076bd4,280,true);
+      break;
+    case 0x53415249: //IRAS
+      FixPatch02(unprot_012_bin,unprot_012_bin_size,EFix01);
+      NeedUncompressed();
+      PatchOverlay12(0x02079130,KMemProtMe,0x02076ba4,280,true);
+      break;
+    case 0x44425249: //IRBD
+    case 0x46425249: //IRBF
+    case 0x49425249: //IRBI
+      FixPatch02(unprot_012_bin,unprot_012_bin_size,EFix01);
+      NeedUncompressed();
+      PatchOverlay12(0x020790c8,KMemProtMe,0x02076b3c,280,true);
+      break;
+    case 0x4b425249: //IRBK
+      FixPatch02(unprot_012_bin,unprot_012_bin_size,EFix01);
+      NeedUncompressed();
+      PatchOverlay12(0x020797e4,KMemProtMe,0x02077258,280,true);
+      break;
+    case 0x4f425249: //IRBO
+      FixPatch02(unprot_012_bin,unprot_012_bin_size,EFix01);
+      NeedUncompressed();
+      PatchOverlay12(0x02079148,KMemProtMe,0x02076bbc,280,true);
+      break;
+    case 0x53425249: //IRBS
+      FixPatch02(unprot_012_bin,unprot_012_bin_size,EFix01);
+      NeedUncompressed();
+      PatchOverlay12(0x02079118,KMemProtMe,0x02076b8c,280,true);
+      break;
+    case 0x44445249: //IRDD
+    case 0x49445249: //IRDI
+      FixPatch03(unprot_017_bin,unprot_017_bin_size);
+      NeedUncompressed();
+      PatchOverlay17(0x02071114,KMemProtMe,0x0206f861,true);
+      break;
+    case 0x46445249: //IRDF
+      FixPatch03(unprot_017_bin,unprot_017_bin_size);
+      NeedUncompressed();
+      PatchOverlay17(0x020711a4,KMemProtMe,0x0206f8f1,true);
+      break;
+    case 0x4a445249: //IRDJ
+      FixPatch03(unprot_017_bin,unprot_017_bin_size);
+      NeedUncompressed();
+      PatchOverlay17(0x02070e74,KMemProtMe,0x0206f5c1,true);
+      break;
+    case 0x4b445249: //IRDK
+      FixPatch03(unprot_017_bin,unprot_017_bin_size);
+      NeedUncompressed();
+      PatchOverlay17(0x02071880,KMemProtMe,0x0206ffcd,true);
+      break;
+    case 0x4f445249: //IRDO
+      FixPatch03(unprot_017_bin,unprot_017_bin_size);
+      NeedUncompressed();
+      PatchOverlay17(0x02071194,KMemProtMe,0x0206f8e1,true);
+      break;
+    case 0x53445249: //IRDS
+      FixPatch03(unprot_017_bin,unprot_017_bin_size);
+      NeedUncompressed();
+      PatchOverlay17(0x02071164,KMemProtMe,0x0206f8b1,true);
+      break;
+    case 0x44455249: //IRED
+    case 0x49455249: //IREI
+      FixPatch03(unprot_017_bin,unprot_017_bin_size);
+      NeedUncompressed();
+      PatchOverlay17(0x020710e8,KMemProtMe,0x0206f835,true);
+      break;
+    case 0x46455249: //IREF
+      FixPatch03(unprot_017_bin,unprot_017_bin_size);
+      NeedUncompressed();
+      PatchOverlay17(0x02071178,KMemProtMe,0x0206f8c5,true);
+      break;
+    case 0x4a455249: //IREJ
+      FixPatch03(unprot_017_bin,unprot_017_bin_size);
+      NeedUncompressed();
+      PatchOverlay17(0x02070e48,KMemProtMe,0x0206f595,true);
+      break;
+    case 0x4b455249: //IREK
+      FixPatch03(unprot_017_bin,unprot_017_bin_size);
+      NeedUncompressed();
+      PatchOverlay17(0x02071854,KMemProtMe,0x0206ffa1,true);
+      break;
+    case 0x4f455249: //IREO
+      FixPatch03(unprot_017_bin,unprot_017_bin_size);
+      NeedUncompressed();
+      PatchOverlay17(0x02071168,KMemProtMe,0x0206f8b5,true);
+      break;
+    case 0x53455249: //IRES
+      FixPatch03(unprot_017_bin,unprot_017_bin_size);
+      NeedUncompressed();
+      PatchOverlay17(0x02071138,KMemProtMe,0x0206f885,true);
+      break;
+    case 0x454f4156: //VAOE
+      FixPatch02(unprot_012_bin,unprot_012_bin_size,EFix01);
+      NeedUncompressed();
+      PatchOverlay12(0x02136a1c,KDsiProtMe,0x02134438,280,true);
+      break;
+    case 0x45414356: //VCAE
+    case 0x4a414356: //VCAJ
+    case 0x56414356: //VCAV
+    case 0x57414356: //VCAW
+    case 0x59414356: //VCAY
+      NeedUncompressed();
+      PatchOverlay17(0x0202ac34,KMemProtMe,0x02028b55,true);
+      break;
+    case 0x45444356: //VCDE
+      FixPatch03(unprot_015_bin,unprot_015_bin_size);
+      NeedUncompressed();
+      PatchOverlay15(0x0200f570,KMemProtMe,0x0200d0dc,true);
+      break;
+    case 0x56444356: //VCDV
+      NeedUncompressed();
+      PatchOverlay15(0x02010058,KMemProtMe,0x0200da40,true);
+      break;
+    case 0x454d4356: //VCME
+      FixPatch01(unprot_011_bin,unprot_011_bin_size,EFix02);
+      NeedUncompressed();
+      PatchOverlay11(0x0201aa68,KDsiProtMe,0x0201e541,true);
+      break;
+    case 0x4a544356: //VCTJ
+      NeedUncompressed();
+      PatchOverlay15(0x020102f4,KMemProtMe,0x0200dee8,true);
+      break;
+    case 0x45454456: //VDEE
+      FixPatch03(unprot_017_bin,unprot_017_bin_size);
+      NeedUncompressed();
+      PatchOverlay17(0x0207eda8,KMemProtMe,0x0207d47d,true);
+      break;
+    case 0x4a424556: //VEBJ
+      FixPatch03(unprot_017_bin,unprot_017_bin_size);
+      NeedUncompressed();
+      PatchOverlay17(0x0207e638,KMemProtMe,0x0207c5fd,true);
+      break;
+    case 0x45424656: //VFBE
+    case 0x455a4656: //VFZE
+      NeedUncompressed();
+      PatchOverlay9(0x02062094,KDsiProtMe,280);
+      break;
+    case 0x4a474b56: //VKGJ
+    case 0x4a504b56: //VKPJ
+      NeedUncompressed();
+      PatchOverlay6(0x020107ec,KDsiProtMe);
+      break;
+    case 0x45484b56: //VKHE
+      NeedUncompressed();
+      PatchOverlay13(0x02019718,KMemProtMe,0x020172c0,true);
+      break;
+    case 0x50484b56: //VKHP
+      NeedUncompressed();
+      PatchOverlay13(0x020196dc,KMemProtMe,0x020172a8,true); //KDsiProtMe in the official kernel, dma code is there
+      break;
+    case 0x50494c56: //VLIP
+      FixPatch01(unprot_011_bin,unprot_011_bin_size,EFix02);
+      NeedUncompressed();
+      PatchOverlay11(0x020862a4,KDsiProtMe,0x02084991,true);
+      break;
+    case 0x4a4d4d56: //VMMJ
+      NeedUncompressed();
+      PatchOverlay15(0x02018854,KDsiProtMe,0x0201633c,true);
+      break;
+    case 0x45594d56: //VMYE
+      NeedUncompressed();
+      PatchOverlay15(0x0214f264,KDsiProtMe,0x0214cf4c,true);
+      break;
+    case 0x4a345056: //VP4J
+      FixPatch03(unprot_015_bin,unprot_015_bin_size);
+      NeedUncompressed();
+      PatchOverlay15(0x0200ae4c,KMemProtMe,0x02008848,true);
+      break;
+    case 0x4a595056: //VPYJ
+    case 0x50595056: //VPYP
+    case 0x54595056: //VPYT
+      FixPatch03(unprot_015_bin,unprot_015_bin_size);
+      NeedUncompressed();
+      PatchOverlay15(0x0200c640,KMemProtMe,0x0200a0e4,true);
+      break;
+    case 0x45335356: //VS3E
+      PatchOverlay13(0x020cb0c0,KDsiProtMe,0x020c8c7c,true);
+      break;
+    case 0x4a335456: //VT3J
+    case 0x58335456: //VT3X
+      NeedUncompressed();
+      PatchOverlay12(0x020112e0,KDsiProtMe,0x0200ec74,280,true);
+      break;
+    case 0x45455456: //VTEE
+      NeedUncompressed();
+      PatchOverlay13(0x02028f30,KMemProtMe,0x02025da8,true);
+      break;
+    case 0x56505456: //VTPV
+      FixPatch03(unprot_015_bin,unprot_015_bin_size);
+      NeedUncompressed();
+      PatchOverlay15(0x02009ab8,KMemProtMe,0x020076f4,true);
+      break;
+#endif
   }
 }
 

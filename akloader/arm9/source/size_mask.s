@@ -22,6 +22,7 @@
 	.align	2
 	.arm
 	.global	size_mask
+	.type	size_mask, %function
 size_mask:
 	sub	r0, #1
 	clz	r0, r0

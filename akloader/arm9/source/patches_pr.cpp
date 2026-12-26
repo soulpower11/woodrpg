@@ -27,6 +27,8 @@
 #include "unprot_016_bin.h"
 #include "unprot_017_bin.h"
 #include "unprot_018_bin.h"
+#include "unprot_019_bin.h"
+#include "unprot_020_bin.h"
 
 void CPatcher::PatchRead(const u8* aPatch,u32 aPatchSize,u32 aRead,bool aNew)
 {
@@ -122,7 +124,7 @@ void CPatcher::PatchOverlay13(u32 aLoadAddress,u32 aPatchAddress,u32 aRead,bool 
   PatchMem(KArm9,aLoadAddress,GenerateArmBL(aLoadAddress,aPatchAddress,true));
 }
 
-void CPatcher::PatchOverlay14(u32 aLoadAddress,u32 aPatchAddress,u32 anOverlay,u32 anAddress)
+void CPatcher::PatchOverlay14(u32 aLoadAddress,u32 aPatchAddress,u32 anOverlay,u32 anAddress,bool aThumb)
 {
   for(u32* ii=(u32*)unprot_014_bin;ii<(u32*)(unprot_014_bin+unprot_014_bin_size);++ii)
   {
@@ -136,6 +138,14 @@ void CPatcher::PatchOverlay14(u32 aLoadAddress,u32 aPatchAddress,u32 anOverlay,u
     }
   }
   memcpy((void*)aPatchAddress,unprot_014_bin,unprot_014_bin_size);
+  if(aThumb)
+  {
+    //thumb code calls arm code: bl -> blx. target is counted from the aligned address, call is always at xxx2 here
+    u32 jump=GenerateThumbBL(aLoadAddress,aPatchAddress);
+    PatchMem(KArm9,-aLoadAddress,jump&0xffff);
+    PatchMem(KArm9,-(aLoadAddress+2),(jump>>16)-0x1000+((aLoadAddress&2)>>1));
+    return;
+  }
   PatchMem(KArm9,aLoadAddress,GenerateArmBL(aLoadAddress,aPatchAddress,true));
 }
 
@@ -169,6 +179,37 @@ void CPatcher::PatchOverlay18(s32 aLoadAddress,u32 aPatchAddress,u32 aRead,bool 
   PatchRead(unprot_018_bin,unprot_018_bin_size,aRead,aNew);
   memcpy((void*)aPatchAddress,unprot_018_bin,unprot_018_bin_size);
   PatchMem(KArm9,aLoadAddress,GenerateArmBL(aLoadAddress,aPatchAddress,true));
+}
+
+void CPatcher::PatchOverlay19(u32 aLoadAddress,u32 aPatchAddress,u32 aRead,bool aNew)
+{
+  PatchRead(unprot_019_bin,unprot_019_bin_size,aRead,aNew);
+  memcpy((void*)aPatchAddress,unprot_019_bin,unprot_019_bin_size);
+  PatchMem(KArm9,aLoadAddress-4,0xe92dc000); //stmfd sp!, {lr, pc}
+  PatchMem(KArm9,aLoadAddress,GenerateArmBL(aLoadAddress,aPatchAddress,true));
+}
+
+void CPatcher::PatchOverlay20(u32 aLoadAddress,u32 aPatchAddress,u32 aRead,bool aNew)
+{
+  PatchRead(unprot_020_bin,unprot_020_bin_size,aRead,aNew);
+  memcpy((void*)aPatchAddress,unprot_020_bin,unprot_020_bin_size);
+  PatchMem(KArm9,aLoadAddress,GenerateArmBL(aLoadAddress,aPatchAddress,true));
+}
+
+void CPatcher::FixPatch03(const u8* aPatch,u32 aSize)
+{
+  for(u32* ii=(u32*)aPatch;ii<(u32*)(aPatch+aSize);++ii)
+  {
+    if(0x3affffae==*ii)
+    {
+      *(ii+2)=0xe28dd010; //add sp, sp, #0x10
+    }
+    else if(0xe1a00005==*ii&&0xe080100b==*(ii+1))
+    {
+      *ii=0xe1a00009; //mov r0, r9
+      *(ii+1)=0xe0801004; //add r1, r0, r4
+    }
+  }
 }
 
 void CDsPatcher::PatchFlashCardCheck2(void)
@@ -256,7 +297,11 @@ void CDsPatcher::PatchFlashCardCheck2(void)
     {0x4b4d5241,0x0203af68,KMemProtMe}, //ARMK: 5075 - Mario Luigi - Partners in Time (Korea)
     //not compressed
     {0x4b554242,0x020b5344,KMemProtMe}, //BBUK: 5122 - Metal Beyblade - Cyber Pegasis (Korea)
-    {0x45334a42,0x020090d4,KMemProtMe}  //BJ3E: 5233 - Etrian Odyssey 3 - Drowned City (USA)
+    {0x45334a42,0x020090d4,KMemProtMe}, //BJ3E: 5233 - Etrian Odyssey 3 - Drowned City (USA)
+    //recovered from wood rpg 1.62
+    {0x4a4b4542,0x0202444c,KMemProtMe}, //BEKJ
+    {0x4a4e5942,0x02009ee4,KMemProtMe}, //BYNJ
+    {0x4a535942,0x02009ee4,KMemProtMe}, //BYSJ
   };
   struct SPatchInfo2
   {
@@ -277,7 +322,9 @@ void CDsPatcher::PatchFlashCardCheck2(void)
     {0x4a324642,0x021b36d4,0x021b35f8,0x021b2c00,KMemProtMe,0xe1510009,0x021b4300,false,0xe8bd8000}, //cmp r1, r9 //ldmfd sp!, {pc}     //BF2J: 4823 - Pro Yakyuu Famista DS 2010 (Japan)
     {0x4a595242,0x02026a8c,0x020269b0,0x02025fb8,KMemProtMe,0xe1510009,0x020397e0,false,0xe8bd8000}, //cmp r1, r9 //ldmfd sp!, {pc}     //BRYJ: 4863 - Hudson x GReeeeN Live! DeeeeS! (Japan)
     {0x4b505142,0x020f42a8,0x020f41cc,0x020f36dc,KMemProtMe,0xe1510006,0x0211bff8,false,0xe8bd8000}, //cmp r1, r6 //ldmfd sp!, {pc}     //BQPK: 4939 - Figure Princess (Korea)
-    {0x50554c59,0x02085894,0x0207ee9c,0x0207e508,KMemProtMe,0xe1510006,0x0207a308,false,0xe8bd8010}  //cmp r1, r6 //ldmfd sp!, {r4, pc} //YLUP: 5212 - Last Window - The Secret of Cape West (Europe) (En,Fr,De,Es,It)
+    {0x50554c59,0x02085894,0x0207ee9c,0x0207e508,KMemProtMe,0xe1510006,0x0207a308,false,0xe8bd8010}, //cmp r1, r6 //ldmfd sp!, {r4, pc} //YLUP: 5212 - Last Window - The Secret of Cape West (Europe) (En,Fr,De,Es,It)
+    //recovered from wood rpg 1.62
+    {0x4a415643,0x0200a150,0x0201d1e4,0x0201c6f4,KMemProtMe,0xe1510006,0x020b0758,true,0xe8bd8010}, //CVAJ
   };
   struct SPatchInfo3
   {
@@ -339,7 +386,10 @@ void CDsPatcher::PatchFlashCardCheck2(void)
     {0x58423242,0x0203021c,KMemProtMe,0x02034170,false}, //B2BX: 5301 - Captain Tsubasa - New Kick Off (Europe) (Fr,De,Es,It)
     {0x4b413242,0x0200b444,KMemProtMe,0x0200e724,false}, //B2AK: 5459 - Aranuri (Korea)
     {0x4b593242,0x02009bd4,KMemProtMe,0x0200d1b8,false}, //B2YK: 5463 - Piyodamari DS (Korea)
-    {0x4b4f5259,0x0200ada8,KMemProtMe,0x0200f778,true }  //YROK: 5466 - Princess in Wonderland (Korea)
+    {0x4b4f5259,0x0200ada8,KMemProtMe,0x0200f778,true }, //YROK: 5466 - Princess in Wonderland (Korea)
+    //recovered from wood rpg 1.62
+    {0x454c4c42,0x020b3f40,KMemProtMe,0x020b173c,true }, //BLLE
+    {0x58324842,0x020fa078,KMemProtMe,0x020f36c8,true }, //BH2X
   };
   static const SPatchInfo3 info6[]=
   {
@@ -397,12 +447,25 @@ void CDsPatcher::PatchFlashCardCheck2(void)
     {0x4b534e43,0x0200a62c,KMemProtMe,0x0200efb4,true }, //CNSK: 5468 - Naruto Shippuden - Naruto vs Sasuke (Korea)
     {0x50554259,0x0200d784,KMemProtMe,0x020117a4,false}, //YBUP: 5511 - Blue Dragon - Awakened Shadow (Europe)
     {0x45563342,0x0210d27c,KMemProtMe,0x0210af8c,true }, //B3VE: 5528 - Vampire Moon - The Mystery of the Hidden Sun (USA)
-    {0x53554259,0x0200d784,KMemProtMe,0x020117a4,false}  //YBUS: 5544 - Blue Dragon - Awakened Shadow (Spain)
+    {0x53554259,0x0200d784,KMemProtMe,0x020117a4,false}, //YBUS: 5544 - Blue Dragon - Awakened Shadow (Spain)
+    //recovered from wood rpg 1.62
+    {0x454f4f42,0x0200d11c,KMemProtMe,0x02013cd8,true }, //BOOE
+    {0x504f4f42,0x0200d11c,KMemProtMe,0x02013cd8,true }, //BOOP
+    {0x45555442,0x0203c81c,KMemProtMe,0x0203a184,true }, //BTUE
+    {0x50395542,0x02010620,KMemProtMe,0x0200e350,true }, //BU9P
+    {0x45475642,0x0213a3a8,KMemProtMe,0x02137d14,true }, //BVGE
+    {0x4a555442,0x02039c28,KMemProtMe,0x02037748,true }, //BTUJ
+    {0x4a365142,0x0200d0c0,KMemProtMe,0x02011a28,true }, //BQ6J
+    {0x45465542,0x0213f13c,KMemProtMe,0x0213caa8,true }, //BUFE
+    {0x59555442,0x02039c14,KMemProtMe,0x02037734,true }, //BTUY
   };
   static const SPatchInfo3 info9[]=
   {
     {0x4a394d42,0x0200711a,KMemProtMe,0x0200a301,true }, //BM9J: 5134 - Metal Max 3 (Japan)
-    {0x4a4a4f42,0x0201b82a,KMemProtMe,0x02019bcd,true }  //BOJJ: 5197 - One Piece - Gigant Battle (Japan)
+    {0x4a4a4f42,0x0201b82a,KMemProtMe,0x02019bcd,true }, //BOJJ: 5197 - One Piece - Gigant Battle (Japan)
+    //recovered from wood rpg 1.62
+    {0x50553242,0x0202e83a,KMemProtMe,0x02031bb5,true }, //B2UP
+    {0x45553242,0x0202e79a,KMemProtMe,0x02031b15,true }, //B2UE
   };
   static const SPatchInfo3 info10[]=
   {
@@ -449,7 +512,15 @@ void CDsPatcher::PatchFlashCardCheck2(void)
     {0x50454559,0x0200cdb4,KMemProtMe,0x02011aa0,true }, //YEEP: 5535 - Inazuma Eleven (Europe)
     {0x50544742,0x0206cb78,KMemProtMe,0x0206a8b0,true }, //BGTP: 5537 - Ghost Trick - Phantom Detective (Europe) (En,Fr,De,Es,It)
     {0x45534e43,0x0200a550,KMemProtMe,0x0200efb4,true }, //CNSE: Naruto Shippuden - Naruto vs Sasuke (USA)
-    {0x454a5242,0x0200bfbc,KMemProtMe,0x020106b8,true }  //BRJE: Radiant Historia (USA)
+    {0x454a5242,0x0200bfbc,KMemProtMe,0x020106b8,true }, //BRJE: Radiant Historia (USA)
+    //recovered from wood rpg 1.62
+    {0x4a4a3242,0x0200c894,KMemProtMe,0x02010ba8,false}, //B2JJ
+    {0x50345742,0x0201214c,KMemProtMe,0x02010078,true }, //BW4P
+    {0x45345742,0x02017084,KMemProtMe,0x02014ac8,true }, //BW4E
+    {0x45543642,0x0200d6c4,KMemProtMe,0x02014f9c,true }, //B6TE
+    {0x45524a43,0x0200c894,KMemProtMe,0x020109a8,false}, //CJRE
+    {0x50524a43,0x0200c894,KMemProtMe,0x020109a8,false}, //CJRP
+    {0x4a385142,0x0200afe4,KMemProtMe,0x02025b08,true }, //BQ8J
   };
   static const SPatchInfo3 info11[]=
   {
@@ -467,7 +538,37 @@ void CDsPatcher::PatchFlashCardCheck2(void)
     {0x4a4c4654,0x0200a844,KMemProtMe,0x0200f3bc,true }, //TFLJ: 5530 - Sora no Otoshimono Forte - Dreamy Season (Japan)
     {0x4a424454,0x020bbb4c,KMemProtMe,0x020b967c,true }, //TDBJ: 5531 - Dragon Ball Kai - Ultimate Butouden (Japan)
     {0x4a4d5a42,0x020091dc,KMemProtMe,0x0200719c,true }, //BZMJ: 5549 - KORG M01 Music Workstation (Japan) (En)
-    {0x4a475054,0x02009c7c,KMemProtMe,0x0200e7e4,true }  //TPGJ: 5562 - Dengeki Gakuen RPG - Cross of Venus Special (Japan)
+    {0x4a475054,0x02009c7c,KMemProtMe,0x0200e7e4,true }, //TPGJ: 5562 - Dengeki Gakuen RPG - Cross of Venus Special (Japan)
+    //recovered from wood rpg 1.62
+    {0x4a475242,0x0200a380,KMemProtMe,0x0200ebe0,true }, //BRGJ
+    {0x4a464254,0x0200ac50,KMemProtMe,0x0200fd9c,true }, //TBFJ
+    {0x4a544c54,0x0200ac50,KMemProtMe,0x0200fd9c,true }, //TLTJ
+    {0x4a4e4f42,0x0200c88c,KMemProtMe,0x02010b10,true }, //BONJ
+    {0x4a565142,0x020dfb20,KMemProtMe,0x020e45f4,true }, //BQVJ
+    {0x50514e42,0x02102b94,KMemProtMe,0x02100950,true }, //BNQP
+    {0x4a544654,0x0203e5b4,KMemProtMe,0x0203c1b4,true }, //TFTJ
+    {0x4a544b54,0x0206ed9c,KMemProtMe,0x0206cc30,true }, //TKTJ
+    {0x4a4e4b54,0x020407d0,KMemProtMe,0x0203de58,true }, //TKNJ
+    {0x4a515542,0x0200c840,KMemProtMe,0x020111e0,true }, //BUQJ
+    {0x45514e42,0x02102a5c,KMemProtMe,0x02100818,true }, //BNQE
+    {0x4a4e4554,0x0200a740,KMemProtMe,0x0200fad4,true }, //TENJ
+    {0x45385542,0x020985b0,KMemProtMe,0x02095068,true }, //BU8E
+    {0x4a345054,0x0200b2d4,KMemProtMe,0x02010058,true }, //TP4J
+    {0x45363842,0x020e1ba4,KMemProtMe,0x020df960,true }, //B86E
+    {0x45555a42,0x02022edc,KMemProtMe,0x02020c98,true }, //BZUE
+    {0x50385542,0x02098804,KMemProtMe,0x020952bc,true }, //BU8P
+    {0x45563542,0x02026dd0,KMemProtMe,0x0202498c,true }, //B5VE
+    {0x50363842,0x020e2090,KMemProtMe,0x020dfe4c,true }, //B86P
+    {0x45554b42,0x0201ad8c,KMemProtMe,0x02017fa4,true }, //BKUE
+    {0x50465a42,0x02026efc,KMemProtMe,0x02024ab8,true }, //BZFP
+    {0x50555a42,0x02022edc,KMemProtMe,0x02020c98,true }, //BZUP
+    {0x4a4d4854,0x0200c678,KMemProtMe,0x02010fc4,true }, //THMJ
+    {0x4a374142,0x0200bdbc,KMemProtMe,0x02010770,true }, //BA7J
+    {0x4a4b3442,0x0200a278,KMemProtMe,0x0200ebc8,true }, //B4KJ
+    {0x4a515942,0x0201fc04,KMemProtMe,0x0201d118,true }, //BYQJ
+    {0x4b4f3242,0x02009004,KMemProtMe,0x0200d930,true }, //B2OK
+    {0x4b444342,0x0200c0a0,KMemProtMe,0x02010bac,true }, //BCDK
+    {0x4b5a5242,0x0202f81c,KMemProtMe,0x0202d45c,true }, //BRZK
   };
   static const SPatchInfo3 info12[]=
   {
@@ -476,18 +577,103 @@ void CDsPatcher::PatchFlashCardCheck2(void)
     {0x45594442,0x02153892,KMemProtMe,0x02151949,true }, //BDYE: 5360 - Call of Duty - Black Ops (USA)
     {0x4a463542,0x0209c696,KMemProtMe,0x0209fd79,true }, //B5FJ: 5402 - Fuurai no Shiren 5 - Fortun Tower to Unmei no Dice (Japan)
     {0x46594442,0x02153b76,KMemProtMe,0x02151c2d,true }, //BDYF: 5407 - Call of Duty - Black Ops (France)
-    {0x45495659,0x0200ad02,KMemProtMe,0x0200852d,false}  //YVIE: 5560 - Dragon Quest VI - Realms of Revelation (USA) (En,Fr,Es)
+    {0x45495659,0x0200ad02,KMemProtMe,0x0200852d,false}, //YVIE: 5560 - Dragon Quest VI - Realms of Revelation (USA) (En,Fr,Es)
+    //recovered from wood rpg 1.62
+    {0x50495659,0x0200ad02,KMemProtMe,0x0200852d,false}, //YVIP
+    {0x444a4f42,0x0201b82e,KMemProtMe,0x02019bd1,true }, //BOJD
+    {0x464a4f42,0x0201b82e,KMemProtMe,0x02019bd1,true }, //BOJF
+    {0x504a4f42,0x0201b82e,KMemProtMe,0x02019bd1,true }, //BOJP
+    {0x59594442,0x021538aa,KMemProtMe,0x02151961,true }, //BDYY
   };
   static const SPatchInfo3 info13[]=
   {
     {0x4a493342,0x0201e95e,KMemProtMe,0x02032285,true }, //B3IJ: 5377 - Motto! Stitch! DS Rhythm de Rakugaki Daisakusen (Japan)
     //not compressed
     {0x4a335a42,0x02019522,KMemProtMe,0x0201b631,true }, //BZ3J: 5450 - SaGa 3 - Jikuu no Hasha - Shadow or Light (Japan)
-    {0x4a4f5842,0x02026b5e,KMemProtMe,0x02025425,true }  //BXOJ: 5532 - Gyakuten Kenji 2 (Japan)
+    {0x4a4f5842,0x02026b5e,KMemProtMe,0x02025425,true }, //BXOJ: 5532 - Gyakuten Kenji 2 (Japan)
+    //recovered from wood rpg 1.62
+    {0x4a595942,0x020814ce,KMemProtMe,0x0207fd6d,true }, //BYYJ
+    {0x4a505a55,0x02096d26,KMemProtMe,0x020954a9,true }, //UZPJ
+    {0x50595942,0x020814d6,KMemProtMe,0x0207fd75,true }, //BYYP
+    {0x45595942,0x02081586,KMemProtMe,0x0207fe25,true }, //BYYE
+    {0x4a444554,0x020461fe,KMemProtMe,0x02044b75,true }, //TEDJ
+    {0x4a444154,0x020442ba,KMemProtMe,0x02042c71,true }, //TADJ
+    {0x45444154,0x0204480e,KMemProtMe,0x020431c5,true }, //TADE
+    {0x50444154,0x0204315e,KMemProtMe,0x02041b15,true }, //TADP
+    {0x4b595942,0x020815aa,KMemProtMe,0x0207fe49,true }, //BYYK
+    {0x4b444154,0x02043e72,KMemProtMe,0x02042829,true }, //TADK
   };
   static const SPatchInfo3 info14[]=
   {
-    {0x50543642,0x020b559c,KMemProtMe,0x02010694,true }  //B6TP: 5424 - Disney Tangled - The Video Game (Europe) (En,Fr,De,Es,It,Nl)
+    {0x50543642,0x020b559c,KMemProtMe,0x02010694,true }, //B6TP: 5424 - Disney Tangled - The Video Game (Europe) (En,Fr,De,Es,It,Nl)
+    //recovered from wood rpg 1.62
+    {0x58543642,0x020b559c,KMemProtMe,0x02010694,true }, //B6TX
+  };
+  //recovered from wood rpg 1.62
+  static const SPatchInfo3 info15[]=
+  {
+    {0x4a324b54,0x02009788,KMemProtMe,0x0200e3f0,true }, //TK2J
+    {0x4a4d4354,0x020a5558,KMemProtMe,0x020a2a44,true }, //TCMJ
+    {0x4a524e54,0x0208ca78,KMemProtMe,0x0208a5a0,true }, //TNRJ
+    {0x4a4b4154,0x0200b8f0,KMemProtMe,0x020103a0,true }, //TAKJ
+    {0x4a515054,0x0200bd38,KMemProtMe,0x02010d20,true }, //TPQJ
+    {0x454d4354,0x020a56bc,KMemProtMe,0x020a2ba8,true }, //TCME
+    {0x45514b42,0x02010544,KMemProtMe,0x0200e350,true }, //BKQE
+    {0x45464c42,0x02009090,KMemProtMe,0x02006a80,true }, //BLFE
+    {0x455a5242,0x0202f494,KMemProtMe,0x0202d0d4,true }, //BRZE
+    {0x4a434754,0x0200ce04,KMemProtMe,0x02011fb0,true }, //TGCJ
+    {0x46464c42,0x0200897c,KMemProtMe,0x02006598,true }, //BLFF
+    {0x44464c42,0x0200897c,KMemProtMe,0x02006598,true }, //BLFD
+    {0x49464c42,0x0200897c,KMemProtMe,0x02006598,true }, //BLFI
+    {0x48464c42,0x0200897c,KMemProtMe,0x02006598,true }, //BLFH
+    {0x504d4354,0x020a50ec,KMemProtMe,0x020a25d8,true }, //TCMP
+    {0x53464c42,0x0200897c,KMemProtMe,0x02006598,true }, //BLFS
+    {0x505a5242,0x0202f48c,KMemProtMe,0x0202d0cc,true }, //BRZP
+    {0x4a514254,0x0200af54,KMemProtMe,0x0200f830,true }, //TBQJ
+    {0x4a4b4754,0x0200c220,KMemProtMe,0x02010ed8,true }, //TGKJ
+    {0x4a444b54,0x020096d4,KMemProtMe,0x0200df40,true }, //TKDJ
+    {0x4a505842,0x0200c4b0,KMemProtMe,0x02010f8c,true }, //BXPJ
+    {0x4a534254,0x0200bd48,KMemProtMe,0x020106fc,true }, //TBSJ
+    {0x50464c42,0x0200897c,KMemProtMe,0x02006598,true }, //BLFP
+    {0x4b4a4c43,0x0203e498,KMemProtMe,0x020422e0,false}, //CLJK
+    {0x46424542,0x0200cda0,KMemProtMe,0x02011af0,true }, //BEBF
+    {0x46454542,0x0200cda0,KMemProtMe,0x02011af0,true }, //BEEF
+    {0x50424542,0x0200cda0,KMemProtMe,0x02011af0,true }, //BEBP
+    {0x50454542,0x0200cda0,KMemProtMe,0x02011af0,true }, //BEEP
+    {0x53424542,0x0200cda0,KMemProtMe,0x02011af0,true }, //BEBS
+    {0x49424542,0x0200cda0,KMemProtMe,0x02011af0,true }, //BEBI
+    {0x49454542,0x0200cda0,KMemProtMe,0x02011af0,true }, //BEEI
+    {0x53454542,0x0200cda0,KMemProtMe,0x02011af0,true }, //BEES
+    {0x4a394a54,0x0200e168,KMemProtMe,0x02013128,true }, //TJ9J
+    {0x4a384a54,0x0200e168,KMemProtMe,0x02013128,true }, //TJ8J
+    {0x4a374a54,0x0200e168,KMemProtMe,0x02013128,true }, //TJ7J
+    {0x4a4b4d54,0x0208df00,KMemProtMe,0x0208bb9c,true }, //TMKJ
+    {0x44454542,0x0200cda0,KMemProtMe,0x02011af0,true }, //BEED
+    {0x44424542,0x0200cda0,KMemProtMe,0x02011af0,true }, //BEBD
+    {0x50554b42,0x0201b704,KMemProtMe,0x02018a44,true }, //BKUP
+    {0x50444d54,0x0200e58c,KMemProtMe,0x0200bbb0,true }, //TMDP
+    {0x50434d54,0x0201ab50,KMemProtMe,0x02018840,true }, //TMCP
+    {0x50325254,0x02025750,KMemProtMe,0x020234e8,true }, //TR2P
+    {0x45325254,0x02025734,KMemProtMe,0x020234cc,true }, //TR2E
+  };
+  //recovered from wood rpg 1.62
+  static const SPatchInfo3 info16[]=
+  {
+    {0x4a564454,0x0203dbb4,KMemProtMe,0x02010644,true }, //TDVJ
+    {0x45564454,0x0203dc00,KMemProtMe,0x02010644,true }, //TDVE
+  };
+  //recovered from wood rpg 1.62
+  static const SPatchInfo3 info17[]=
+  {
+    {0x4a424754,0x020188da,KMemProtMe,0x0201bf6d,true }, //TGBJ
+    {0x4a434254,0x02006a86,KMemProtMe,0x02009e5d,true }, //TBCJ
+    {0x4a584d54,0x02009c02,KMemProtMe,0x0200ce99,true }, //TMXJ
+    {0x504b3642,0x02016b56,KMemProtMe,0x0201520d,true }, //B6KP
+    {0x4a504d59,0x020be65e,KMemProtMe,0x020bced5,true }, //YMPJ
+    {0x44504c43,0x02034cb2,KMemProtMe,0x020333c5,true }, //CLPD
+    {0x50505a55,0x02095336,KMemProtMe,0x02093ab9,true }, //UZPP
+    {0x46505a55,0x02095342,KMemProtMe,0x02093ac5,true }, //UZPF
+    {0x44505a55,0x020953ca,KMemProtMe,0x02093b4d,true }, //UZPD
   };
   for(u32 ii=0;ii<sizeof(info)/sizeof(info[0]);++ii)
   {
@@ -502,6 +688,8 @@ void CDsPatcher::PatchFlashCardCheck2(void)
         case 0x4a345259: //YR4J: 4861 - Sengoku Spirits - Shukunden (Japan)
         case 0x4a325143: //CQ2J: 5068 - Sengoku Spirits - Gunshiden (Japan)
         case 0x4b554242: //BBUK: 5122 - Metal Beyblade - Cyber Pegasis (Korea)
+        case 0x4a4e5942: //BYNJ
+        case 0x4a535942: //BYSJ
           FixProtectionRegion2();
           break;
       }
@@ -651,6 +839,41 @@ void CDsPatcher::PatchFlashCardCheck2(void)
     {
       NeedUncompressed();
       PatchOverlay18(info14[ii].iPatch,info14[ii].iLoad,info14[ii].iRead,info14[ii].iNew);
+      return;
+    }
+  }
+  if(0x4a474b54==GameCode()) //TKGJ
+  {
+    NeedUncompressed();
+    PatchOverlay19(0x021006d4,KMemProtMe,0x02010c54,true);
+    return;
+  }
+  for(u32 ii=0;ii<sizeof(info15)/sizeof(info15[0]);++ii)
+  {
+    if(info15[ii].iGameCode==GameCode())
+    {
+      FixPatch03(unprot_015_bin,unprot_015_bin_size);
+      NeedUncompressed();
+      PatchOverlay15(info15[ii].iPatch,info15[ii].iLoad,info15[ii].iRead,info15[ii].iNew);
+      return;
+    }
+  }
+  for(u32 ii=0;ii<sizeof(info16)/sizeof(info16[0]);++ii)
+  {
+    if(info16[ii].iGameCode==GameCode())
+    {
+      NeedUncompressed();
+      PatchOverlay20(info16[ii].iPatch,info16[ii].iLoad,info16[ii].iRead,info16[ii].iNew);
+      return;
+    }
+  }
+  for(u32 ii=0;ii<sizeof(info17)/sizeof(info17[0]);++ii)
+  {
+    if(info17[ii].iGameCode==GameCode())
+    {
+      FixPatch03(unprot_017_bin,unprot_017_bin_size);
+      NeedUncompressed();
+      PatchOverlay17(info17[ii].iPatch,info17[ii].iLoad,info17[ii].iRead,info17[ii].iNew);
       return;
     }
   }

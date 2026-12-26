@@ -41,5 +41,6 @@ ITCM_CODE void copyMemoryITCM(void* aSrc,void* aDst,u32 aSize);
 extern bool copy_data_itcm;
 extern u32 data_destination_itcm;
 extern u32 data_size_itcm;
+extern u32 boot_stub_size;
 
 #endif

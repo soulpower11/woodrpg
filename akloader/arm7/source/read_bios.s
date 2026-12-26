@@ -16,6 +16,7 @@
 	@ void readBios (u8* dest, u32 src, u32 size)
 	.global readBios
 	.thumb_func
+	.type	readBios, %function
 readBios:
 	push	{r4-r7, lr}	@Even though we don't use R7, the code we are jumping to is going trash R7, therefore, we must save it.
 	mov	r5, r1	@src

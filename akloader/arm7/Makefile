@@ -15,6 +15,11 @@ include $(DEVKITARM)/ds_rules
 # all directories are relative to this makefile
 #---------------------------------------------------------------------------------
 STORAGE		?=	rpg
+ifeq ($(STORAGE),ace3dsp)
+STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -DWOOD162 -Wno-narrowing
+else
+STORAGE_DEFINES	:=	-D_STORAGE_$(STORAGE)
+endif
 BUILD		:=	$(STORAGE)/build
 SOURCES		:=	source
 INCLUDES	:=	include $(BUILD)
@@ -31,12 +36,12 @@ CFLAGS	:=	-g -Wall -Os\
 		-ffast-math \
 		$(ARCH)
 
-CFLAGS	+=	$(INCLUDE) -DARM7 -fno-dwarf2-cfi-asm
+CFLAGS	+=	$(INCLUDE) $(STORAGE_DEFINES) -DARM7 -fno-dwarf2-cfi-asm
 CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions -fno-rtti --ansi
 
 
 ASFLAGS	:=	-g $(ARCH)
-LDFLAGS	=	-specs=../../specs/ds_arm7.specs -g $(ARCH) -mno-fpu -Wl,-Map,$(notdir $*).map
+LDFLAGS	=	-specs=../../specs/ds_arm7.specs -g $(ARCH) -B./ -Wl,-Map,$(notdir $*).map
 
 LIBS	:=	-lunds7
 
@@ -114,10 +119,13 @@ $(ARM7BIN)	:	$(ARM7ELF)
 	@echo built ... $(notdir $@)
 
 
-$(ARM7ELF)	:	$(OFILES)
+$(ARM7ELF)	:	$(OFILES) ds_arm7_crt0.o
 	@echo linking $(notdir $@)
 	@$(LD)  $(LDFLAGS) $(OFILES) $(LIBPATHS) $(LIBS) -o $@
 
+
+ds_arm7_crt0.o	:	../../crt/ds_arm7_crt0.s
+	$(CC) -x assembler-with-cpp $(ASFLAGS) -c $< -o $@
 
 #---------------------------------------------------------------------------------
 # you need a rule like this for each extension you use as binary data

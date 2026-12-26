@@ -15,10 +15,15 @@ include $(DEVKITARM)/ds_rules
 # all directories are relative to this makefile
 #---------------------------------------------------------------------------------
 STORAGE		?=	rpg
+ifeq ($(STORAGE),ace3dsp)
+STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -DWOOD162 -Wno-narrowing
+else
+STORAGE_DEFINES	:=	-D_STORAGE_$(STORAGE)
+endif
 BUILD		:=	$(STORAGE)/build
 SOURCES		:=	source
 INCLUDES	:=	include $(BUILD)
-DATA		:=	data data/$(STORAGE)
+DATA		:=	data/$(STORAGE) data # files of the cart replace common ones
 
 #---------------------------------------------------------------------------------
 # options for code generation
@@ -32,16 +37,20 @@ CFLAGS	:=	-g -Wall -Os\
 			-ffast-math \
 			$(ARCH)
 
-CFLAGS	+=	$(INCLUDE) -DARM9 -fno-dwarf2-cfi-asm -D_STORAGE_$(STORAGE)
+CFLAGS	+=	$(INCLUDE) -DARM9 -fno-dwarf2-cfi-asm $(STORAGE_DEFINES)
 CXXFLAGS	:=	$(CFLAGS) -fno-rtti -fno-exceptions
 
 ASFLAGS	:=	-g $(ARCH) -march=armv5te -mtune=arm946e-s
-LDFLAGS	=	-specs=../../specs/ds_arm9.specs -g $(ARCH) -mno-fpu -Wl,-Map,$(notdir $*.map)
+LDFLAGS	=	-specs=../../specs/ds_arm9.specs -g $(ARCH) -B$(DEVKITARM)/lib/ -Wl,-Map,$(notdir $*.map)
 
 #---------------------------------------------------------------------------------
 # any extra libraries we wish to link with the project
 #---------------------------------------------------------------------------------
-LIBS	:= -lelm -lio$(STORAGE) -lunds9
+ifeq ($(STORAGE),ace3dsp)
+COMPAT_OBJS	:= $(wildcard $(DEVKITARM)/lib/sysbase.o $(DEVKITARM)/lib/build_argv.o)
+endif
+export COMPAT_OBJS
+LIBS	:= $(COMPAT_OBJS) -lelm -lio$(STORAGE) -lunds9
 
 #---------------------------------------------------------------------------------
 # list of directories containing libraries, this must be the top level containing
@@ -50,6 +59,9 @@ LIBS	:= -lelm -lio$(STORAGE) -lunds9
 LIBDIRS	:=	$(LIBELM) $(LIBUNDS)
 ifeq ($(STORAGE),rpg)
 LIBDIRS	+=	$(LIBIORPG)
+endif
+ifeq ($(STORAGE),ace3dsp)
+LIBDIRS	+=	$(LIBIOACE3DSP)
 endif
 ifeq ($(STORAGE),r4)
 LIBDIRS	+=	$(LIBIOR4)
@@ -78,7 +90,7 @@ export VPATH	:=	$(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) \
 CFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.c)))
 CPPFILES	:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.cpp)))
 SFILES		:=	$(foreach dir,$(SOURCES),$(notdir $(wildcard $(dir)/*.s)))
-BINFILES	:=	$(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*)))
+BINFILES	:=	$(sort $(foreach dir,$(DATA),$(notdir $(wildcard $(dir)/*.*))))
 
 #---------------------------------------------------------------------------------
 # use CXX for linking C++ projects, CC for standard C

@@ -32,23 +32,44 @@ start:
 @r4 - old ime state
 reset_wait:
 	ldr	r1, [r3,#-0x94]
+.ifdef WOOD162
+	cmn	r1, #2
+	bne	reseting
+.else
 	cmp	r1, #1
 	bne	reseting
+.endif
 	ldr	r2, REG_IME
 	ldr	r4, [r2]
 	str	r3, [r2]	@ disable interrupts
 	ldrh	r0, [r2, #-0xd8]
+.ifdef WOOD162
+	ldr	r1, [r3, #-0xa0]	@ keys from arm7
+	orr	r0, r0, r1, lsl #10
+	ldr	r1, hotkey
+	cmp	r0, r1
+.else
 	cmp	r0, #0x7c
+.endif
 	@ is card ready?
 	ldreq	r0, [r2, #-0x64]
-	andeqs	r0, #0x80000000
 	@is swap buffers finished?
-	ldreq	r0, [r2, #0x3fc]
-	cmpeq	r0, #0
+	ldreq	r1, [r2, #0x3fc]
+	orreqs	r0, r1, r0, lsr #31
+	beq	reset_card
 reset_return:
-	strne	r4, [r2]	@ restore interrupts
-	ldmnefd	sp!, {r0-r4}
-	ldrne	pc, irqHandler9
+	str	r4, [r2]	@ restore interrupts
+	ldmfd	sp!, {r0-r4}
+	ldr	pc, irqHandler9
+reset_card:
+	@ The driver clears these bits of 0x40001a1 while it uses the card, also if a thread is stopped in it. sdState can be
+	@ wrong then, a read stays open and arm7 waits forever for the menu: white screen. 0x2000 is there after infrared.
+	@ They are not visible if the card belongs to arm7 (0x800 of 0x4000204), the driver does not run then
+	ldrh	r0, [r2, #-0x68]
+	ldrh	r1, [r2, #-4]
+	orr	r0, r0, r1, lsl #2
+	tst	r0, #0x6000
+	beq	reset_return
 	mov	r0, #0x90000	@ wait 35ms
 	swi	0x030000
 	@check swap buffers again
@@ -63,8 +84,6 @@ reseting:
 	beq	reset_wait
 
 reset_stage_2:
-	ldr	r0, new_access @needed for reset_extra
-	mcr	p15, 0, r0, c6, c2
 	mov	r4, #0x4000000
 	mov	r0, #0
 	@str	r0, [r4, #0x208]
@@ -81,8 +100,13 @@ reset_master_brightness:
 	str	r0, [r1, #0x6c]
 copy_arm9:
 	adr	r1, reset_extra
+.ifdef WOOD162
+	mov	r3, #0x23c0000
+	add	r2, r3, #0x340	@ a bit more than the size, build_card.sh checks it
+.else
 	ldr	r3, reset_extra_address
 	ldr	r2, reset_extra_size
+.endif
 copy_arm9_loop:
 	cmp	r3, r2
 	ldmltia	r1!, {r12}
@@ -91,33 +115,46 @@ copy_arm9_loop:
 
 DC_FlushAll:
 	mov	r1, #0
-DC_outer_loop:
-	mov	r3, #0
-DC_inner_loop:
-	orr	r2, r1, r3
-	mcr	p15, 0, r2, c7, c14, 2
-	add	r3, r3, #0x20
-	cmp	r3, #0x400
-	bne	DC_inner_loop
-	add	r1, r1, #0x40000000
-	cmp	r1, #0
-	bne	DC_outer_loop
+DC_loop:
+	mcr	p15, 0, r1, c7, c14, 2
+	add	r1, r1, #0x20
+	tst	r1, #0x400
+	beq	DC_loop
+	sub	r1, r1, #0x400
+	adds	r1, r1, #0x40000000
+	bne	DC_loop
+	@ code of the game must not stay there, the menu comes to the same addresses
+	mcr	p15, 0, r1, c7, c5, 0
 
+.ifdef WOOD162
+	mov	pc, #0x23c0000
+.else
 	ldr	pc, reset_extra_address
 
 reset_extra_address:
 	.word	0x23b0000
-new_access:
-	.word	0x27ff017
+.endif
 irqHandler9:
 	.word	0xefc0de01
 pirqHandler9:
 	.word	0xefc0de02
+.ifdef WOOD162
+hotkey:
+	.word	0xefc0de03
+.endif
 
 reset_extra:
 @copied to 0x23b0000
 @r4 - #0x4000000
 @r0 - #0
+.ifdef WOOD162
+	@ arm9: mov lr, #x (not used). arm7 comes here in thumb mode, for it this is "b reset_stage_3"
+	.word	0xe3a0e000|((reset_stage_3-reset_extra-4)>>1)
+.endif
+	@ memory protection of the game and caches off: writes go to memory at once, and it can not forbid code at 0x27ffe04
+	mov	r1, #0x52000
+	orr	r1, r1, #0x78
+	mcr	p15, 0, r1, c1, c0, 0
 	mov	r1, #0x4000
 	str	r1, [r4,#0x204]
 	ldr	r1, stopSD
@@ -137,8 +174,7 @@ reset_extra:
 	str	r0, [r4,r1]
 	str	r0, [r4,#0x240]
 	ldr	r1, Power_value
-	mov	r2, #0x304
-	strh	r1, [r4,r2]
+	str	r1, [r4,#0x304]
 	@ magic of wood goblins
 	str	r0, [r4,#0x500]	
 	mov	r1, #6
@@ -158,9 +194,12 @@ reset_extra_triangle:
 	ldr	r0, arm9LockCode1
 	str	r0, [r1]
 
-	mov	r0, #0x2800000
-	mov	r1, #3
-	str	r1, [r0,#-0x94]
+.ifdef WOOD162
+	mov	r0, #0x16
+.else
+	mov	r0, #3
+.endif
+	str	r0, [r1,#0x164]	@ state, 0x27fff6c
 
 	swi	0
 
@@ -181,7 +220,9 @@ memset_loop:
 	pop	{r2, pc}
 
 	.align	2
+.ifndef WOOD162
 	.word	0xefc0de03
+.endif
 	.thumb_func
 reset_stage_3:
 	mov	r0, #0
@@ -193,8 +234,13 @@ reset_stage_3:
 
 	mov	r1, #1
 	lsl	r1, #0x19	@ 0x2000000
+.ifdef WOOD162
+	mov	r2, #0xf0
+	lsl	r2, #0x0c	@ 0xf0000
+.else
 	mov	r2, #0x3b
 	lsl	r2, #0x0e	@ 0xec000
+.endif
 	bl	memset	@ r1 = 0x23b0000
 	ldr	r1, BootLoader_arm7_target
 	mov	r2, #1
@@ -246,7 +292,9 @@ REG_IME:
 	.word	0x4000208
 
 	.arm
+.ifndef WOOD162
 reset_extra_size:
 	.word	.-reset_extra+0x23b0000
+.endif
 
 .end

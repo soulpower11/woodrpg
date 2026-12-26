@@ -51,13 +51,22 @@ class CPatcher
     u32 SaveMask(void);
   public:
     inline const char* FileName(void) {return iFileName;};
+#if defined(_STORAGE_ace3dsp)
+    inline const char* SaveName(void) {return iSaveName;};
+#endif
     inline u32 FixedAddr(void) { return iFixedAddr;};
     inline u32 FixedData(void) { return iFixedData;};
     inline u32 UncompressedSize(void) { return iUncompressedSize;};
     inline u32 GameCode(void) {return iGameCode;};
     inline u32 GameCodeAll(void) {return iGameCodeAll;};
   protected:
+#if defined(_STORAGE_ace3dsp)
+    CPatcher(const char* aFileName,const char* aSaveName,u32* aParams,u32 aSizeMask);
+    void InstallReset(u32 anISR,s32 anISRAddress,u32 aDestination);
+    u32 Hotkey(void);
+#else
     CPatcher(const char* aFileName,u32* aParams,u32 aSizeMask);
+#endif
   protected: //arm7 hook
     void SearchArm7(void);
     void PatchSoftReset7(u32 anArm7Address2);
@@ -102,13 +111,16 @@ class CPatcher
     void PatchOverlay11(s32 aLoadAddress,u32 aPatchAddress,u32 aRead,bool aNew);
     void PatchOverlay12(u32 aLoadAddress,u32 aPatchAddress,u32 aRead,u32 aShift,bool aNew);
     void PatchOverlay13(u32 aLoadAddress,u32 aPatchAddress,u32 aRead,bool aNew);
-    void PatchOverlay14(u32 aLoadAddress,u32 aPatchAddress,u32 anOverlay,u32 anAddress);
+    void PatchOverlay14(u32 aLoadAddress,u32 aPatchAddress,u32 anOverlay,u32 anAddress,bool aThumb=false);
     void PatchOverlay15(u32 aLoadAddress,u32 aPatchAddress,u32 aRead,bool aNew);
     void PatchOverlay16(s32 aLoadAddress,u32 aPatchAddress,u32 aRead,bool aNew);
     void PatchOverlay17(s32 aLoadAddress,u32 aPatchAddress,u32 aRead,bool aNew);
     void PatchOverlay18(s32 aLoadAddress,u32 aPatchAddress,u32 aRead,bool aNew);
+    void PatchOverlay19(u32 aLoadAddress,u32 aPatchAddress,u32 aRead,bool aNew);
+    void PatchOverlay20(u32 aLoadAddress,u32 aPatchAddress,u32 aRead,bool aNew);
     void FixPatch01(const u8* aPatch,u32 aSize,TFixType aType);
     void FixPatch02(const u8* aPatch,u32 aSize,TFixType aType);
+    void FixPatch03(const u8* aPatch,u32 aSize);
     void PatchRead(const u8* aPatch,u32 aPatchSize,u32 aRead,bool aNew);
   protected: //sdsave
     enum TOpType
@@ -160,6 +172,9 @@ class CPatcher
     u32 iUncompressedSize;
   private:
     const char* iFileName;
+#if defined(_STORAGE_ace3dsp)
+    const char* iSaveName;
+#endif
     u32 iParam;
     u32 iGameCode;
     u32 iGameCodeAll;
@@ -224,6 +239,11 @@ class CPatcher
   protected: //memory
     enum
     {
+#if defined(_STORAGE_ace3dsp)
+      KResetIdle=-2, //see patch7wram_sr.s
+#else
+      KResetIdle=1,
+#endif
       KMemSoftReset=0x23fc000,
       KMemSoftResetITCM=0x1007c00,
       KMemDma=0x23fc800,
@@ -235,7 +255,11 @@ class CPatcher
 class CDsPatcher: public CPatcher
 {
   public:
+#if defined(_STORAGE_ace3dsp)
+    CDsPatcher(const char* aFileName,const char* aSaveName,u32* aParams,u32 aSpeed,u32 aSizeMask);
+#else
     CDsPatcher(const char* aFileName,u32* aParams,u32 aSpeed,u32 aSizeMask);
+#endif
     void Patch(void);
   private: //soft-reset
     u32 SoftResetTarget(void);
@@ -244,6 +268,9 @@ class CDsPatcher: public CPatcher
     void PatchDMA4(void);
   private: //common
     void PatchDumbSave(void);
+#if defined(_STORAGE_ace3dsp)
+    void PatchTyping(u32 aData,u32 aLoad,u32 aSave,u32 aCheck,u32 aNop,u32 aResult);
+#endif
     void PatchFlashCardCheck(void);
     void PatchOverlay2(SOverlayInfo& anInfo,u32 aStyle);
     void PatchOverlay3(SOverlayInfo& anInfo);
@@ -277,7 +304,11 @@ class CDsPatcher: public CPatcher
 class CDsiPatcher: public CPatcher
 {
   public:
+#if defined(_STORAGE_ace3dsp)
+    CDsiPatcher(const char* aFileName,const char* aSaveName,u32* aParams,u32 aSizeMask);
+#else
     CDsiPatcher(const char* aFileName,u32* aParams,u32 aSizeMask);
+#endif
     void Patch(void);
   private: //dma
     void PatchDMA4(void);
@@ -311,12 +342,26 @@ class CHbPatcher
   public:
     CHbPatcher() {};
     void Patch(void);
+#if defined(_STORAGE_ace3dsp)
+    void InstallExit(void);
+  private:
+    enum
+    {
+      KBootStub=0x23f4000
+    };
+#endif
 };
 
+#if defined(_STORAGE_ace3dsp)
+void patchDS(const char* aFileName,const char* aSaveName,u32* aParams,u32 aSpeed,u32 aSizeMask);
+void patchDSi(const char* aFileName,const char* aSaveName,u32* aParams,u32 aSizeMask);
+#else
 void patchDS(const char* aFileName,u32* aParams,u32 aSpeed,u32 aSizeMask);
 void patchDSi(const char* aFileName,u32* aParams,u32 aSizeMask);
+#endif
 u32 GenerateThumbBL(u32 aSource,u32 aTarget);
 u32 GenerateArmBL(u32 aSource,u32 aTarget,bool aType);
 void patchHB(void);
+void patchHBExit(void);
 
 #endif

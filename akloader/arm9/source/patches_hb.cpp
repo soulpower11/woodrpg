@@ -19,6 +19,20 @@
 #include "patches.h"
 #include "hb_reset_bin.h"
 #include "reset.h"
+#if defined(_STORAGE_ace3dsp)
+#include "acemaps.h"
+#include "bootstub_bin.h"
+
+//"exit to menu" of libnds. official Ace3DS+ loader has neither this nor the reset below
+void CHbPatcher::InstallExit(void)
+{
+  if(__NDSHeader->arm9destination+__NDSHeader->arm9binarySize>KBootStub) return;
+  if(!gAceMap.Build("fat0:/_ds_menu.dat",CAceMap::KPairsReset,CAceMap::EFail)) return;
+  memcpy((void*)KBootStub,bootstub_bin,bootstub_bin_size);
+  gAceMap.Apply((u32*)KBootStub,(u32*)(KBootStub+bootstub_bin_size));
+  boot_stub_size=bootstub_bin_size;
+}
+#endif
 
 static u32 GetValueFromLDR(u32 ptr)
 {
@@ -34,6 +48,9 @@ static u32 GetValueFromLDR(u32 ptr)
 
 void CHbPatcher::Patch(void)
 {
+#if defined(_STORAGE_ace3dsp)
+  if(!gAceMap.Build("fat0:/_ds_menu.dat",CAceMap::KPairsReset,CAceMap::EFail)) return;
+#endif
   bool installed=false;
   u32* isr9=NULL;
   u32 start=0,startITCM=0,isr9real=0;
@@ -92,6 +109,9 @@ void CHbPatcher::Patch(void)
           *ii=second_instruction;
         }
       }
+#if defined(_STORAGE_ace3dsp)
+      gAceMap.Apply((u32*)0x23ff900,(u32*)(0x23ff900+hb_reset_bin_size));
+#endif
       *(u32*)0x27fff6c=1; //arm9ResetFlag
       installed=true;
     }

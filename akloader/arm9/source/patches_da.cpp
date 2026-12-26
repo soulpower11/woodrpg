@@ -29,6 +29,9 @@
 #endif
 #include <string.h>
 #include "dma4_bin.h"
+#if defined(_STORAGE_ace3dsp)
+#include "acemaps.h"
+#endif
 #include "sw_cw_ja_bin.h"
 
 void CPatcher::InitDMA4(void)
@@ -43,6 +46,10 @@ void CPatcher::InitDMA4(void)
   }
   memcpy((void*)iPatchDMA4Entry,dma4_bin,dma4_bin_size);
   iPatchDMA4Ptr=iPatchDMA4Entry+dma4_bin_size;
+#if defined(_STORAGE_ace3dsp)
+  gAceMap.Build(FileName(),CAceMap::KPairs,CAceMap::EContinue);
+  gAceMap.Apply((u32*)iPatchDMA4Entry,(u32*)iPatchDMA4Ptr);
+#endif
   NeedUncompressed();
   for(u32* ii=(u32*)iPatchDMA4Entry;ii<(u32*)(iPatchDMA4Entry+dma4_bin_size);ii++)
   {

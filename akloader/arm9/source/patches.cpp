@@ -22,6 +22,19 @@
 #include <stdio.h>
 #include "../../share/gamecode.h"
 
+#if defined(_STORAGE_ace3dsp)
+void patchDS(const char* aFileName,const char* aSaveName,u32* aParams,u32 aSpeed,u32 aSizeMask)
+{
+  CDsPatcher patcher(aFileName,aSaveName,aParams,aSpeed,aSizeMask);
+  patcher.Patch();
+}
+
+void patchDSi(const char* aFileName,const char* aSaveName,u32* aParams,u32 aSizeMask)
+{
+  CDsiPatcher patcher(aFileName,aSaveName,aParams,aSizeMask);
+  patcher.Patch();
+}
+#else
 void patchDS(const char* aFileName,u32* aParams,u32 aSpeed,u32 aSizeMask)
 {
   CDsPatcher patcher(aFileName,aParams,aSpeed,aSizeMask);
@@ -33,12 +46,21 @@ void patchDSi(const char* aFileName,u32* aParams,u32 aSizeMask)
   CDsiPatcher patcher(aFileName,aParams,aSizeMask);
   patcher.Patch();
 }
+#endif
 
 void patchHB(void)
 {
   CHbPatcher patcher;
   patcher.Patch();
 }
+
+#if defined(_STORAGE_ace3dsp)
+void patchHBExit(void)
+{
+  CHbPatcher patcher;
+  patcher.InstallExit();
+}
+#endif
 
 u32 GenerateThumbBL(u32 aSource,u32 aTarget)
 {
@@ -62,9 +84,17 @@ u32 GenerateArmBL(u32 aSource,u32 aTarget,bool aType)
   return result;
 }
 
+#if defined(_STORAGE_ace3dsp)
+CPatcher::CPatcher(const char* aFileName,const char* aSaveName,u32* aParams,u32 aSizeMask):
+#else
 CPatcher::CPatcher(const char* aFileName,u32* aParams,u32 aSizeMask):
+#endif
   iUnCompressed(false),iFixedAddr(0),iFixedData(0),iUncompressedSize(0),
-  iFileName(aFileName),iParam(aParams[0]),
+  iFileName(aFileName),
+#if defined(_STORAGE_ace3dsp)
+  iSaveName(aSaveName),
+#endif
+  iParam(aParams[0]),
   iDmaFuncs(),iPatchDMA4Entry(0),iPatchDMA4Ptr(0),iUsePatchData(false),iSizeMask(aSizeMask),
   iPatchArm7Entry(0),iProtectionRegion2Fixed(false),
   iSDSaveStart(0),iSDSaveEnd(0),
@@ -193,7 +223,11 @@ void CPatcher::PatchMPU2(s32 anAddress)
   PatchMem(KArm9,anAddress,0xe1a00000); //nop
 }
 
+#if defined(_STORAGE_ace3dsp)
+CDsPatcher::CDsPatcher(const char* aFileName,const char* aSaveName,u32* aParams,u32 aSpeed,u32 aSizeMask): CPatcher(aFileName,aSaveName,aParams,aSizeMask),iSpeed(aSpeed)
+#else
 CDsPatcher::CDsPatcher(const char* aFileName,u32* aParams,u32 aSpeed,u32 aSizeMask): CPatcher(aFileName,aParams,aSizeMask),iSpeed(aSpeed)
+#endif
 {
   iPatchArm7Entry=0x23fe000;
   iPatchDMA4Entry=KMemDma;
@@ -206,6 +240,12 @@ CDsPatcher::CDsPatcher(const char* aFileName,u32* aParams,u32 aSpeed,u32 aSizeMa
   {
     iPatchArm7Entry=0x23fd000;
   }
+#if defined(WOOD162)
+  else if(GameCodeAll()==0x505a55) //UZP*: Pokemon Typing DS
+  {
+    iPatchDMA4Entry+=0x400;
+  }
+#endif
   iGbaGameCode=((u32*)0x08000000)[43];
   iGbaGameCodeAll=iGbaGameCode&0x00ffffff;
   iPatchDMA4Ptr=iPatchDMA4Entry;
@@ -247,7 +287,7 @@ void CDsPatcher::Patch(void)
     if(IsSoftReset())
     {
       PatchArm9(arm7address);
-      *(u32*)0x27fff6c=1; //arm9ResetFlag
+      *(u32*)0x27fff6c=KResetIdle; //arm9ResetFlag
     }
     PatchArm7E(arm7address);
   }
@@ -259,7 +299,11 @@ void CDsPatcher::Patch(void)
 //0x2000400 - patch7 - 3k
 //0x2001000 - dma4 - 11k
 //0x2003c00 - unprot_* - 1k
+#if defined(_STORAGE_ace3dsp)
+CDsiPatcher::CDsiPatcher(const char* aFileName,const char* aSaveName,u32* aParams,u32 aSizeMask): CPatcher(aFileName,aSaveName,aParams,aSizeMask),iPatchArm9Entry(0x2000000)
+#else
 CDsiPatcher::CDsiPatcher(const char* aFileName,u32* aParams,u32 aSizeMask): CPatcher(aFileName,aParams,aSizeMask),iPatchArm9Entry(0x2000000)
+#endif
 {
   switch(Type())
   {
@@ -308,7 +352,7 @@ void CDsiPatcher::Patch(void)
     if(IsSoftReset())
     {
       PatchArm9(arm7address);
-      *(u32*)0x27fff6c=1; //arm9ResetFlag
+      *(u32*)0x27fff6c=KResetIdle; //arm9ResetFlag
     }
     PatchArm7E(arm7address);
   }
@@ -331,6 +375,30 @@ CDsiPatcher::TType CDsiPatcher::Type(void)
     case 0x00444356: //Solatorobo
     case 0x00455456: //Tron Evolution
     case 0x00454456: //Super Kaseki Horider
+#if defined(WOOD162)
+    case 0x00324d56: //VM2
+    case 0x00345056: //VP4
+    case 0x00424556: //VEB
+    case 0x00445249: //IRD
+    case 0x00455249: //IRE
+    case 0x00474d56: //VMG
+    case 0x00475056: //VPG
+    case 0x00484b56: //VKH
+    case 0x00495256: //VRI
+    case 0x00495456: //VTI
+    case 0x00505456: //VTP
+    case 0x00524256: //VBR
+    case 0x00544356: //VCT
+    case 0x00545456: //VTT
+    case 0x00554b56: //VKU
+    case 0x00565756: //VWV
+    case 0x00595056: //VPY
+    case 0x00414356: //VCA
+    case 0x00475956: //VYG
+    case 0x004c5956: //VYL
+    case 0x00544256: //VBT
+    case 0x005a4d56: //VMZ
+#endif
       return EType2;
   }
   return EType0;

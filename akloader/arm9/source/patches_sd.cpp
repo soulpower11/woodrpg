@@ -20,6 +20,9 @@
 #include "save_nand_bin.h"
 #include "sd_save_bin.h"
 #include "unprot_001_bin.h"
+#if defined(_STORAGE_ace3dsp)
+#include "acemaps.h"
+#endif
 
 #define CHECK_VALUE(a,b)
 #define COMPARE_VALUE(a,b) (a==*(u32*)b)
@@ -33,6 +36,10 @@ void CPatcher::PatchSDSave(void)
     if(0x45524f55==GameCode()) sdPatchEntry=0x2002c04;
     else if(0x50524f55==GameCode()) sdPatchEntry=0x2002ca4;
     memcpy((void*)sdPatchEntry,save_nand_bin,save_nand_bin_size);
+#if defined(_STORAGE_ace3dsp)
+    gAceMap.Build(SaveName());
+    gAceMap.Apply((u32*)sdPatchEntry,(u32*)(sdPatchEntry+save_nand_bin_size));
+#endif
 
     u32 patchEntry=sdPatchEntry+0x50c;           //u32 gNandInit(void* data)
     PatchMem(KArm9,patchEntry+0,0xe3a00001);     //mov r0, #1
@@ -66,6 +73,10 @@ void CPatcher::PatchSDSave(void)
     NeedUncompressed();
     u32 sdPatchEntry=0x2000c60;
     memcpy((void*)sdPatchEntry,save_nand_bin,save_nand_bin_size);
+#if defined(_STORAGE_ace3dsp)
+    gAceMap.Build(SaveName());
+    gAceMap.Apply((u32*)sdPatchEntry,(u32*)(sdPatchEntry+save_nand_bin_size));
+#endif
 
     u32 patchEntry=0x020613cc;                   //u32 gNandInit(void)
     PatchMem(KArm9,patchEntry+0,0xe3a00001);     //mov r0, #1
@@ -1100,7 +1111,7 @@ void CPatcher::PatchSDSave(void)
       PatchSDSave4(0x0238f038,(u32*)0x0238fb58,0xe1a00002,9); //mov r0, r2
     }
     //heartcatch pretty cure! - oshare collection (j)
-    else if(COMPARE_VALUE(0x38382e32,0x023a8610)) //2.88
+    else if(COMPARE_VALUE(0x38382e32,0x023a8610)||COMPARE_VALUE(0x38382e32,0x023a85f4)) //2.88
     {
       CHECK_VALUE(0x0238ebcc,0xe92d41f0);
       CHECK_VALUE(0x0238f6ac,0xe592000c); //6
@@ -1218,6 +1229,31 @@ void CPatcher::PatchSDSave(void)
       CHECK_VALUE(0x0238f788,0xe590000c); //14
       //0x0238ebc4 - 0x0238f504 - 2368 bytes
       PatchSDSave4(0x0238ebc4,(u32*)0x0238f6c4,0xe1a00002,9); //mov r0, r2
+    }
+    //recovered from wood 1.62
+    else if(COMPARE_VALUE(0x38382e32,0x023a2b90))
+    {
+      PatchSDSave9(0x0238c118,0x0238c870,0x00001c10,ESave9Type88); //mov r0, r2
+    }
+    else if(COMPARE_VALUE(0x38382e32,0x023a910c)||COMPARE_VALUE(0x38382e32,0x023a9124))
+    {
+      PatchSDSave4(0x0238f088,(u32*)0x0238fbe8,0xe1a00002,9); //mov r0, r2
+    }
+    else if(COMPARE_VALUE(0x38382e32,0x023a6c74))
+    {
+      PatchSDSave4(0x0238c784,(u32*)0x0238d244,0xe1a00002,9); //mov r0, r2
+    }
+    else if(COMPARE_VALUE(0x38382e32,0x023a3cb4))
+    {
+      PatchSDSave9(0x0238a168,0x0238a868,0x00001c10,ESave9Type88); //mov r0, r2
+    }
+    else if(COMPARE_VALUE(0x38382e32,0x023aadb0))
+    {
+      PatchSDSave4(0x0238f98c,(u32*)0x023904ec,0xe1a00002,9); //mov r0, r2
+    }
+    else if(COMPARE_VALUE(0x6c696146,0x02388ab0))
+    {
+      PatchSDSave5(0x02387308,(u32*)0x02387f54,0xe1a00002,true); //mov r0, r2
     }
     else
     {
@@ -1471,6 +1507,10 @@ void CPatcher::PatchSDSave_Copy(u32 aPatchMem)
     }
   }
   memcpy((void*)aPatchMem,sd_save_bin,sd_save_bin_size);
+#if defined(_STORAGE_ace3dsp)
+  gAceMap.Build(SaveName());
+  gAceMap.Apply((u32*)aPatchMem,(u32*)(aPatchMem+sd_save_bin_size));
+#endif
   iSDSaveStart=aPatchMem;
   iSDSaveEnd=aPatchMem+sd_save_bin_size;
 }

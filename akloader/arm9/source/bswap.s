@@ -4,6 +4,7 @@
 	.align	2
 	.arm
 	.global	bswap
+	.type	bswap, %function
 bswap:
 	eor	r1, r0, r0, ror #16
 	bic	r1, r1, #0xff0000

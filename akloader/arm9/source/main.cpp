@@ -175,6 +175,9 @@ int main(void)
 #if defined(_STORAGE_rpg)
                 static const char * sdPatch = "fat0:/__rpg/rpg_sd.dldi";
                 static const char * nandPatch = "fat0:/__rpg/rpg_nand.dldi";
+#elif defined(_STORAGE_ace3dsp)
+                static const char * sdPatch = "fat0:/__rpg/game.dldi";
+                static const char * nandPatch = "fat0:/__rpg/game.dldi";
 #elif defined(_STORAGE_r4)
                 static const char * sdPatch = "fat0:/__rpg/r4_sd.dldi";
                 static const char * nandPatch = "fat0:/__rpg/r4_sd.dldi";
@@ -202,8 +205,23 @@ int main(void)
                   __system_argv->length=strlen(filename);
                   memcpy(__system_argv->commandLine,filename,3);
                   memcpy(__system_argv->commandLine+3,filename+4,__system_argv->length-3);
+#if defined(_STORAGE_ace3dsp)
+                  //homebrew has no save file, menu leaves name of the file to open there
+                  if(savename[0])
+                  {
+                    char* next=__system_argv->commandLine+__system_argv->length;
+                    const u32 length=strlen(savename);
+                    memcpy(next,savename,3); //fat0:/ -> fat:/
+                    memcpy(next+3,savename+4,length-3);
+                    __system_argv->length+=length;
+                  }
+#endif
                 }
+#if defined(_STORAGE_ace3dsp)
+                patchHBExit(); //patchHB() is not reliable with homebrew of today, official Ace3DS+ loader does not have it
+#else
                 if(patchParams[0]&PATCH_SOFT_RESET) patchHB();
+#endif
             }
 #endif
         } else {// official programs
@@ -218,12 +236,20 @@ int main(void)
             {
               case 0:
                 {
+#if defined(_STORAGE_ace3dsp)
+                  patchDS(filename,savename,patchParams,originSpeed,sizeMask);
+#else
                   patchDS(filename,patchParams,originSpeed,sizeMask);
+#endif
                 }
                 break;
               case 2:
                 {
+#if defined(_STORAGE_ace3dsp)
+                  patchDSi(filename,savename,patchParams,sizeMask);
+#else
                   patchDSi(filename,patchParams,sizeMask);
+#endif
                 }
                 break;
             }
@@ -231,6 +257,8 @@ int main(void)
             // build some reading mappings
 #if defined(_STORAGE_rpg)
             rpgBuildMaps((char*)filename,((patchParams[0]&PATCH_PROTECTION)?true:false));
+#elif defined(_STORAGE_ace3dsp)
+            //maps are built by the patcher
 #elif defined(_STORAGE_r4)
             r4BuildMaps(filename,savename);
 #elif defined(_STORAGE_ak2i)
@@ -249,9 +277,9 @@ int main(void)
     }
     else {
         dbg_printf("load (%s)fail\n", filename );
-#ifdef NDS_BOOT
-        showMsg( MSGID_SYS_FILE_MISSING, MSG_COLOR ); //boot nds
-#endif//NDS_BOOT
+#if defined(NDS_BOOT) || defined(_STORAGE_ace3dsp)
+        showMsg( MSGID_SYS_FILE_MISSING, MSG_COLOR ); //do not stay at "loading" if the file could not be opened
+#endif
         return 1;
     }
 

@@ -28,11 +28,13 @@
 	.align	2
 	.arm
 	.global	IC_InvalidateAllITCM
+	.type	IC_InvalidateAllITCM, %function
 IC_InvalidateAllITCM:
 	mov	r0, #0
 	mcr	p15, 0, r0, c7, c5, 0
 	bx	lr
 	.global	DC_FlushAllITCM
+	.type	DC_FlushAllITCM, %function
 DC_FlushAllITCM:
 	mov	r1, #0
 outer_loop:
@@ -48,18 +50,22 @@ inner_loop:
 	bne	outer_loop
 	bx	lr
 	.global	DC_InvalidateAllITCM
+	.type	DC_InvalidateAllITCM, %function
 DC_InvalidateAllITCM:
 	mov	r0, #0
 	mcr	p15, 0, r0, c7, c6, 0
 	bx	lr
 	.global	swiSoftResetITCM
+	.type	swiSoftResetITCM, %function
 swiSoftResetITCM:
 	swi	0x000000
 	bx	lr
 	.global	zeroMemoryITCM
+	.type	zeroMemoryITCM, %function
 zeroMemoryITCM:
 	mov	r2, #0
 	.global	fillMemoryITCM
+	.type	fillMemoryITCM, %function
 fillMemoryITCM:
 	stmfd	sp!, {r4-r9, lr}
 	add	r1, r0
@@ -76,6 +82,7 @@ fillMemoryITCM_loop:
 	blt	fillMemoryITCM_loop
 	ldmfd	sp!, {r4-r9, pc}
 	.global	copyMemoryITCM
+	.type	copyMemoryITCM, %function
 copyMemoryITCM:
 	stmfd	sp!, {r4-r10, lr}
 	add	r10, r0, r2
