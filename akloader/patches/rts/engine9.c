@@ -1,0 +1,866 @@
+/*
+    engine9.c - save states, side of arm9
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+*/
+#include "draw.h"
+#include "../../share/gxsync.h"
+u32 getDtcm(void);
+
+SShare shareData __attribute__((aligned(32)));
+UHeader headers[RTS_SLOTS],now;
+u32 slots;
+union UTheme themeSector;
+union UInfo infoSector;
+union USettings settingsSector;
+static union {SRtsFile file;u32 sector[128];} index9;
+#define INDEX index9.file
+static union {SRtsSaveMap map;u32 sector[128];} saveMap;
+static u32 shift,left,next;         //transfer of several sectors: next one of the card, 1 read 2 write
+static u32 bitmap[3*128];
+static u32 slotSector;
+static u32 palette[512],oam[512];   //of the game
+static u32 saved;                   //banks of video memory which are in the file now
+#define BUFFER WORK
+#define BUFFER_SIZE WORK_SIZE
+
+#define STATE R32(0x27fff6c)
+
+static u32 mapSector(const SRtsRun* run,u32 runs,u32 sector)
+{
+  while(--runs&&sector<run[runs].file) ;
+  return run[runs].card+sector-run[runs].file;
+}
+static u32 cardSector(u32 sector) {return mapSector(INDEX.run,INDEX.runs,sector);}
+
+void flush(void)
+{
+  if(left==1) cardReadStop();
+  else if(left==2) cardWriteStop();
+  left=0;
+}
+
+void readCard(u32 sector,u32* p)
+{
+  if(left==1&&next==sector) cardReadNext(sector<<shift);
+  else {flush();cardReadOpen(sector<<shift);left=1;}
+  cardReadData(p);
+  next=sector+1;
+}
+
+void writeCard(u32 sector,const u32* p)
+{
+  if(left!=2||next!=sector) {flush();cardWriteOpen(sector<<shift);left=2;}
+  cardWriteData(sector<<shift,p);
+  next=sector+1;
+}
+
+void readSector(u32 sector,u32* p) {readCard(cardSector(sector),p);}
+void writeSector(u32 sector,const u32* p) {writeCard(cardSector(sector),p);}
+
+static void copySectors(u32 to,u32 from,u32 count)
+{
+  while(count)
+  {
+    u32 part=BUFFER_SIZE/512;
+    if(part>count) part=count;
+    for(u32 ii=0;ii<part;++ii) readSector(from+ii,BUFFER+ii*128);
+    for(u32 ii=0;ii<part;++ii) writeSector(to+ii,BUFFER+ii*128);
+    to+=part;from+=part;count-=part;
+  }
+}
+
+static void clear(u32* p,u32 count) {while(count--) *p++=0;}
+static void copy(u32* to,const u32* from,u32 count) {while(count--) *to++=*from++;}
+
+#define SLOT(s) (slotSector+(s))
+#define DATA(s) (slotSector+RTS_S_DATA+(s))
+
+static void save(u32 data,const u32* p,u32 sectors)
+{
+  for(;sectors;--sectors,++data,p+=128)
+  {
+    u32 ii=0;
+    while(ii<128&&!p[ii]) ++ii;
+    if(ii==128) continue;
+    bitmap[data>>5]|=1u<<(data&31);
+    writeSector(DATA(data),p);
+  }
+}
+
+static void load(u32 data,u32* p,u32 sectors)
+{
+  for(;sectors;--sectors,++data,p+=128)
+  {
+    if(bitmap[data>>5]&(1u<<(data&31))) readSector(DATA(data),p);
+    else clear(p,128);
+  }
+}
+
+void __attribute__((target("arm"),noinline)) arm7(u32 cmd,u32 from,u32 to,u32 size)
+{
+  share.from=from;share.to=to;share.size=size;
+  asm volatile("mcr p15,0,%0,c7,c10,4"::"r"(0)); //all writes are done
+  share.cmd=cmd;
+  // arm7 has to wait while arm9 reads main memory, and it is needed there for the sound
+  while(share.cmd) if(cmd==CMD_SOUND_MEASURE) for(u32 ii=0;ii<500;++ii) asm volatile("");
+  asm volatile("mcr p15,0,%0,c7,c6,0"::"r"(0)); //forget old data
+}
+
+enum {IO_PLAIN,IO_TIMER,IO_DMA,IO_SYNC,IO_FIFO,IO_CAPTURE,IO_LAST,IO_3D,IO_GX};
+static const u16 ioRegs[]= //offset|size of 4 bytes, how to load
+{
+  0x0000|1,IO_LAST, 0x0004,IO_PLAIN, 0x0008,0, 0x000a,0, 0x000c,0, 0x000e,0, 0x0048,0, 0x004a,0, 0x0050,0, 0x0060,IO_3D,
+  0x0064|1,IO_CAPTURE, 0x006c,IO_LAST,
+  0x00b0|1,0, 0x00b4|1,0, 0x00b8|1,IO_DMA, 0x00bc|1,0, 0x00c0|1,0, 0x00c4|1,IO_DMA,
+  0x00c8|1,0, 0x00cc|1,0, 0x00d0|1,IO_DMA, 0x00d4|1,0, 0x00d8|1,0, 0x00dc|1,IO_DMA,
+  0x00e0|1,0, 0x00e4|1,0, 0x00e8|1,0, 0x00ec|1,0,
+  0x0100,IO_TIMER, 0x0102,IO_TIMER, 0x0104,IO_TIMER, 0x0106,IO_TIMER, 0x0108,IO_TIMER, 0x010a,IO_TIMER, 0x010c,IO_TIMER, 0x010e,IO_TIMER,
+  0x0132,0, 0x0180,IO_SYNC, 0x0184,IO_FIFO, 0x0210|1,0,
+  0x0280,0, 0x0290|1,0, 0x0294|1,0, 0x0298|1,0, 0x029c|1,0, 0x02b0,0, 0x02b8|1,0, 0x02bc|1,0,
+  0x0304,IO_LAST, 0x0600|1,IO_GX,
+  0x1000|1,IO_LAST, 0x1008,0, 0x100a,0, 0x100c,0, 0x100e,0, 0x1048,0, 0x104a,0, 0x1050,0, 0x106c,IO_LAST
+};
+#define IO_COUNT (sizeof(ioRegs)/4)
+#define IO_COUNT_CAPTURE 10 //place of 0x4000064
+
+static u32 ioRead(u32 ii) {const u32 a=0x4000000|(ioRegs[ii*2]&~1);return (ioRegs[ii*2]&1)?R32(a):R16(a);}
+static void ioWrite(u32 ii,u32 v)
+{
+  const u32 a=0x4000000|(ioRegs[ii*2]&~1);
+  if(ioRegs[ii*2]&1) R32(a)=v; else R16(a)=v;
+}
+
+static void ioLoad(const u32* io,bool last)
+{
+  for(u32 ii=0;ii<IO_COUNT;++ii)
+  {
+    const u32 type=ioRegs[ii*2+1];
+    u32 v=io[ii];
+    if((type==IO_LAST)!=last||type==IO_TIMER) continue;
+    if(type==IO_DMA||type==IO_CAPTURE) v&=0x7fffffff;
+    else if(type==IO_SYNC) v&=0x4f00;
+    else if(type==IO_FIFO) v=(v&0x8404)|8;
+    else if(type==IO_3D) v&=~0x3000;
+    else if(type==IO_GX) v&=0xc0000000;
+    ioWrite(ii,v);
+  }
+}
+
+static void timersLoad(const u32* io)
+{
+  R32(0x4000214)=0x78;
+  for(u32 ii=0;ii<IO_COUNT;++ii)
+  {
+    if(ioRegs[ii*2+1]!=IO_TIMER) continue;
+    const u32 a=0x4000000|ioRegs[ii*2];
+    R16(a+2)=0;
+    R16(a)=io[ii];
+    R16(a+2)=io[ii+1];
+    R16(a)=0; //value of the sdk, it can not be read
+    ++ii;
+  }
+}
+
+// VRAM banks, control registers and place when used by cpu
+static const u8 vramReg[9]={0x40,0x41,0x42,0x43,0x44,0x45,0x46,0x48,0x49};
+static const u8 vramSectors[9]={0,0,0,0,128,32,32,64,32}; //0 - 256
+#define VRAM(ii) R8(0x4000200+vramReg[ii])
+
+static bool vramOfArm7(u32 ii,u32 cnt) {return (ii==2||ii==3)&&(cnt&0x87)==0x82;}
+
+static void vramAll(bool isSave,u32 banks)
+{
+  u32 data=RTS_D_VRAM,address=0x6800000;
+  for(u32 ii=0;ii<9;++ii)
+  {
+    const u32 sectors=vramSectors[ii]?vramSectors[ii]:256;
+    if(saved&(1<<ii)) //the menu uses it, content of the game is in the file
+    {
+      for(u32 part=0;part<sectors;part+=BUFFER_SIZE/512)
+      {
+        const u32 file=RTS_VRAM_SECTOR+ii*256+part;
+        u32 count=sectors-part;
+        if(count>BUFFER_SIZE/512) count=BUFFER_SIZE/512;
+        if(isSave)
+        {
+          for(u32 jj=0;jj<count;++jj) readSector(file+jj,BUFFER+jj*128);
+          save(data+part,BUFFER,count);
+        }
+        else
+        {
+          load(data+part,BUFFER,count);
+          for(u32 jj=0;jj<count;++jj) writeSector(file+jj,BUFFER+jj*128);
+        }
+      }
+    }
+    else if(banks&(1<<ii))
+    {
+      const u8 cnt=VRAM(ii);
+      VRAM(ii)=0x80;
+      if(isSave) save(data,(const u32*)address,sectors); else load(data,(u32*)address,sectors);
+      VRAM(ii)=cnt;
+    }
+    data+=sectors;address+=sectors*512;
+  }
+}
+
+static void vramToFile(u32 bank)
+{
+  if(saved&(1<<bank)) return;
+  VRAM(bank)=0x80;
+  for(u32 ii=0;ii<256;++ii) writeSector(RTS_VRAM_SECTOR+bank*256+ii,(const u32*)(0x6800000+bank*0x20000+ii*512));
+  saved|=1<<bank;
+}
+
+static void vramFromFile(u32 bank)
+{
+  VRAM(bank)=0x80;
+  for(u32 ii=0;ii<256;++ii) readSector(RTS_VRAM_SECTOR+bank*256+ii,(u32*)(0x6800000+bank*0x20000+ii*512));
+  VRAM(bank)=share.regs9.vram[bank];
+  saved&=~(1<<bank);
+}
+
+// Bank for a picture of the main screen, which does not change this picture. Something is missing in it when the
+// main screen needs all four: sprites if possible.
+static u32 pictureBank(void)
+{
+  const SRegs9* r=&share.regs9;
+  const u32 disp=R32(0x4000000);
+  u32 other=3;
+  for(s32 ii=3;ii>=0;--ii)
+  {
+    const u32 cnt=r->vram[ii],mst=cnt&7;
+    if(!(cnt&0x80)||(ii>=2&&(mst==4||mst==2))) return ii; //not used, sub engine, arm7
+    if(mst==2) other=ii;
+    if(mst==0&&(((disp>>16)&3)!=2||((disp>>18)&3)!=(u32)ii)) return ii;
+  }
+  return other;
+}
+
+// Picture of the game for the slot, the game still has its registers and video memory
+static void takePicture(void)
+{
+  const u32 bank=pictureBank();
+  now.h.picture=0;
+  vramToFile(bank);
+  waitFrames(1);
+  R32(0x4000064)=0x80300000|(bank<<16);
+  u32 frames=0;
+  while((R32(0x4000064)&0x80000000)&&frames<4) {waitFrames(1);++frames;}
+  const bool ok=!(R32(0x4000064)&0x80000000);
+  R32(0x4000064)=0;
+  if(ok)
+  {
+    const u16* p=(const u16*)(0x6800000+bank*0x20000);
+    for(u32 ii=0;ii<RTS_PICTURE_SECTORS;++ii) writeSector(RTS_NOW_SECTOR+ii,(const u32*)p+ii*128);
+    u16* t=(u16*)BUFFER;
+    u32 yy=0;
+    for(u32 y=0;y<RTS_THUMB_H;++y,yy+=0x6db) //192/28 in 8.8
+    {
+      u32 xx=0;
+      for(u32 x=0;x<RTS_THUMB_W;++x,xx+=0x6bc) //256/38
+      {
+        u32 r=0,g=0,b=0;
+        for(u32 dy=0;dy<4;++dy) for(u32 dx=0;dx<4;++dx)
+        {
+          const u32 c=p[((yy>>8)+dy)*256+(xx>>8)+dx];
+          r+=c&31;g+=(c>>5)&31;b+=(c>>10)&31;
+        }
+        *t++=0x8000|(r>>4)|((g>>4)<<5)|((b>>4)<<10);
+      }
+    }
+    for(u32 ii=0;ii<RTS_THUMB_SECTORS;++ii) writeSector(RTS_NOW_SECTOR+RTS_PICTURE_SECTORS+ii,BUFFER+ii*128);
+    now.h.picture=1;
+  }
+  flush();
+  if(bank<2) vramFromFile(bank); //C and D are for the menu now
+}
+
+void waitFrames(u32 count)
+{
+  while(count--)
+  {
+    while(R16(0x4000006)==192) ;
+    while(R16(0x4000006)!=192) ;
+  }
+}
+
+void waitKeys(void)
+{
+  u32 count=0;
+  while(count<3) {waitFrames(1);if((R16(0x4000130)&0x3ff)==0x3ff) ++count; else count=0;}
+}
+
+#define RAM 0x2000000
+#define HANDLER    0x23fff60 // state of the handler of arm7, 0x27fff60
+
+static u32 keepStart,keepSize; // code of the loader and cheats stay as they are
+static bool keepReset;         // code of reset is at 0x2000000, but nothing else of the loader
+
+static void ram(bool isSave)
+{
+  // the engine is in the memory of the game, its content is in the file already
+  for(u32 a=RAM;a<RAM+0x400000;a+=512)
+  {
+    if(!(a&0xffff)) progress(((a-RAM)>>16)+8,72);
+    const u32 data=RTS_D_RAM+((a-RAM)>>9);
+    if(a>=RTS_X&&a<RTS_X+RTS_X_SIZE)
+    {
+      flush();
+      const u32 count=BUFFER_SIZE>>9;
+      u32 sectors=(RTS_X+RTS_X_SIZE-a)>>9;
+      if(sectors>count) sectors=count;
+      // while loading the stub takes it from the same place, so the new content goes there
+      const u32 swap=RTS_SWAP_SECTOR+((a-RTS_X)>>9);
+      if(isSave)
+      {
+        for(u32 ii=0;ii<sectors;++ii) readSector(swap+ii,BUFFER+ii*128);
+        save(data,BUFFER,sectors);
+      }
+      else
+      {
+        load(data,BUFFER,sectors);
+        for(u32 ii=0;ii<sectors;++ii) writeSector(swap+ii,BUFFER+ii*128);
+      }
+      a+=(sectors-1)*512;
+    }
+    else if(isSave) save(data,(const u32*)a,1);
+    else if((a-keepStart<keepSize&&a+511-keepStart<keepSize)||(keepReset&&a<RAM+0x400)) continue;
+    else if(a+511-keepStart<keepSize||a-keepStart<keepSize)
+    {
+      load(data,BUFFER,1);
+      for(u32 ii=0;ii<128;++ii) if(a+ii*4-keepStart>=keepSize) R32(a+ii*4)=BUFFER[ii];
+    }
+    else if(a==(HANDLER&~511))
+    {
+      load(data,BUFFER,1);
+      const u32 before=(HANDLER&511)/4;
+      copy((u32*)a,BUFFER,before);
+      copy((u32*)a+before+8,BUFFER+before+8,120-before);
+    }
+    else load(data,(u32*)a,1);
+  }
+}
+
+static void wram7(bool isSave)
+{
+  for(u32 pos=0;pos<0x18000;pos+=BUFFER_SIZE)
+  {
+    const u32 size=0x18000-pos<BUFFER_SIZE?0x18000-pos:BUFFER_SIZE;
+    if(isSave)
+    {
+      arm7(CMD_COPY,0x37f8000+pos,(u32)BUFFER,size);
+      save(RTS_D_WRAM7+(pos>>9),BUFFER,size>>9);
+    }
+    else
+    {
+      load(RTS_D_WRAM7+(pos>>9),BUFFER,size>>9);
+      arm7(CMD_COPY,(u32)BUFFER,0x37f8000+pos,size);
+    }
+  }
+}
+
+// Memory of arm7 has addresses of the loader (cheats use its interrupts). They depend on settings and card, so the ones
+// of this start stay: every place where now or in the state is such an address
+static struct {u32 address,value;} hooks[16];
+static u32 hookCount;
+
+static void hooksKeep(void)
+{
+  hookCount=0;
+  const u32 part=0x1800;
+  u32* state=WORK+part/4;
+  for(u32 pos=0;pos<0x17000;pos+=part) //stacks are after it
+  {
+    arm7(CMD_COPY,0x37f8000+pos,(u32)WORK,part);
+    load(RTS_D_WRAM7+(pos>>9),state,part>>9);
+    for(u32 ii=0;ii<part/4&&pos+ii*4<0x17000;++ii)
+    {
+      if(WORK[ii]==state[ii]||(WORK[ii]-keepStart>=keepSize&&state[ii]-keepStart>=keepSize)||hookCount==16) continue;
+      hooks[hookCount].address=0x37f8000+pos+ii*4;
+      hooks[hookCount++].value=WORK[ii];
+    }
+  }
+  flush();
+}
+
+static void hooksApply(void)
+{
+  for(u32 ii=0;ii<hookCount;++ii)
+  {
+    WORK[0]=hooks[ii].value;
+    arm7(CMD_COPY,(u32)WORK,hooks[ii].address,4);
+  }
+}
+
+bool headerValid(const UHeader* h,const SConfig* c)
+{
+  return h->h.magic==RTS_MAGIC&&h->h.version==RTS_VERSION&&h->h.game==now.h.game&&h->h.crc==now.h.crc&&
+    h->h.dtcm==now.h.dtcm&&h->h.sectors==now.h.sectors&&h->h.stub==(u32)c&&
+    (h->h.card==CARD_ID||(c->patches&&h->h.patches));
+}
+
+// The game stops being visible: menu on the lower screen, picture on the upper one
+static void screensStart(void)
+{
+  R32(0x4000000)=0;R32(0x4001000)=0;
+  vramToFile(2);vramToFile(3);
+  flush();
+  for(u32 ii=0;ii<0x20000/4;++ii) {((u32*)0x6840000)[ii]=0;((u32*)0x6860000)[ii]=0;}
+  VRAM(2)=0x80;
+  VRAM(8)=0x80; //can be at the same place as D, both would be changed
+  VRAM(3)=0x84; //sprites of sub engine
+  R16(0x4000304)=0x203|(R16(0x4000304)&0x0c); //main engine on the lower screen
+  R16(0x400006c)=0;R16(0x400106c)=0;
+  R16(0x4001050)=0;
+  u16* o=(u16*)0x7000400;
+  for(u32 ii=0;ii<128;++ii)
+  {
+    const u32 x=(ii&3)*64,y=(ii>>2)*64;
+    o[ii*4]=ii<12?(0x0c00|y):0x200;
+    o[ii*4+1]=ii<12?(0xc000|x):0;
+    o[ii*4+2]=ii<12?(0xf000|(y/8*32+x/8)):0;
+  }
+  R16(0x5000400)=0;
+  uiStart();
+  waitFrames(1);
+  R32(0x4000000)=0x20000|(2<<18);
+  R32(0x4001000)=0x11020;
+}
+
+// Back to the picture of the game (or of the loaded state). all - registers too
+static void screensEnd(bool all)
+{
+  const SRegs9* r=&share.regs9;
+  R32(0x4000000)=0;R32(0x4001000)=0;
+  vramFromFile(2);vramFromFile(3);
+  VRAM(8)=r->vram[8];
+  flush();
+  copy((u32*)0x5000000,palette,512);
+  copy((u32*)0x7000000,oam,512);
+  if(all)
+  {
+    for(u32 ii=0;ii<9;++ii) if(r->banks&(1<<ii)) VRAM(ii)=r->vram[ii];
+    ioLoad(r->io,false);
+    waitFrames(1);
+    ioLoad(r->io,true);
+  }
+  else
+  {
+    waitFrames(1);
+    for(u32 ii=0;ii<IO_COUNT;++ii) if(ioRegs[ii*2+1]==IO_LAST||(ioRegs[ii*2]&~1)==0x1050) ioWrite(ii,r->io[ii]);
+    ioWrite(IO_COUNT_CAPTURE,r->io[IO_COUNT_CAPTURE]&0x7fffffff);
+  }
+}
+
+// ---- matrices of 3d. Games set the camera once, so it has to be right after a load. It is read with a trick:
+// the result of both matrices can be read, one of them is 1 at that time.
+
+typedef struct {u32 position[16],vector[9];} SMatrix;
+typedef struct {u32 status,projection[16];SMatrix now,stack[31];} SMatrices;
+#define MATRICES ((SMatrices*)WORK)
+#define MATRICES_SECTORS 7
+#define GX(a) R32(0x4000000+(a))
+enum {GX_MODE=0x440,GX_PUSH=0x444,GX_POP=0x448,GX_STORE=0x44c,GX_RESTORE=0x450,GX_IDENTITY=0x454,GX_LOAD44=0x458,GX_LOAD43=0x45c,GX_VIEWPORT=0x580,GX_STATUS=0x600};
+
+static void gxWait(void) {for(u32 ii=0;ii<0x100000&&(GX(GX_STATUS)&0x8000000);++ii) ;}
+
+static void matrixRead(SMatrix* m)
+{
+  gxWait();
+  copy(m->position,(const u32*)0x4000640,16);
+  copy(m->vector,(const u32*)0x4000680,9);
+}
+
+static void matrixWrite(const SMatrix* m) //both matrices are changed in mode 2, one in mode 1
+{
+  GX(GX_MODE)=2;
+  for(u32 ii=0;ii<9;++ii) GX(GX_LOAD43)=m->vector[ii];
+  for(u32 ii=0;ii<3;++ii) GX(GX_LOAD43)=0;
+  GX(GX_MODE)=1;
+  for(u32 ii=0;ii<16;++ii) GX(GX_LOAD44)=m->position[ii];
+  GX(GX_MODE)=2;
+}
+
+// 3d of the game that is there now ends
+static u32 __attribute__((noinline)) gxList(u32 canSwap) {return gxSyncList(canSwap);}
+static void __attribute__((noinline)) gxListStart(u32 list) {gxSyncListStart(list);}
+static void __attribute__((noinline)) gxEnd(void) {gxSync();gxList(1);}
+
+static bool matricesSave(void)
+{
+  SMatrices* m=MATRICES;
+  if(!(R16(0x4000304)&8)) return false;
+  gxWait();
+  m->status=GX(GX_STATUS);
+  if(m->status&0x2000) return false; //place for the projection is not free
+  GX(GX_MODE)=0;
+  GX(GX_PUSH)=0;
+  GX(GX_IDENTITY)=0;
+  matrixRead(&m->now);
+  GX(GX_MODE)=2;
+  for(u32 ii=0;ii<31;++ii) {GX(GX_RESTORE)=ii;matrixRead(m->stack+ii);}
+  GX(GX_MODE)=1;
+  GX(GX_IDENTITY)=0;
+  now.h.list=gxList(0);
+  GX(GX_MODE)=0;
+  GX(GX_POP)=1;
+  gxWait();
+  copy(m->projection,(const u32*)0x4000640,16);
+  matrixWrite(&m->now);
+  gxWait();
+  return true;
+}
+
+static void matricesLoad(u32 list)
+{
+  const SMatrices* m=MATRICES;
+  if(!(R16(0x4000304)&8)) return;
+  gxWait();
+  GX(GX_STATUS)|=0x8000;
+  const u32 level=(GX(GX_STATUS)>>8)&31;
+  GX(GX_MODE)=3;
+  GX(GX_IDENTITY)=0;
+  GX(GX_MODE)=0;
+  for(u32 ii=0;ii<16;++ii) GX(GX_LOAD44)=m->projection[ii];
+  for(u32 ii=0;ii<31;++ii) {matrixWrite(m->stack+ii);GX(GX_STORE)=ii;}
+  if(level!=((m->status>>8)&31)) GX(GX_POP)=(level-((m->status>>8)&31))&0x3f;
+  matrixWrite(&m->now);
+  GX(GX_VIEWPORT)=0xbfff0000; //can not be read, nearly always the whole screen
+  gxWait();
+  gxListStart(list);
+}
+
+// ---- the save file is a part of a state: games write only changed blocks of it and know what was there
+
+enum {SAVE_SUM=1u<<31}; //to: only the sum
+static u32 saveCopy(u32 to,u32 from) //sectors of the state file, 0 - the save file itself. Returns the sum
+{
+  u32 sum=0;
+  const u32 all=saveMap.map.sectors;
+  for(u32 pos=0;pos<all;)
+  {
+    u32 part=BUFFER_SIZE/512;
+    if(part>all-pos) part=all-pos;
+    for(u32 ii=0;ii<part;++ii)
+    {
+      u32* p=BUFFER+ii*128;
+      if(from) readSector(from+pos+ii,p); else readCard(mapSector(saveMap.map.run,saveMap.map.runs,pos+ii),p);
+      for(u32 jj=0;jj<128;++jj) sum=sum*33+p[jj];
+    }
+    if(to!=SAVE_SUM) for(u32 ii=0;ii<part;++ii)
+    {
+      if(to) writeSector(to+pos+ii,BUFFER+ii*128); else writeCard(mapSector(saveMap.map.run,saveMap.map.runs,pos+ii),BUFFER+ii*128);
+    }
+    pos+=part;
+  }
+  return sum;
+}
+
+static u32 savePlace(u32 slot) {return RTS_SAVE_DATA+(1+slot)*saveMap.map.sectors;}
+
+static void saveRestore(u32 slot)
+{
+  const SHeader* h=&headers[slot].h;
+  if(!saveMap.map.sectors||h->saveSectors!=saveMap.map.sectors) return;
+  if(saveCopy(SAVE_SUM,savePlace(slot))!=h->saveSum) return; //other size of the save file meanwhile
+  const u32 before=saveCopy(SAVE_SUM,0);
+  if(before==h->saveSum) return;
+  union {SRtsBackup b;u32 sector[128];}* u=(void*)BUFFER;
+  readSector(RTS_BACKUP_SECTOR,u->sector);
+  const bool known=u->b.magic==RTS_MAGIC&&u->b.loaded==before; //from the last load, the backup has more value
+  u32 pending=known?u->b.pending:1;
+  if(!known) saveCopy(RTS_SAVE_DATA,0);
+  clear(u->sector,128);
+  u->b.magic=RTS_MAGIC;u->b.sectors=saveMap.map.sectors;u->b.pending=pending;u->b.loaded=h->saveSum;
+  writeSector(RTS_BACKUP_SECTOR,u->sector);
+  flush();
+  saveCopy(0,savePlace(slot));
+  flush();
+}
+
+static void __attribute__((target("arm"),optimize("O2"),noinline)) soundFill(u32 wide,u32 from,u32 to)
+{
+  const u32 size=8<<wide;
+  for(u32 a=from;a<to;a+=size)
+  {
+    if(a==RTS_X) a+=RTS_X_SIZE;
+    const u32 group=((a-RAM)>>wide)>>3;
+    u32* p=(u32*)a;
+    if(wide) for(u32 ii=0;ii<8;ii+=2) *p++=((soundPart(group,ii)<<8)&0xffff)|(soundPart(group,ii+1)<<24);
+    else for(u32 ii=0;ii<8;ii+=4)
+      *p++=(soundPart(group,ii)&0xff)|((soundPart(group,ii+1)&0xff)<<8)|((soundPart(group,ii+2)&0xff)<<16)|(soundPart(group,ii+3)<<24);
+  }
+}
+
+// Captures of a game with an echo: where it has their addresses, see captureAlarm. arm7 is far too slow for this
+const u32* scan(u32 value,const u32* from,const u32* to);
+static u32 echoFind(void)
+{
+  arm7(CMD_ECHO,0,0,0);
+  const u32 left=share.from,right=share.to;
+  if(!left||!right) return 0;
+  for(const u32* p=(const u32*)RAM;p<(const u32*)(RAM+0x3f0000);)
+  {
+    p=scan(left,p,(const u32*)(RAM+0x3f0000));
+    for(const u32* m=p-8;m<p;++m)
+      if(m[0]==left&&m[1]==right&&m[2]==m[3]*2&&m[4]<2&&m[3]&&(u32)m-RTS_X>=RTS_X_SIZE) return (u32)m;
+  }
+  return 0;
+}
+
+// Sounds without end. The rest of the state is on the card, so memory can be used to find what they play. True: they stopped
+static bool soundSave(u32 slot)
+{
+  arm7(CMD_SOUND_FIND,echoFind(),0,0);
+  const u32 channels=share.size;
+  if(!channels) return false;
+  progressStart("Saving music","Saving slot %, do not power off",slot);
+  for(u32 wide=0;wide<2;++wide)
+  {
+    u32 from=RAM+0x4000,to=RAM+0x3fc000;
+    for(u32 ch=0;ch<16;++ch)
+    {
+      if(!(channels&(1<<ch))||((share.regs7.sound[ch]>>29)&1)!=wide) continue;
+      // the sound can be in the memory for the capture, so there are two places for it
+      for(u32 place=0x2300000;place>=0x2100000;place-=0x200000)
+      {
+        const u32 loops=share.regs7.loops;
+        soundFill(wide,from,to);
+        arm7(CMD_SOUND_MEASURE,ch,place,0);
+        from=place;to=place+SOUND_SIZE;
+        if(share.regs7.loops!=loops) break;
+      }
+    }
+  }
+  ram(false);
+  return true;
+}
+
+static bool slotSave(u32 slot,SConfig* c) //true: sounds have to be started again
+{
+  SRegs9* r=&share.regs9;
+  slotSector=RTS_SLOT_SECTOR+slot*RTS_SLOT_SECTORS;
+  progressStart("Saving","Saving slot %, do not power off",slot);
+  // banks of main engine are free for a moment, G is kept in the file
+  flush();
+  for(u32 ii=0;ii<7;++ii) if(ii!=2&&ii!=3) VRAM(ii)=0x80;
+  for(u32 ii=0;ii<32;++ii) writeSector(RTS_VRAM_SECTOR+256+ii,(const u32*)0x6894000+ii*128); //place of bank B
+  vramToFile(0);
+  VRAM(6)=0x81;
+  measure(&now.h.m);
+  now.h.scrolls=2;
+  VRAM(6)=0x80;
+  for(u32 ii=0;ii<32;++ii) readSector(RTS_VRAM_SECTOR+256+ii,(u32*)0x6894000+ii*128);
+  vramFromFile(0);
+  flush();
+  for(u32 ii=0;ii<7;++ii) if(ii!=2&&ii!=3) VRAM(ii)=r->vram[ii];
+  clear(bitmap,3*128);clear(headers[slot].sector,128);
+  writeSector(SLOT(RTS_S_HEADER),headers[slot].sector); //not valid until the end
+  save(RTS_D_PALETTE,palette,4);
+  save(RTS_D_OAM,oam,4);
+  save(RTS_D_ITCM,(const u32*)0x1ff8000,64);
+  save(RTS_D_DTCM,(const u32*)(getDtcm()&~0xfff),32);
+  progress(2,72);
+  vramAll(true,r->banks);
+  progress(6,72);
+  wram7(true);
+  ram(true);
+  arm7(CMD_REGS_SAVE,0,0,0);
+  now.h.gx=matricesSave();
+  if(now.h.gx) for(u32 ii=0;ii<MATRICES_SECTORS;++ii) writeSector(SLOT(RTS_S_GX+ii),WORK+ii*128);
+  now.h.fog.there=0;
+  if(now.h.gx&&(R16(0x4000060)&0x80))
+  {
+    // polygons are lost, games with fog draw them all the time
+    flush();
+    vramToFile(0);
+    fogMeasure(&now.h.fog);
+    const SMatrices* m=MATRICES;
+    GX(GX_MODE)=0;
+    for(u32 ii=0;ii<16;++ii) GX(GX_LOAD44)=m->projection[ii];
+    matrixWrite(&m->now);
+    gxWait();
+    vramFromFile(0);
+  }
+  if(now.h.gx) gxListStart(now.h.list);
+  now.h.saveSectors=saveMap.map.sectors;
+  if(now.h.saveSectors) now.h.saveSum=saveCopy(savePlace(slot),0);
+  now.h.patches=0;
+  if(c->patches)
+  {
+    const u32* p=(const u32*)c->patches;
+    const u32 sectors=(1+p[0]*2+127)>>7;
+    if(sectors<=RTS_PATCHES)
+    {
+      for(u32 ii=0;ii<sectors;++ii) writeSector(SLOT(RTS_S_PATCHES+ii),p+ii*128);
+      now.h.patches=sectors;
+    }
+  }
+  const bool sound=soundSave(slot);
+  if(now.h.picture) copySectors(SLOT(RTS_S_PICTURE),RTS_NOW_SECTOR,RTS_PICTURE_SECTORS+RTS_THUMB_SECTORS);
+  for(u32 ii=0;ii<3;++ii) writeSector(SLOT(RTS_S_BITMAP+ii),bitmap+ii*128);
+  writeSector(SLOT(RTS_S_REGS9),share.sector9);
+  writeSector(SLOT(RTS_S_REGS7),share.sector7);
+  copy(headers[slot].sector,now.sector,128);
+  writeSector(SLOT(RTS_S_HEADER),headers[slot].sector);
+  flush();
+  c->slot=slot;
+  return sound;
+}
+
+static void slotLoad(u32 slot,SConfig* c)
+{
+  SRegs9* r=&share.regs9;
+  slotSector=RTS_SLOT_SECTOR+slot*RTS_SLOT_SECTORS;
+  progressStart("Loading","Loading slot %",slot);
+  saveRestore(slot);
+  const u32 banks=r->banks;
+  for(u32 ii=0;ii<3;++ii) readSector(SLOT(RTS_S_BITMAP+ii),bitmap+ii*128);
+  readSector(SLOT(RTS_S_REGS9),share.sector9);
+  readSector(SLOT(RTS_S_REGS7),share.sector7);
+  for(u32 ii=0x40000b8;ii<0x40000e8;ii+=12) R32(ii)=0;
+  if(R16(0x4000304)&8)
+  {
+    R32(0x4000600)=0x20008000; //drops commands of 3d
+    for(u32 ii=0;ii<0x100000&&(R32(0x4000600)&0x8000000);++ii) ;
+    gxEnd();
+    R32(0x4000540)=0; //polygons of the picture the game was drawing
+    gxWait();
+  }
+  sessionKeep(c);
+  hooksKeep();
+  ram(false);
+  load(RTS_D_ITCM,(u32*)0x1ff8000,(u32)c<0x2000000?56:(c->back<0x2000000?62:64)); //the loader is after it
+  load(RTS_D_DTCM,(u32*)(getDtcm()&~0xfff),32);
+  wram7(false);
+  hooksApply();
+  vramAll(false,banks&r->banks);
+  load(RTS_D_OAM,oam,4);
+  load(RTS_D_PALETTE,palette,4);
+  sessionApply(c,keepStart,keepSize,SLOT(RTS_S_PATCHES),headers[slot].h.patches,headers[slot].h.card,headers[slot].h.chip);
+  cheatsUndo(false);
+  if(headers[slot].h.gx) for(u32 ii=0;ii<MATRICES_SECTORS;++ii) readSector(SLOT(RTS_S_GX+ii),WORK+ii*128); //used in the end
+  flush();
+  c->slot=slot;
+}
+
+void main9(u32 action,SConfig* c,u32* frame)
+{
+  shift=c->shift;left=0;saved=0;
+  // most of DSi enhanced games start at 0x2004000, the loader is before them
+  keepReset=false;
+  if((u32)c<0x2000000) //most of the loader is in itcm, the rest is at the part of the stub for arm7
+  {
+    if((u32)c+c->arm7<0x23ff000) {keepStart=0x23fe000;keepSize=0x1000;} else {keepStart=0x23ff100;keepSize=0x980;}
+    keepReset=c->back>=0x2000000;
+  }
+  else if((u32)c<0x2004000) {keepStart=0x2000000;keepSize=0x4000;} else {keepStart=0x23fc000;keepSize=0x3000;}
+  // the code of reset is in itcm if the game uses the start of this memory, see SoftResetTarget in the loader
+  if((u32)c>=0x2000000&&c->back<0x2000000) {keepStart+=0x800;keepSize-=0x800;}
+  INDEX.runs=1;INDEX.run[0].file=0;INDEX.run[0].card=c->start;
+  readSector(0,index9.sector);
+  readSector(RTS_THEME_SECTOR,themeSector.sector);
+  readSector(RTS_INFO_SECTOR,infoSector.sector);
+  readCard(info.settingsCard,settingsSector.sector);
+  if(info.saves) readSector(RTS_SAVE_SECTOR,saveMap.sector); else saveMap.map.sectors=0;
+  flush();
+
+  // arm7 waits in its handler. The offset is from the place where its code adds it to pc
+  share.cmd=CMD_NONE;share.ready=0;
+  share.back=(u32)c+c->arm7back;
+  STATE=(u32)c+c->arm7-(R32(0x27fff70)+6);
+  while(!share.ready) ;
+
+  SRegs9* r=&share.regs9;
+  r->fifoCount=fifoTake(r->fifo);
+  for(u32 ii=0;ii<23;++ii) r->cpu[ii]=banks9[ii];
+  for(u32 ii=0;ii<IO_COUNT;++ii) r->io[ii]=ioRead(ii);
+  r->banks=0;
+  for(u32 ii=0;ii<9;++ii) {r->vram[ii]=VRAM(ii);if(!vramOfArm7(ii,VRAM(ii))) r->banks|=1<<ii;}
+  R16(0x4000304)|=0x203; //palette and oam are there only with power
+  copy(palette,(const u32*)0x5000000,512);
+  copy(oam,(const u32*)0x7000000,512);
+  clear(now.sector,128);
+  arm7(CMD_CLOCK,0,0,0);
+  now.h.magic=RTS_MAGIC;now.h.version=RTS_VERSION;now.h.game=R32(0x27ffe0c);now.h.crc=R16(0x27fff5e);
+  now.h.dtcm=getDtcm();now.h.sectors=RTS_D_COUNT;now.h.stub=(u32)c;now.h.card=CARD_ID;now.h.chip=chipId();
+  now.h.date=share.date;now.h.time=share.time;
+  slots=INDEX.slots;
+  for(u32 ii=0;ii<RTS_SLOTS;++ii)
+  {
+    if(ii<slots) readSector(RTS_SLOT_SECTOR+ii*RTS_SLOT_SECTORS,headers[ii].sector);
+    else clear(headers[ii].sector,128);
+  }
+  if(c->slot>=slots) c->slot=0;
+  const u32 selected=c->slot;
+  if(action!=ACTION_MENU&&slots>RTS_QUICK_SLOT) c->slot=RTS_QUICK_SLOT;
+  takePicture();
+  screensStart();
+
+  if(action!=ACTION_MENU) quickStart(c,action==ACTION_SAVE);
+  u32 what=action==ACTION_SAVE?MENU_SAVE:action==ACTION_LOAD?MENU_LOAD:menu(c);
+  bool loaded=false,sound=false;
+  if(what==MENU_LOAD)
+  {
+    if(headerValid(&headers[c->slot],c)) {slotLoad(c->slot,c);loaded=true;progressEnd("Loaded","Slot % is loaded",c->slot);}
+    else {message("Load","This slot is empty.");waitFrames(60);}
+  }
+  else if(what==MENU_SAVE||what==MENU_SAVE_EXIT)
+  {
+    sound=slotSave(c->slot,c);
+    progressEnd("Saved","Slot % is saved",c->slot);
+  }
+  waitKeys();
+  if(loaded)
+  {
+    for(u32 ii=0;ii<23;++ii) banks9[ii]=r->cpu[ii];
+    arm7(CMD_REGS_LOAD,0,0,0);
+  }
+  if(loaded&&headers[c->slot].h.scrolls)
+  {
+    const struct SMeasure* m=&headers[c->slot].h.m;
+    for(u32 ii=0;ii<4;++ii) R32(0x4000010+ii*4)=m->scroll[ii];
+    if(headers[c->slot].h.scrolls>1)
+    {
+      for(u32 ii=0;ii<4;++ii) R16(0x4000040+ii*2)=m->windows[ii];
+      R16(0x4000054)=m->fade;R16(0x4000052)=m->alpha;R16(0x4001052)=m->alphaSub;
+    }
+  }
+  if(loaded&&headers[c->slot].h.fog.there)
+  {
+    const struct SFog* f=&headers[c->slot].h.fog;
+    R32(0x4000358)=f->color;R32(0x400035c)=f->offset;R32(0x4000350)=f->clear;
+    for(u32 ii=0;ii<8;++ii) R32(0x4000360+ii*4)=f->table[ii];
+  }
+  else if(loaded) for(u32 ii=0;ii<8;++ii) R32(0x4000360+ii*4)=0; //state of an older build: no fog is better than fog of other place
+  screensEnd(loaded);
+  if(loaded&&headers[c->slot].h.gx) matricesLoad(headers[c->slot].h.list);
+  if(action!=ACTION_MENU) c->slot=selected; //the row in the menu stays
+  if(loaded) timersLoad(r->io);
+  if(what==MENU_EXIT||what==MENU_SAVE_EXIT||what==MENU_RESTART)
+  {
+    if(what==MENU_RESTART)
+    {
+      settings.restart=1;
+      writeCard(info.settingsCard,settingsSector.sector);
+      flush();
+    }
+    if(R16(0x4000304)&8) {gxEnd();R32(0x4000540)=0;waitFrames(2);} //reset starts only without polygons
+    frame[0]=c->keyReset; //the code after the stub takes it for the keys
+  }
+  keysApply(c);
+  share.from=echoFind();
+  share.size=loaded?RESUME_LOADED:sound?RESUME_SOUND:0; //sound of the state
+  share.cmd=CMD_RESUME;
+  while(share.ready) ;
+  fifoGive(share.regs7.fifo,share.regs7.fifoCount);
+  while(STATE!=(u32)-20) ;
+  // wait until arm7 is in its handler, memory of the engine changes now
+  R16(0x27fff60)=0xffff;
+  while(R16(0x27fff60)==0xffff) ;
+}

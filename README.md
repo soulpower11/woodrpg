@@ -4,8 +4,9 @@ The Wood R.P.G. 1.25 source, brought to the level of the official Wood 1.62 for 
 Ace3DS+ / R4iLS and r4i-sdhc.com cards. Menu, game loader and the `__rpg` folder are built from source. It is not made by the
 authors of Wood. What is not included is listed in the changelog.
 
-- [CHANGELOG.md](CHANGELOG.md): 1.62 and 1.63
+- [CHANGELOG.md](CHANGELOG.md): 1.62, 1.63 and 1.64
 - [blocksds/BUILDING.md](blocksds/BUILDING.md): how to build it with BlocksDS, `./build_blocksds.sh ace3dsp` or `./build_blocksds.sh dstt`
+- [akloader/patches/rts/README.md](akloader/patches/rts/README.md): in-game menu with save states and cheats, off by default
 - [libiodstt/README.md](libiodstt/README.md): r4i-sdhc.com cards (DSTT hardware with SDHC)
 
 ## Install

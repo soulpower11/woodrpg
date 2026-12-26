@@ -46,6 +46,10 @@ reset_wait:
 .ifdef WOOD162
 	ldr	r1, [r3, #-0xa0]	@ keys from arm7
 	orr	r0, r0, r1, lsl #10
+.ifdef RTS
+	ldr	pc, rts			@ save states, or next line
+rts_back:
+.endif
 	ldr	r1, hotkey
 	cmp	r0, r1
 .else
@@ -141,6 +145,10 @@ pirqHandler9:
 .ifdef WOOD162
 hotkey:
 	.word	0xefc0de03
+.ifdef RTS
+rts:
+	.word	0xefc0de04, rts_back-start
+.endif
 .endif
 
 reset_extra:

@@ -1,0 +1,20 @@
+/*
+    statefile.h
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+*/
+#ifndef __STATEFILE_H__
+#define __STATEFILE_H__
+#include <nds.h>
+#include <string>
+// Makes the file for save states of the game: engine, map of the file, skin for the menu in the game, place of cheats and of the save file.
+// aSaveName: empty if the game has no save file on the card
+bool PrepareStateFile(const std::string& aRomPath,const std::string& aSaveName,u32 aCheatOffset,u32 aCheatSize);
+// Size of this file if it is not there yet, otherwise 0. For one progress bar with the save file
+u32 StateFileNew(const std::string& aRomPath,u32 aSaveSize);
+// true if the game has to start again ("Reset" in the game)
+bool StateFileRestart(void);
+#endif

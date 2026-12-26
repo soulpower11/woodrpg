@@ -27,7 +27,11 @@
 #include "cheatwnd.h"
 #if defined(_STORAGE_ace3dsp)
 #include "msgbox.h"
+#include "progresswnd.h"
 #include <elm.h>
+#if defined(_STORAGE_ace3dsp)
+#include "statefile.h"
+#endif
 #include <fcntl.h>
 #include <unistd.h>
 #endif
@@ -177,6 +181,25 @@ static u32 SaveSize(SAVE_TYPE st)
   return result;
 }
 
+#if defined(_STORAGE_ace3dsp)
+
+// The loader does not change games for DSi only, no state file for them
+static bool DsiOnly(const std::string& aPath)
+{
+  int fd=open(aPath.c_str(),O_RDONLY);
+  if(fd<0) return true;
+  u8 header[32];
+  const bool res=read(fd,header,sizeof(header))!=(ssize_t)sizeof(header)||(header[0x12]&1);
+  close(fd);
+  return res;
+}
+
+static bool StatesOn(const std::string& aPath,DSRomInfo& aRomInfo)
+{
+  return aRomInfo.saveInfo().isStates()&&aRomInfo.saveInfo().isSoftReset()&&!DsiOnly(aPath);
+}
+#endif
+
 TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aMenu)
 {
   u32 flags=0;
@@ -308,7 +331,11 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
       {
         if
         (
-          cSaveManager::initializeSaveFile(aFullPath,aRomInfo.saveInfo().getSlot(),SaveSize(st))
+          cSaveManager::initializeSaveFile(aFullPath,aRomInfo.saveInfo().getSlot(),SaveSize(st)
+#if defined(_STORAGE_ace3dsp)
+          ,StatesOn(aFullPath,aRomInfo)?StateFileNew(aFullPath,SaveSize(st)):0
+#endif
+          )
 #if defined(_STORAGE_rpg)
           &&cSave64m::GenerateSaveMap(aFullPath,aRomInfo.saveInfo().getSlot())
 #endif
@@ -342,6 +369,7 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
     }
 #if defined(_STORAGE_ace3dsp)
     const bool badSave=cSaveManager::TooManyPieces(saveName),badGame=cSaveManager::TooManyPieces(aFullPath);
+    if((badSave||badGame)&&progressWnd().isVisible()) progressWnd().hide();
     if(badSave) return ELaunchFragmented;
     if(badGame&&ID_YES!=akui::messageBox(NULL,"Fragmented file","This game is in too many pieces on the card and may not start. To fix it, move it to a PC and copy it back.\nStart anyway?",MB_YES|MB_NO)) return ELaunchCancelled;
 #endif
@@ -380,6 +408,15 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
       }
     }
     if(aRomInfo.saveInfo().isSoftReset()) flags|=PATCH_SOFT_RESET|((gs().resetHotkey<<PATCH_HOTKEY_SHIFT)&PATCH_HOTKEY_MASK);
+#if defined(_STORAGE_ace3dsp)
+    if(StatesOn(aFullPath,aRomInfo))
+    {
+      const bool states=PrepareStateFile(aFullPath,(flags&PATCH_SD_SAVE)?saveName:"",cheatOffset,(flags&PATCH_CHEATS)?cheatSize:0);
+      if(progressWnd().isVisible()) progressWnd().hide();
+      if(states) flags|=PATCH_RTS;
+      else akui::messageBox(NULL,"Save states","Could not make the file for save states, it needs 30 MB of free space in few pieces. The game will start without save states.",MB_OK);
+    }
+#endif
     if(expansion().Rampage()==cExpansion::EPsramPage) flags|=PATCH_PSRAM;
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)
     if(protection)

@@ -30,6 +30,14 @@ setupTransfer:
 	str	r1, [r0]
 	str	r2, [r0, #4]
 	bl	ioRpgSendCommand_init
+	@ mark for save states (rts/stub.c): the command waits for the game to start it. Commands can not be read
+	@ everywhere, this register can. Nothing starts without bit 31
+	ldr	r1, CARD_CR1
+	ldr	r2, ROMCTRL_R4
+	lsl	r2, #1
+	lsr	r2, #1
+	add	r2, #1	@ 0x27586001
+	str	r2, [r1, #4]
 	pop	{pc}
 
 	.thumb_func

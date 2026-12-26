@@ -52,6 +52,7 @@
 #include "userwnd.h"
 #include "sram.h"
 #include "exptools.h"
+#include "statefile.h"
 #include "romlauncher.h"
 #include "unicode.h"
 #include <fcntl.h>
@@ -94,10 +95,32 @@ static std::string readExtLink(void)
   return result;
 }
 
+// calendar, clock and other things of the upper screen
+static void drawScreens(void)
+{
+  calendarWnd().init();
+  calendarWnd().draw();
+  calendar().init();
+  calendar().draw();
+  bigClock().init();
+  bigClock().draw();
+
+  userWindow().draw();
+
+  gdi().present( GE_MAIN );
+  gdi().present( GE_SUB );
+}
+
 int main(void)
 {
 #ifdef __BLOCKSDS__
     fake_heap_end=(char*)0x02320000; //the same limit as before, loader is copied to the end of memory
+#endif
+#if defined(_STORAGE_ace3dsp)
+    // black instead of white until everything is ready
+    REG_POWERCNT|=POWER_ALL_2D;
+    BG_PALETTE[0]=0;BG_PALETTE_SUB[0]=0;
+    REG_DISPCNT=0x10000;REG_DISPCNT_SUB=0x10000;
 #endif
     irq().init();
 
@@ -138,6 +161,12 @@ int main(void)
     // setting scripts
     gs().loadSettings();
 
+    bool restart=false;
+#if defined(_STORAGE_ace3dsp)
+    restart=StateFileRestart(); //reset from the menu in the game: the game starts again, this menu is not shown
+    if(restart) *(vu16*)0x0400006c=*(vu16*)0x0400106c=0x8010;
+#endif
+
     // init unicode
     //if( initUnicode() )
     //    _FAT_unicode_init( unicodeL2UTable, unicodeU2LTable, unicodeAnkTable );
@@ -172,17 +201,7 @@ int main(void)
     windowManager().update();
     timer().updateFps();
 
-    calendarWnd().init();
-    calendarWnd().draw();
-    calendar().init();
-    calendar().draw();
-    bigClock().init();
-    bigClock().draw();
-
-    userWindow().draw();
-
-    gdi().present( GE_MAIN );
-    gdi().present( GE_SUB );
+    if(!restart) drawScreens();
 
     dbg_printf( "loop start\n" );
 
@@ -190,7 +209,7 @@ int main(void)
 
     // enter last directory
     std::string lastDirectory="...",lastFile="...";
-    if(gs().enterLastDirWhenBoot||gs().autorunWithLastRom)
+    if(gs().enterLastDirWhenBoot||gs().autorunWithLastRom||restart)
     {
       CIniFile f;
       if(f.LoadIniFile(SFN_LAST_SAVEINFO))
@@ -275,6 +294,16 @@ int main(void)
 
     std::string extLink=readExtLink();
     if(""!=extLink) autoLaunchRom(extLink);
+
+    if(restart)
+    {
+      if("..."!=lastFile) autoLaunchRom(lastFile);
+#if defined(_STORAGE_ace3dsp)
+      StateFileRestart(); //could not start: next game is not the same
+#endif
+      drawScreens();
+      *(vu16*)0x0400006c=*(vu16*)0x0400106c=0;
+    }
 
     if(gs().autorunWithLastRom&&"..."!=lastFile)
     {

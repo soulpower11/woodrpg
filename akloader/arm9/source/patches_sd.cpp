@@ -39,6 +39,7 @@ void CPatcher::PatchSDSave(void)
 #if defined(_STORAGE_ace3dsp)
     gAceMap.Build(SaveName());
     gAceMap.Apply((u32*)sdPatchEntry,(u32*)(sdPatchEntry+save_nand_bin_size));
+    iRtsDriver=sdPatchEntry;iRtsDriverSize=save_nand_bin_size;
 #endif
 
     u32 patchEntry=sdPatchEntry+0x50c;           //u32 gNandInit(void* data)
@@ -76,6 +77,7 @@ void CPatcher::PatchSDSave(void)
 #if defined(_STORAGE_ace3dsp)
     gAceMap.Build(SaveName());
     gAceMap.Apply((u32*)sdPatchEntry,(u32*)(sdPatchEntry+save_nand_bin_size));
+    iRtsDriver=sdPatchEntry;iRtsDriverSize=save_nand_bin_size;
 #endif
 
     u32 patchEntry=0x020613cc;                   //u32 gNandInit(void)
@@ -1517,6 +1519,7 @@ void CPatcher::PatchSDSave_Copy(u32 aPatchMem)
 #if defined(_STORAGE_ace3dsp)
   gAceMap.Build(SaveName());
   gAceMap.Apply((u32*)aPatchMem,(u32*)(aPatchMem+sd_save_bin_size));
+  iRtsDriver=aPatchMem;iRtsDriverSize=sd_save_bin_size;
 #endif
   iSDSaveStart=aPatchMem;
   iSDSaveEnd=aPatchMem+sd_save_bin_size;

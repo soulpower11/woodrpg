@@ -116,11 +116,19 @@ bool loadRom( const std::string & filename, const std::string & savename, u32 fl
     dbg_printf( "load %s\n", filename.c_str() );
 
     // copy loader's arm7 code
+#ifdef __BLOCKSDS__
+    decompress(akloader_arm7_bin,(void*)0x023FA000,LZ77); //packed by lz.py
+#else
     memcpy( (void *)0x023FA000, akloader_arm7_bin, akloader_arm7_bin_size );
+#endif
     __NDSHeader->arm7executeAddress = 0x023FA000;
 
     // copy loader's arm9 code
+#ifdef __BLOCKSDS__
+    decompress(akloader_arm9_bin,(void*)0x023c0000,LZ77); //packed by lz.py
+#else
     memcpy( (void *)0x023c0000, akloader_arm9_bin, akloader_arm9_bin_size );
+#endif
     __NDSHeader->arm9executeAddress = 0x023c0000;
 
     dbg_printf( "load done\n" );

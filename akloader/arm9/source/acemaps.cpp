@@ -93,6 +93,8 @@ void CAceMap::Apply(u32* aStart,u32* aEnd) const
     else if(0xdc0defae==*ii) *ii=iBase;
 #if defined(_STORAGE_dstt)
     else if(0xdc0defb0==*ii) *ii=SCDSSDHC_IsSDHC()?0:9;
+#else
+    else if(0xdc0defb0==*ii) *ii=0; //always addresses sectors
 #endif
   }
 }

@@ -113,10 +113,17 @@ DIR* __wrap_opendir(const char* path)
 }
 
 int __real_unlink(const char* path);
+int __real_mkdir(const char* path,mode_t mode);
 int __wrap_unlink(const char* path)
 {
   FIXED(path,-1);
   return __real_unlink(fixed);
+}
+
+int __wrap_mkdir(const char* path,mode_t mode)
+{
+  FIXED(path,-1);
+  return __real_mkdir(fixed,mode);
 }
 
 int __real_rename(const char* from,const char* to);

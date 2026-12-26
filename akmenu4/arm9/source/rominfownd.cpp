@@ -355,6 +355,17 @@ void cRomInfoWnd::onShow()
 #define ITEM_SAVESLOT     1,3
 #define ITEM_ICON         1,4
 #define ITEM_LANGUAGE     1,5
+#elif defined(_STORAGE_ace3dsp)
+#define ITEM_SAVETYPE     0,0
+#define ITEM_LINKAGE      0,1
+#define ITEM_RUMBLE       0,2
+
+#define ITEM_CHEATS       1,0
+#define ITEM_SOFTRESET    1,1
+#define ITEM_STATES       1,2
+#define ITEM_SAVESLOT     1,3
+#define ITEM_ICON         1,4
+#define ITEM_LANGUAGE     1,5
 #elif defined(_STORAGE_r4) || defined(_STORAGE_r4idsn)
 #define ITEM_SAVETYPE     0,0
 #define ITEM_LINKAGE      0,1
@@ -442,6 +453,14 @@ void cRomInfoWnd::pressSaveType(void)
     _values.push_back(formatString(LANG("switches","Global").c_str(),gs().softreset?LANG("switches","Enable").c_str():LANG("switches","Disable").c_str()));
     settingWnd.addSettingItem( LANG("patches", "reset in game" ), _values, _romInfo.saveInfo().getSoftReset() );
 
+#if defined(_STORAGE_ace3dsp)
+    _values.clear();
+    _values.push_back( LANG("switches", "Disable" ) );
+    _values.push_back( LANG("switches", "Enable" ) );
+    _values.push_back(formatString(LANG("switches","Global").c_str(),gs().saveStates?LANG("switches","Enable").c_str():LANG("switches","Disable").c_str()));
+    settingWnd.addSettingItem( LANGDEF("patches","save states","Save States"), _values, _romInfo.saveInfo().getStates() );
+#endif
+
 #if defined(_STORAGE_rpg)
     _values.clear();
     _values.push_back( LANG("switches", "Disable" ) );
@@ -520,6 +539,9 @@ void cRomInfoWnd::pressSaveType(void)
 #endif
       settingWnd.getItemSelection(ITEM_LANGUAGE)
     );
+#if defined(_STORAGE_ace3dsp)
+    _romInfo.saveInfo().setStates(settingWnd.getItemSelection(ITEM_STATES));
+#endif
 
     saveManager().updateCustomSaveList( _romInfo.saveInfo() );
 }

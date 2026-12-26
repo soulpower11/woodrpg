@@ -21,8 +21,8 @@ BLOCKSDS and WONDERFUL_TOOLCHAIN can be set if they are installed somewhere else
 also makes a draft of a release with them. The commit can be selected, its text is `.github/release.md`.
 
 ## Single parts
-- Code that goes into games: `akloader/patches/build_card.sh ace3dsp` (or `dstt`). Only
-  needed after a change, the results are in the repository.
+- Code that goes into games: `akloader/patches/build_card.sh ace3dsp` (or `dstt`), save states:
+  `akloader/patches/rts/build.sh`. Only needed after a change, the results are in the repository.
 - Loader: `make -C akloader/arm9 STORAGE=ace3dsp` and `make -C akloader/arm7 STORAGE=ace3dsp`.
 - Menu: `make -C blocksds`, it takes the result. `LOADER_DIR=folder` uses other `akloader_arm9.bin` and
   `akloader_arm7.bin`, for example the ones of an official kernel, to compare. They are not in this repository.
@@ -34,7 +34,7 @@ also makes a draft of a release with them. The commit can be selected, its text 
 the menu, `arm-none-eabi-gcc` 13.2 of Ubuntu for the game loader. The source needed no changes. The packages were taken from
 the official Docker image `skylyrac/blocksds:slim-v2.1.0`, which has them in `/opt/wonderful`; it can be used if
 `wonderful.asie.pl` is not reachable. The loader was not built with the compiler of Wonderful.
-Tested in DeSmuME and melonDS (menu, cheats, exit to menu), in melonDS with Diamond and Black 2 as well. Not on
+Tested in DeSmuME and melonDS (menu, save states, cheats, exit to menu), in melonDS with Diamond and Black 2 as well. Not on
 hardware.
 picolibc of Wonderful has `fast-bufio`. Without it the menu works, but starts several times slower.
 

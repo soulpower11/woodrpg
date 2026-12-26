@@ -2,9 +2,9 @@
 # Assembles patches for a card into ../arm9/data/<card>. usage: build_card.sh ace3dsp|dstt
 cd "$(dirname "$0")" || exit 1
 AS=${AS:-arm-none-eabi-as}; OBJCOPY=${OBJCOPY:-arm-none-eabi-objcopy}
-C=${1:-ace3dsp}; OUT=../arm9/data/$C; TMP=$(mktemp -d); mkdir -p $OUT
+C=${1:-ace3dsp}; OUT=../arm9/data/$C; RTS="--defsym RTS=1"; TMP=$(mktemp -d); mkdir -p $OUT
 for f in dma4 sd_save save_nand resetpatch9 patch7wram_sr save_typing bootstub; do
-  $AS -mthumb-interwork -mcpu=arm946e-s --defsym WOOD162=1 -I include/$C -I include -o $TMP/$f.elf $f.s || exit 1
+  $AS -mthumb-interwork -mcpu=arm946e-s --defsym WOOD162=1 $RTS -I include/$C -I include -o $TMP/$f.elf $f.s || exit 1
   $OBJCOPY -O binary $TMP/$f.elf $OUT/$f.bin || exit 1
 done
 # place for the reset of games, and the part which it copies, see reset_extra

@@ -110,6 +110,9 @@ enum DISPLAY_SAVE_TYPE
 #define SAVE_INFO_EX_GLOBAL_SD_SAVE 0x00000200
 #define SAVE_INFO_EX_LANGUAGE_MASK  0x00001c00
 #define SAVE_INFO_EX_LANGUAGE_SHIFT 10
+// zero is global: settings of games which were saved before have no such bits
+#define SAVE_INFO_EX_STATES_OFF 0x00002000
+#define SAVE_INFO_EX_STATES_ON 0x00004000
 
 typedef struct SAVE_INFO_EX_T
 {
@@ -131,6 +134,7 @@ typedef struct SAVE_INFO_EX_T
   u8 getIcon(void) {return (flags2&SAVE_INFO_EX_ICON_MASK)>>SAVE_INFO_EX_ICON_SHIFT;};
   u8 getSDSave(void) {return getFlag(SAVE_INFO_EX_SD_SAVE,SAVE_INFO_EX_GLOBAL_SD_SAVE,true);};
   u8 getLanguage(void) {return (flags2&SAVE_INFO_EX_LANGUAGE_MASK)>>SAVE_INFO_EX_LANGUAGE_SHIFT;}
+  u8 getStates(void) {return (flags2&SAVE_INFO_EX_STATES_OFF)?0:((flags2&SAVE_INFO_EX_STATES_ON)?1:2);};
   bool isDownloadPlay(void) {return getState(SAVE_INFO_EX_DOWNLOAD_PLAY,SAVE_INFO_EX_GLOBAL_DOWNLOAD_PLAY,false,false);};
   bool isSoftReset(void) {return getState(SAVE_INFO_EX_SOFT_RESET,SAVE_INFO_EX_GLOBAL_SOFT_RESET,gs().softreset,false);};
   bool isCheat(void) {return getState(SAVE_INFO_EX_CHEAT,SAVE_INFO_EX_GLOBAL_CHEAT,gs().cheats,false);};
@@ -138,6 +142,12 @@ typedef struct SAVE_INFO_EX_T
   bool isProtection(void) {return (flags2&SAVE_INFO_EX_PROTECTION)?true:false;};
   bool isLinkage(void) {return (flags2&SAVE_INFO_EX_LINKAGE)?true:false;};
   bool isSDSave(void) {return getState(SAVE_INFO_EX_SD_SAVE,SAVE_INFO_EX_GLOBAL_SD_SAVE,gs().sdsave,true);};
+  bool isStates(void) {return 2==getStates()?gs().saveStates:(1==getStates());};
+  void setStates(u8 value) //after setFlags
+  {
+    flags2&=~(SAVE_INFO_EX_STATES_OFF|SAVE_INFO_EX_STATES_ON);
+    if(value<2) flags2|=value?SAVE_INFO_EX_STATES_ON:SAVE_INFO_EX_STATES_OFF;
+  };
   void setFlags(u8 rumble,u8 downloadplay,u8 reset,u8 cheat,u8 slot,u8 dma,u8 protection,u8 linkage,u8 icon,u8 sdsave,u8 language)
   {
     flags=rumble&SAVE_INFO_EX_RUMBLE;
@@ -242,7 +252,7 @@ class cSaveManager
 #if defined(_STORAGE_ace3dsp)
     static bool TooManyPieces(const std::string& aPath);
 #endif
-    static bool initializeSaveFile(const std::string& romFilename,u8 slot,u32 size);
+    static bool initializeSaveFile(const std::string& romFilename,u8 slot,u32 size,u32 statesSize=0); //statesSize: the file for save states is made after it, progress window stays
 
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)
     static bool generateProtectionFix(const std::string& romFilename,u32 bytesPerCluster);

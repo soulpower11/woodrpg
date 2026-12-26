@@ -23,6 +23,14 @@
 #include "patch7_bin.h"
 #include "patch7wram_sr_bin.h"
 #include "resetpatch9_bin.h"
+#if defined(_STORAGE_ace3dsp)
+#include "rts_stub_bin.h"
+#include "../../patches/rts/rts.h"
+#include <fcntl.h>
+#include <unistd.h>
+#include <stdio.h>
+#include <string.h>
+#endif
 #if defined(_STORAGE_r4) && !defined(_STORAGE_ace3dsp)
 #include "rpgmaps.h"
 #endif
@@ -148,6 +156,13 @@ void CPatcher::InstallReset(u32 anISR,s32 anISRAddress,u32 aDestination)
     if(0xEFC0DE01==*ii) *ii=anISR; // old isr
     else if(0xEFC0DE02==*ii) *ii=(u32)anISRAddress; //patched address
     else if(0xEFC0DE03==*ii) *ii=Hotkey();
+#if defined(_STORAGE_ace3dsp)
+    else if(0xEFC0DE04==*ii)
+    {
+      *ii=aDestination+ii[1];
+      iRtsHook=ii;
+    }
+#endif
     else if(0xEFC0DE10==*ii) *ii=IsDMA()?0xe12fff31:0xe1a00000; //blx r1 or nop
     // arm9 of DSi enhanced games has shared words without cache at 0x2ffff60 only
     else if(0xe3a0350a==*ii&&2==__NDSHeader->unitCode) *ii=0xe3a03403; //mov r3, #0x2800000 -> #0x3000000
@@ -155,6 +170,115 @@ void CPatcher::InstallReset(u32 anISR,s32 anISRAddress,u32 aDestination)
   }
   gAceMap.Apply((u32*)aDestination,end);
 }
+
+#if defined(_STORAGE_ace3dsp)
+// Finds the file which the menu has made for the game
+bool CPatcher::OpenRts(u32& aSector)
+{
+  static char name[MAX_FILENAME_LENGTH];
+  const char* game=strrchr(FileName(),'/');
+  strcpy(name,"fat0:/__rpg/rts");
+  strncat(name,game,sizeof(name)-32);
+  char* dot=strrchr(name,'.'); //of the game, always in its name. The same as in statefile.cpp of the menu
+  if(dot>strrchr(name,'/')) *dot=0;
+  strcat(name,".rts");
+  u32 header[4]={0,0,0,0};
+  int f=open(name,O_RDONLY);
+  if(f<0) return false;
+  read(f,header,sizeof(header));
+  close(f);
+  if(header[0]!=RTS_MAGIC||header[1]!=RTS_VERSION) return false;
+  if(!gAceMap.Build(name,CAceMap::KPairs,CAceMap::EContinue)) return false;
+  aSector=gAceMap.Sector(0);
+  return gAceMap.Sector((RTS_FIRST_SECTORS-1)*512)==aSector+RTS_FIRST_SECTORS-1;
+}
+
+// How much itcm the game has itself, from the table of its start code. 0x8000: not known
+u32 CPatcher::EndITCM(void)
+{
+  const u32 start=__NDSHeader->arm9destination,end=start+UncompressedSize();
+  for(u32* ii=(u32*)(start+7*4);ii<(u32*)(end-4);++ii)
+  {
+    if(ii[0]!=0xdec00621||ii[1]!=0x2106c0de) continue;
+    u32 res=0;
+    if(ii[-7]<start||ii[-6]>end||ii[-7]>ii[-6]) return 0x8000;
+    // address, size, size of zeroes. Sdk 5 and later: address, size, address of zeroes, size of zeroes
+    const u32 words=((ii[-1]>>24)>=5)?4:3;
+    for(const u32* jj=(const u32*)ii[-7];jj+words<=(const u32*)ii[-6];jj+=words)
+    {
+      const u32 last=(jj[0]&0x7fff)+jj[1]+jj[words-1];
+      if(jj[0]<0x2000000&&last>res) res=last;
+    }
+    return res;
+  }
+  return 0x8000;
+}
+
+// Save states, see patches/rts. The small part of the code is after the memory for cheats.
+void CPatcher::PatchRts(void)
+{
+  if(!(iParam&PATCH_RTS)||!iRtsHook) return;
+  const bool itcm=(iPatchDMA4Entry<0x2000000); //games which use all memory
+  const bool low=(!itcm&&(u32)iRtsHook>=0x2000000&&(u32)iRtsHook<0x2000400); //most of DSi enhanced games
+  if(low&&iPatchDMA4Entry!=0x2001000) return; //other memory layout
+  // code of reset is in itcm for some games, see SoftResetTarget. The engine knows it by the address
+  if(!(iVBlank&&iSoftResetHandler&&iSoftResetHook)) return; //no code on arm7
+  u32 sector;
+  if(!OpenRts(sector)) return;
+  const u32 size=(rts_stub_bin_size+3)&~3;
+  // always the same place: a state has addresses of this code, so it can not depend on cheats or patches of the game
+  const u32 target=itcm?KMemRtsITCM:(low?KMemRtsLow:KMemRts);
+  if(size>KMemRtsSize) return;
+  if(itcm)
+  {
+    if(iPatchDMA4Ptr+CountRepatch9()*8+4>target||EndITCM()>(iPatchDMA4Entry&0x7fff)) return;
+    if(iPatchArm7Entry>=0x23ff000)
+    {
+      if(iPatchArm7Entry>KMemListEnd||(iPatchArm7Entry>KMemRtsArm7&&iPatchArm7Entry<KMemList)) return;
+    }
+    else if(iPatchArm7Entry>KMemRtsArm7Low) return;
+  }
+  else if(low?(iPatchDMA4Ptr+CountRepatch9()*8+4>target||iPatchArm7Entry>target):(iPatchArm7Entry<0x23fd000||iPatchArm7Entry>target)) return;
+  memcpy((void*)target,rts_stub_bin,rts_stub_bin_size);
+  SRtsSettings settings;
+  memset(&settings,0,sizeof(settings));
+  int f=open("fat0:/__rpg/rts/settings.bin",O_RDONLY);
+  if(f>=0) {read(f,&settings,sizeof(settings));close(f);}
+  static const u32 keysMenu[]={0x1fcfb,0x1fcf7,0x1fc7f}; //L+R and Select, Start, Down
+  for(u32* ii=(u32*)target;ii<(u32*)(target+size);++ii)
+  {
+    if(0xEFC0DE21==*ii) *ii=*iRtsHook; //back to the code of reset
+    else if(0xEFC0DE22==*ii) *ii=(settings.save&1)?0:0x1fbfb; //Select+X
+    else if(0xEFC0DE23==*ii) *ii=(settings.load&1)?0:0x1f7fb; //Select+Y
+    else if(0xEFC0DE24==*ii) *ii=sector;
+    else if(0xEFC0DE25==*ii) *ii=Hotkey();
+    else if(0xEFC0DE26==*ii) *ii=keysMenu[settings.menu<3?settings.menu:0];
+    else if(0xEFC0DE27==*ii) *ii=iRtsCheats;
+    else if(0xEFC0DE28==*ii) *ii=iRtsCheatsEnd;
+    else if(0xEFC0DE29==*ii) *ii=2==__NDSHeader->unitCode?0x2ffff60:0x27fff60;
+    else if(0xEFC0DE2A==*ii) *ii=iRtsPatches;
+    else if(0xEFC0DE2B==*ii) *ii=iRtsDriver;
+    else if(0xEFC0DE2C==*ii) *ii=iRtsDriverSize;
+    else if(0xEFC0DE2D==*ii) *ii=IsDMA()?(u32)iDmaFuncs.iLastAddr:0;
+  }
+  gAceMap.Apply((u32*)target,(u32*)(target+size));
+  if(itcm)
+  {
+    // one part of the stub is for arm7, 52 bytes. Its places are offsets from the settings, see stub.s
+    for(u32* ii=(u32*)target;ii<(u32*)(target+size);++ii)
+    {
+      if(*ii!=keysMenu[settings.menu<3?settings.menu:0]||ii[4]!=sector) continue;
+      const u32 code=(u32)ii+ii[6];
+      const u32 arm7=(iPatchArm7Entry<0x23ff000)?KMemRtsArm7Low:KMemRtsArm7;
+      memcpy((void*)arm7,(void*)code,KMemRtsArm7Size);
+      ii[6]+=arm7-code;
+      ii[7]+=arm7-code;
+      break;
+    }
+  }
+  *iRtsHook=target;
+}
+#endif
 
 void CDsPatcher::PatchArm9(u32& anArm7Address)
 {
@@ -164,7 +288,7 @@ void CDsPatcher::PatchArm9(u32& anArm7Address)
   while(0xffff0000!=*(start++)) ;
   u32* address=start-3;
   u32 destination=SoftResetTarget();
-  if(destination==KMemSoftReset) FixProtectionRegion2();
+  if(destination==KMemSoftReset||IsRts()) FixProtectionRegion2();
   InstallReset(*address,s32(address),destination);
 }
 

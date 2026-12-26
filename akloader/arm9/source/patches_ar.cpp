@@ -112,10 +112,11 @@ u32 CPatcher::LoadARCodeTable(u32 aPatchEntry7,u32 aPatchEntry7End)
   if(aPatchEntry7==0x2000400) limit=0x2001000-0x200;
   else if(aPatchEntry7<0x23ff000) limit=0x23ff000-ReserveRepatch7();
 #if defined(_STORAGE_ace3dsp)
+  if((iParam&PATCH_RTS)&&aPatchEntry7<0x23ff000&&aPatchEntry7!=0x2000400) limit-=(iPatchDMA4Entry<0x2000000)?KMemRtsArm7Size:KMemRtsSize; //code for save states
   if(aPatchEntry7>=0x23ff000)
   {
     // system data is after it. The list of changes goes to KMemList if there is place for it
-    limit=KMemSystem;
+    limit=(iParam&PATCH_RTS)?KMemRtsArm7:KMemRtsArm7+KMemRtsArm7Size;
     if(ReserveRepatch7()>KMemListEnd-KMemList) limit-=ReserveRepatch7();
   }
 #endif
@@ -289,5 +290,14 @@ u32 CPatcher::LoadARCodeTable(u32 aPatchEntry7,u32 aPatchEntry7End)
   zeroMemoryITCM((void*)0x23b0000,0x10000);
   DC_FlushAll();
   DC_InvalidateAll();
+#if defined(_STORAGE_ace3dsp)
+  if(iParam&PATCH_RTS)
+  {
+    //the menu in the game can select more cheats, so all of the memory stays free for them
+    iRtsCheats=codeTableStart;
+    iRtsCheatsEnd=limit;
+    return limit;
+  }
+#endif
   return (u32)codeTable;
 }

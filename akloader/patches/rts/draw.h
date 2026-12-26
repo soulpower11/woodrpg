@@ -1,0 +1,73 @@
+// see engine9.c and menu.c
+#ifndef __DRAW_H__
+#define __DRAW_H__
+#include "engine.h"
+#include <stdbool.h>
+
+#define SCREEN ((u16*)0x6840000)  //bank C, shown by main engine on the lower screen
+#define TOP    ((u16*)0x6600000)  //bank D, sprites of sub engine cover the upper screen
+#define SPARE_C ((u16*)0x6858000) //32K after the picture
+#define SPARE_D ((u16*)0x6618000)
+#define WORK   ((u32*)(RTS_X+0xd000))
+#define WORK_SIZE 0x3000
+
+typedef struct
+{
+  u32 magic,version,game,crc,dtcm,sectors,stub,date,time,picture,gx;
+  u32 card,scrolls;         //CARD_ID; scrolls: 1 - scroll is there, 2 - all of SMeasure
+  struct SMeasure
+  {
+    u32 scroll[4];          //x|y<<16 of the backgrounds of main engine
+    u16 windows[4],fade;    //registers 0x4000040-0x4000046, 0x4000054
+    u16 alpha,alphaSub;     //0x4000052, 0x4001052
+  } m;
+  u32 patches;              //sectors of the list of changes, 0 - state can not be used on other cards
+  struct SFog {u32 there,color,offset,table[8],clear;} fog; //registers 0x4000358, 0x400035c, 0x4000360, 0x4000350
+  u32 chip;                 //id of the card, 0 - not known
+  u32 saveSectors,saveSum;  //the save file in the state, 0 - it is not there
+  u32 list;                 //polygons of 3d the game was sending, see gxSyncList. 0 - not known
+} SHeader;
+typedef union {SHeader h;u32 sector[128];} UHeader;
+
+extern UHeader headers[RTS_SLOTS],now;
+extern u32 slots; //there is no slot for quick keys if the card had no place for it
+extern union UTheme {SRtsTheme t;u32 sector[128];} themeSector;
+#define theme themeSector.t
+extern union UInfo {SRtsInfo i;u32 sector[128];} infoSector;
+#define info infoSector.i
+extern union USettings {SRtsSettings s;u32 sector[128];} settingsSector;
+#define settings settingsSector.s
+
+// engine9.c
+void readSector(u32 sector,u32* p);
+void writeSector(u32 sector,const u32* p);
+void readCard(u32 sector,u32* p);   //sector of the card
+void writeCard(u32 sector,const u32* p);
+void flush(void);
+void arm7(u32 cmd,u32 from,u32 to,u32 size);
+void waitFrames(u32 count);
+void waitKeys(void);
+u32 getDtcm(void);
+extern u32 driver[256];               //session.c. Free while a state is saved. Used by cheatsUndo too
+void sessionKeep(const SConfig* c);
+void sessionApply(const SConfig* c,u32 keepStart,u32 keepSize,u32 list,u32 sectors,u32 card,u32 chip); //list: sector in the slot, card and chip: of the state
+u32 chipId(void);
+void fogMeasure(struct SFog* f); //fog.c. Bank A has to be free, matrices are changed
+void measure(struct SMeasure* m); //measure.c. Banks A and G have to be free, G is at 0x6000000
+bool headerValid(const UHeader* h,const SConfig* c);
+
+// menu.c
+enum {MENU_BACK,MENU_SAVE,MENU_LOAD,MENU_EXIT,MENU_SAVE_EXIT,MENU_RESTART};
+u32 menu(SConfig* c);
+void uiStart(void);
+void quickStart(SConfig* c,bool save);
+void progressStart(const char* text,const char* top,u32 slot);
+void progress(u32 done,u32 all);
+void progressEnd(const char* text,const char* top,u32 slot);
+void message(const char* title,const char* text);
+void keysApply(SConfig* c);
+
+// cheats.c
+u32 cheatsOpen(SConfig* c); //not 0 - game has no cheats
+void cheatsUndo(bool fromList);
+#endif

@@ -31,12 +31,14 @@ LDRBIN	:= $(B)/loader/akloader_arm9.bin $(B)/loader/akloader_arm7.bin
 else
 LDRBIN	:= $(LOADER_DIR)/akloader_arm9.bin $(LOADER_DIR)/akloader_arm7.bin
 endif
-BIN9	:= $(wildcard $(M9)/data/*.bin) $(LDRBIN)
+# engine of save states
+RTSBIN	:= $(wildcard $(TOP)/akloader/patches/rts/$(STORAGE)/rts_engine.bin)
+BIN9	:= $(wildcard $(M9)/data/*.bin) $(LDRBIN) $(RTSBIN)
 OBJ9	:= $(addprefix $(B)/9/,$(notdir $(CPP9:=.o) $(C9:=.o) $(S9:=.o) $(BIN9:=.o)))
 HDR9	:= $(addprefix $(B)/bin/,$(notdir $(BIN9:.bin=_bin.h)))
 ARCH9	:= -mthumb -mcpu=arm946e-s+nofp
 FLAGS9	:= $(ARCH9) -DARM9 $(COMMON) -I$(B)/bin -I$(M9)/source -I$(M9)/source/ui -I$(M9)/source/font -I$(TOP)/akmenu4/share -I$(TOP)/libio$(STORAGE)/include $(if $(SCDS),-I$(SCDS)/include)
-WRAPS	:= $(foreach f,open stat opendir unlink rename dldiGetInternal,-Wl,--wrap=$(f))
+WRAPS	:= $(foreach f,open stat opendir unlink mkdir rename dldiGetInternal,-Wl,--wrap=$(f))
 
 # ---- arm7
 CPP7	:= $(TOP)/akmenu4/arm7/source/main.cpp
@@ -85,8 +87,10 @@ $(B)/loader/akloader_arm9.bin: $(TOP)/akloader/arm9/$(STORAGE)/akloader.arm9
 	@mkdir -p $(@D); cp $< $@
 $(B)/loader/akloader_arm7.bin: $(TOP)/akloader/arm7/$(STORAGE)/akloader.arm7
 	@mkdir -p $(@D); cp $< $@
-$(B)/bin/akloader_%_bin.h: $(dir $(firstword $(LDRBIN)))akloader_%.bin bin2h.sh
-	@mkdir -p $(@D); sh bin2h.sh $< $(B)/bin/akloader_$*_bin
+$(B)/bin/akloader_%_bin.h: $(dir $(firstword $(LDRBIN)))akloader_%.bin bin2h.sh lz.py
+	@mkdir -p $(@D); python3 lz.py $< $(B)/bin/akloader_$*.lz && sh bin2h.sh $(B)/bin/akloader_$*.lz $(B)/bin/akloader_$*_bin
+$(B)/bin/rts_engine_bin.h: $(RTSBIN) bin2h.sh lz.py
+	@mkdir -p $(@D); python3 lz.py $< $(B)/bin/rts_engine.lz && sh bin2h.sh $(B)/bin/rts_engine.lz $(B)/bin/rts_engine_bin
 
 $(OBJ9): | $(HDR9)
 

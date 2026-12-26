@@ -93,6 +93,7 @@ public:
     bool        autorunWithLastRom;
     bool        homebrewreset;
     u8          resetHotkey;
+    bool        saveStates;
     bool lameboy; //prepare 3in1 for lameboy
 };
 

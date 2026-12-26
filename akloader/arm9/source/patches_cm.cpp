@@ -1017,6 +1017,9 @@ void CPatcher::PatchRepatch(void)
   }
   if(iUsePatchData)
   {
+#if defined(_STORAGE_ace3dsp)
+    iRtsPatches=iPatchDMA4Ptr;
+#endif
     PushRepatch9((u32*)iPatchDMA4Ptr,true);
   }
   // always patch arm7 reset if we need pokemon linkage
@@ -1048,7 +1051,7 @@ void CPatcher::PatchRepatch(void)
 
 #if defined(_STORAGE_ace3dsp)
 // Memory for repatch7 and the list of changes after the table of cheats. PatchRepatch adds some more changes later.
-// It was always 512 bytes: too small for games with more than 49 changes
+// It was always 512 bytes: too small for games with more than 49 changes, save states did not work there
 u32 CPatcher::ReserveRepatch7(void)
 {
   enum {KLater=8,KUsual=0x200,KUsualPokemon=0x580};
@@ -1076,7 +1079,7 @@ void CPatcher::PatchRepatch7(u32* aPos)
   }
 #endif
 #if defined(_STORAGE_ace3dsp)
-  if(iPatchArm7Entry>=0x23ff000&&iPatchArm7Entry+ReserveRepatch7()>KMemSystem&&ReserveRepatch7()<=KMemListEnd-KMemList) iPatchArm7Entry=KMemList;
+  if(iPatchArm7Entry>=0x23ff000&&iPatchArm7Entry+ReserveRepatch7()>KMemRtsArm7&&ReserveRepatch7()<=KMemListEnd-KMemList) iPatchArm7Entry=KMemList;
 #endif
   PatchMem(KArm7,s32(aPos+1),iPatchArm7Entry);
   const u8* repatch_cur;
@@ -1122,12 +1125,18 @@ void CPatcher::PatchRepatch7(u32* aPos)
   }
   iPatchArm7Entry+=repatch_cur_size;
   u32* target=(u32*)iPatchArm7Entry;
+#if defined(_STORAGE_ace3dsp)
+  if(!iUsePatchData) iRtsPatches=iPatchArm7Entry;
+#endif
   *target++=iUsePatchData?iPatchSize[KArm7]:(iPatchSize[KArm7]+CountRepatch9());
   if(!iUsePatchData)
   {
     target=PushRepatch9(target,false);
   }
   memcpy(target,iPatchData7,iPatchSize[KArm7]*sizeof(TPatchInfo));
+#if defined(_STORAGE_ace3dsp)
+  iPatchArm7Entry=(u32)(target+iPatchSize[KArm7]*2);
+#endif
 }
 
 void CPatcher::PatchArm7Check(void)

@@ -93,6 +93,9 @@ CPatcher::CPatcher(const char* aFileName,u32* aParams,u32 aSizeMask):
   iFileName(aFileName),
 #if defined(_STORAGE_ace3dsp)
   iSaveName(aSaveName),
+#if defined(_STORAGE_ace3dsp)
+  iRtsCheats(0),iRtsCheatsEnd(0),iRtsHook(NULL),iRtsPatches(0),iRtsDriver(0),iRtsDriverSize(0),
+#endif
 #endif
   iParam(aParams[0]),
   iDmaFuncs(),iPatchDMA4Entry(0),iPatchDMA4Ptr(0),iUsePatchData(false),iSizeMask(aSizeMask),
@@ -304,6 +307,9 @@ void CDsPatcher::Patch(void)
 #endif
   PatchiDS(); //allow ids games work on common ds.
   PatchRepatch();
+#if defined(_STORAGE_ace3dsp)
+  PatchRts();
+#endif
 }
 
 //0x2000000 - resetpatch9 - 1k
@@ -373,6 +379,9 @@ void CDsiPatcher::Patch(void)
   else if(0xfc2==*(vu32*)0x27ffc00) SearchArm7(); //id was changed by FixCardId, arm7 has to get the same
 #endif
   PatchRepatch();
+#if defined(_STORAGE_ace3dsp)
+  PatchRts();
+#endif
 }
 
 CDsiPatcher::TType CDsiPatcher::Type(void)

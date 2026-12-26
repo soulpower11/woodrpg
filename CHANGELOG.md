@@ -5,6 +5,29 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 
 - 1.62: the source is brought to the level of the official Wood 1.62, for Ace3DS+
 - 1.63: built with BlocksDS, r4i-sdhc.com cards
+- 1.64: in-game menu with save states
+
+## 1.64
+
+Changes since 1.63.
+
+### New
+- In-game menu in the look of the selected skin: L+R+Select. Off by default, "Save States" in the settings
+  - each game can have its own setting: Y on the game, Y again, second page
+  - save states: four slots and a slot for quick keys (Select+X saves, Select+Y loads), with picture, date and time
+  - cheats can be turned on and off in the game, with their info. Cheats that are off put the original code back
+  - reset, exit to menu, brightness, settings of the keys
+  - music and other sounds without end go on after a load. A save takes 2 - 3 seconds longer in games which stream their music
+  - works in DS games and in most DSi enhanced games, such as Pokemon Black 2 / White 2
+  - the save file of the game is a part of a state, as in emulators. The one which a load has replaced is written to
+    `<save file>.bak` at the next start of the game
+  - states can be copied to other memory cards and between r4i-sdhc.com and Ace3DS+
+  - each game needs about 30 MB on the card for its states, `__rpg/rts/<game>.rts`. The file is made at the first start of the game,
+    with a progress window. A new game has one bar for the save file and the save states
+
+### Changed
+- The progress window says what is made: save file, save states or both. In English, other languages keep their old text
+- The loader is packed to save space in the kernel
 
 ## 1.63
 

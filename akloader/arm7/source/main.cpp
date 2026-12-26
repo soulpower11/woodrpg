@@ -176,6 +176,7 @@ void resetMsgHandler(u32 value, void* data)
   }
   fifoSendValue32(FIFO_USER_04,(u32)isr);
 }
+
 #endif
 
 #ifdef __cplusplus

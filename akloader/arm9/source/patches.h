@@ -38,6 +38,9 @@ class CPatcher
   public: //param
     inline bool IsDownloadPlay(void) {return iParam&PATCH_DOWNLOAD_PLAY;};
     inline bool IsCheats(void) {return iParam&PATCH_CHEATS;};
+#if defined(_STORAGE_ace3dsp)
+    inline bool IsRts(void) {return iParam&PATCH_RTS;};
+#endif
     inline bool IsSoftReset(void) {return iParam&PATCH_SOFT_RESET;};
     inline bool IsDMA(void) {return iParam&PATCH_DMA;};
     inline bool IsSDSave(void) {return iParam&PATCH_SD_SAVE;};
@@ -68,6 +71,10 @@ class CPatcher
     static u32 Hotkey(u32 aFlags);
   protected:
     inline u32 Hotkey(void) {return Hotkey(iParam);}
+#if defined(_STORAGE_ace3dsp)
+    void PatchRts(void);
+    bool OpenRts(u32& aSector);
+#endif
 #else
     CPatcher(const char* aFileName,u32* aParams,u32 aSizeMask);
 #endif
@@ -100,6 +107,7 @@ class CPatcher
     u32 CountRepatch9(void);
 #if defined(_STORAGE_ace3dsp)
     u32 ReserveRepatch7(void);
+    u32 EndITCM(void);
 #endif
     void PatchArm7Check(void);
     void FixProtectionRegion2(void);
@@ -184,6 +192,12 @@ class CPatcher
     const char* iFileName;
 #if defined(_STORAGE_ace3dsp)
     const char* iSaveName;
+#if defined(_STORAGE_ace3dsp)
+    u32 iRtsCheats,iRtsCheatsEnd; //memory for the table of cheats
+    u32* iRtsHook; //word of resetpatch9 with address for save states
+    u32 iRtsPatches; //list of changes in the game: count, then address and value
+    u32 iRtsDriver,iRtsDriverSize; //code for the save file in the game
+#endif
 #endif
     u32 iParam;
     u32 iGameCode;
@@ -257,7 +271,14 @@ class CPatcher
       KMemSoftReset=0x23fc000,
       KMemSoftResetITCM=0x1007c00,
       KMemDma=0x23fc800,
-      KMemSystem=0x23ff800, //data of the system
+      KMemRts=0x23feb80, //save states, up to 0x23ff000
+      KMemRtsLow=0x2003780, //the same for DSi enhanced games with code at 0x2000000, up to 0x2003c00
+      KMemRtsSize=0x480,
+      // games with driver and code of reset in itcm: save states are between them
+      KMemRtsITCM=0x1007780,
+      KMemRtsArm7Low=0x23fefc0, //the part for arm7, it has no itcm
+      KMemRtsArm7=0x23ff7c0, //the same for games which use all memory up to 0x23ff000
+      KMemRtsArm7Size=0x40,
       KMemList=0x23ff880, //list of changes if cheats need the place before it
       KMemListEnd=0x23ffa80,
       KMemProtMe=0x23fc400, //only for compressed games!

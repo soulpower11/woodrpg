@@ -24,6 +24,8 @@ cancel = Cancel
 [progress window]
 processing save = Processing, dont power off
 creating save = Creating save file, dont power off
+creating both = Creating save file and states, dont power off
+creating states = Creating save states, dont power off
 processing copy = Copying file, dont power off, %c for cancel
 first use sd = Checking SD card for the first time using
 gba load = Loading gba game
@@ -212,6 +214,7 @@ sd save = Save directly to SD
 homebrew reset = Reset in Homebrew
 reset hotkey = Reset Hotkey
 rts = Real Time Save
+save states = Save States
 
 [switches]
 Enable = on

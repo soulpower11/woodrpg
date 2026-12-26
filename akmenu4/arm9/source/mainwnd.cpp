@@ -693,6 +693,9 @@ void cMainWnd::setParam(void)
   settingWnd.addSettingItem(LANG("patches","cheating system"),_values,gs().cheats);
   settingWnd.addSettingItem(LANG("patches","reset in game"),_values,gs().softreset);
   settingWnd.addSettingItem(LANG("patches","homebrew reset"),_values,gs().homebrewreset);
+#if defined(_STORAGE_ace3dsp)
+  settingWnd.addSettingItem(LANGDEF("patches","save states","Save States"),_values,gs().saveStates);
+#endif
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)
   settingWnd.addSettingItem(LANG("patches","dma"),_values,gs().dma);
 #endif
@@ -738,6 +741,9 @@ void cMainWnd::setParam(void)
   gs().cheats=settingWnd.getItemSelection(3,1);
   gs().softreset=settingWnd.getItemSelection(3,2);
   gs().homebrewreset=settingWnd.getItemSelection(3,3);
+#if defined(_STORAGE_ace3dsp)
+  gs().saveStates=settingWnd.getItemSelection(3,4);
+#endif
 #else
   gs().cheats=settingWnd.getItemSelection(3,0);
   gs().softreset=settingWnd.getItemSelection(3,1);

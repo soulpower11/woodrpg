@@ -928,7 +928,7 @@ static void MoveEmptySave(const std::string& aName,u32 aSize)
 }
 #endif
 
-bool cSaveManager::initializeSaveFile(const std::string& romFilename,u8 slot,u32 size)
+bool cSaveManager::initializeSaveFile(const std::string& romFilename,u8 slot,u32 size,u32 statesSize)
 {
   bool res=false;
   std::string saveFilename=generateSaveName(romFilename,slot);
@@ -946,7 +946,7 @@ bool cSaveManager::initializeSaveFile(const std::string& romFilename,u8 slot,u32
       }
       else
       {
-        progressWnd().setTipText(LANGDEF("progress window","creating save",LANG("progress window","processing save")));
+        progressWnd().setTipText(LANGDEF("progress window",statesSize?"creating both":"creating save",LANG("progress window","processing save")));
         progressWnd().show();
         progressWnd().setPercent(0);
         u32 tail=size-filesize;
@@ -963,11 +963,14 @@ bool cSaveManager::initializeSaveFile(const std::string& romFilename,u8 slot,u32
             break;
           }
           tail-=writtenSize; ii++;
-          if(0==ii%8) progressWnd().setPercent((u32)(lseek(f,0,SEEK_END))*100/size);
+          if(0==ii%8) progressWnd().setPercent((u32)(lseek(f,0,SEEK_END))*100/(size+statesSize));
         }
         delete[] buffer;
-        progressWnd().setPercent(100);
-        progressWnd().hide();
+        if(!statesSize||!res)
+        {
+          progressWnd().setPercent(100);
+          progressWnd().hide();
+        }
       }
     }
     close(f);
