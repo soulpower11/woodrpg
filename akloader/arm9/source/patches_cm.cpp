@@ -1146,8 +1146,45 @@ void CDsPatcher::PatchiDS(void)
   }
 }
 
+#if defined(WOOD162)
+// Code of the loader is at the end of memory and in itcm at 0x1007000, the game must not use these places
+bool CDsPatcher::FixAnimalCrossing(void)
+{
+  struct SInfo
+  {
+    u32 iGameCode;
+    u8 iVersion;
+    u32 iMemory;
+    u32 iItcm;
+  };
+  static const SInfo info[]=
+  {
+    {0x4a4d4441,0,0x020b07a8,0x02119f38}, //ADMJ
+    {0x4a4d4441,1,0x020b0a2c,0x0211a438},
+    {0x454d4441,0,0x020b0884,0x0211a418}, //ADME
+    {0x454d4441,1,0x020b0b70,0x0211a998},
+    {0x4b4d4441,0,0x020b1b64,0x0211bf4c}, //ADMK
+    {0x504d4441,0,0x020b0fc4,0x0211dd7c}, //ADMP
+    {0x50323641,0,0x020aa70c,0x02116f8c}  //A62P
+  };
+  for(u32 ii=0;ii<ArraySize(info);++ii)
+  {
+    //only versions of J and E are different
+    if(info[ii].iGameCode!=GameCode()||(ii<4&&info[ii].iVersion!=__NDSHeader->romversion)) continue;
+    NeedUncompressed();
+    PatchMem(KArm9,info[ii].iMemory,0x23fe000);
+    PatchMem(KArm9,info[ii].iItcm,0xe2401a01); //sub r0, r0, #0x1000
+    return true;
+  }
+  return false;
+}
+
+#endif
 void CDsPatcher::FixBugs(void)
 {
+#if defined(WOOD162)
+  if(FixAnimalCrossing()) return;
+#endif
   //"3908 - Catan (Europe) (En,De)"
   //"5204 - Catan (Netherlands)"
   if((0x50374e43==GameCode()||0x48374e43==GameCode())&&0==__NDSHeader->romversion)

@@ -1,7 +1,8 @@
 # Changelog
 
 Unofficial continuation of the Wood R.P.G. 1.25 source (GPLv3, yellow wood goblin and others), not made by the authors of
-Wood. This branch is Wood 1.62 for Ace3DS+ / R4iLS with fixes, without other new features.
+Wood. This branch is Wood 1.62 for Ace3DS+ / R4iLS with fixes, without other new features. The loader has the game fixes of the
+official 1.62 for R4, R4iDSN and Acekard R.P.G., some of them are missing in the official Ace3DS+ version.
 
 Mostly written by an AI (Claude by Anthropic), see the AI notice in README.md.
 
@@ -68,6 +69,18 @@ Tables 5 and 7-17 and the main table match the official binary after decoding.
 - DSi enhanced games: memory layout, anti-piracy and Black/White experience fixes
 - Code for Ace3DS+ that goes into games: `akloader/patches/include/ace3dsp`
 
-Compared with the official loader in an emulator: same changes for 979 game codes in DS and DSi mode, all 176 save
+### Game fixes, from the loaders for R4, R4iDSN and Acekard R.P.G. 1.62
+The official Ace3DS+ 1.62 does not have these:
+- Reset in game: memory is reserved for it in 31 games, such as Dragon Quest IX, Fire Emblem - Shadow Dragon and
+  The World Ends with You. Other games use the same place as in the official loaders
+- Animal Crossing - Wild World: memory is reserved for the code of the loader
+- Rumble with 3in1+: table of 93 games and revisions
+- Save fix for one more game (BN8E)
+
+Compared with the official R4 loader in an emulator, for 8000 game codes: same place for the reset, same rumble changes, same
+game fixes except the ones listed above and the removal of intros, which 1.62 does not have anymore.
+Not tested with these games on hardware.
+
+Compared with the official Ace3DS+ loader in an emulator: same changes for 979 game codes in DS and DSi mode, all 176 save
 signatures, all code patterns, and same memory at the start of test programs. Differences on purpose are the fixes
 listed above.

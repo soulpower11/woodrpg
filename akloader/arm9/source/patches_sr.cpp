@@ -33,6 +33,59 @@
 
 u32 CDsPatcher::SoftResetTarget(void)
 {
+#if defined(WOOD162)
+  if(0x4a52544e==GameCode()&&0xb31fcf56==*(u32*)0x2ffff5c) return 0x2000000; //download play version, only this one
+  struct SResetInfo
+  {
+    u32 iGameCode;
+    u32 iAddress;
+  };
+  static const SResetInfo info[]= //start of the heap in itcm
+  {
+    {0x45503441,0x020a9158}, //A4PE
+    {0x50503441,0x020a914c}, //A4PP
+    {0x4a375241,0x02009fdc}, //AR7J
+    {0x4b375241,0x02009850}, //AR7K
+    {0x50375241,0x02009850}, //AR7P
+    {0x454c5741,0x0203997c}, //AWLE
+    {0x4a4c5741,0x0203a348}, //AWLJ
+    {0x504c5741,0x0203997c}, //AWLP
+    {0x454e4e42,0x02008b30}, //BNNE
+    {0x504e4e42,0x02008b30}, //BNNP
+    {0x45393643,0x0200893c}, //C69E
+    {0x50393643,0x0200893c}, //C69P
+    {0x45503643,0x0207584c}, //C6PE
+    {0x4a503643,0x0208df0c}, //C6PJ
+    {0x50503643,0x02075778}, //C6PP
+    {0x45444e43,0x0201b820}, //CNDE
+    {0x50444e43,0x0201b820}, //CNDP
+    {0x504b5143,0x02087c0c}, //CQKP
+    {0x50515143,0x02086b84}, //CQQP
+    {0x45514459,0x020c8414}, //YDQE
+    {0x4a514459,0x020c9ee0}, //YDQJ
+    {0x50514459,0x020c8424}, //YDQP
+    {0x45454659,0x020a3eb0}, //YFEE
+    {0x4a454659,0x020a2264}, //YFEJ
+    {0x50454659,0x020a4558}, //YFEP
+    {0x45324a59,0x0206b2ec}, //YJ2E
+    {0x50324a59,0x0206b27c}, //YJ2P
+    {0x4a375259,0x02008ce4}, //YR7J
+    {0x50375259,0x02008c18}, //YR7P
+    {0x45545559,0x020aa9b4}, //YUTE
+    {0x50545559,0x020aaf94}, //YUTP
+  };
+  for(u32 ii=0;ii<ArraySize(info);++ii)
+  {
+    if(info[ii].iGameCode==GameCode())
+    {
+      NeedUncompressed();
+      PatchMem(KArm9,info[ii].iAddress,0xe2401b01); //sub r0, r0, #0x400
+      return KMemSoftResetITCM;
+    }
+  }
+  //see FixAnimalCrossing
+  return (0x4d4441==GameCodeAll()||0x323641==GameCodeAll())?KMemSoftResetITCM:KMemSoftReset;
+#else
   switch(GameCodeAll())
   {
     case 0x4d4441: //Welcome to Animal Crossing - Wild World
@@ -65,6 +118,7 @@ u32 CDsPatcher::SoftResetTarget(void)
     default:
       return KMemSoftReset;
   }
+#endif
 }
 
 #if defined(_STORAGE_ace3dsp)

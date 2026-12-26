@@ -1281,6 +1281,13 @@ void CPatcher::PatchSDSave(void)
       PatchMem(KArm9,0x020d9f64,0xe3a00005); //mov r0, #5
       PatchMem(KArm9,0x020d9f68,0xea000029); //b xxx
     }
+#if defined(WOOD162)
+    if(0x45384e42==GameCode()) //BN8E
+    {
+      PatchMem(KArm9,0x02054274,0xe3a00001); //mov r0, #1
+      PatchMem(KArm9,0x02054278,0xea000029); //b xxx
+    }
+#endif
     //there is not CARDi_WaitAsync after CARDi_RequestStreamCommand after backup init.
     //so sometime game freezes at startup then launched 1st time.
     if(0x00455341==GameCodeAll()) //children of mana

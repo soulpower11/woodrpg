@@ -51,6 +51,7 @@ class cExpansion
     void WriteNorFlash(u32 address,const u8* buffer,u32 size);
     void NorReadMode(void);
     bool IsValid(void) {return iId;};
+    bool IsPlus(void) {return iId==EPlusId;};
   private:
     void ReadNorFlashID(void);
     void ChipReset(void);

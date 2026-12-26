@@ -35,7 +35,8 @@
 #define PATCH_SAVE_NO        0x1f
 #define PATCH_LANGUAGE_MASK  0x0000e000
 #define PATCH_LANGUAGE_SHIFT 13
-//#define PATCH_NEXT          BIT(16)
+//rumble with 3in1+
+#define PATCH_RUMBLE         BIT(16)
 //reset key combination, Ace3DS+ loader
 #define PATCH_HOTKEY_MASK    0x000e0000
 #define PATCH_HOTKEY_SHIFT   17

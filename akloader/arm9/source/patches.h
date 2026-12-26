@@ -44,6 +44,7 @@ class CPatcher
     inline bool IsPSRAM(void) {return iParam&PATCH_PSRAM;};
     inline bool IsProtection(void) {return iParam&PATCH_PROTECTION;};
     inline bool IsLinkage(void) {return iParam&PATCH_LINKAGE;};
+    inline bool IsRumble(void) {return iParam&PATCH_RUMBLE;};
     inline bool IsCommon(void) {return (IsCheats()||IsSoftReset());};
     inline u32 CommonParam(void) {return (iParam&(PATCH_SOFT_RESET|PATCH_CHEATS));};
     inline bool IsSoftResetOnly(void) {return CommonParam()==PATCH_SOFT_RESET;};
@@ -285,6 +286,11 @@ class CDsPatcher: public CPatcher
     void PatchCoG3(bool anEuro);
     void PatchCOP(void);
     void PatchFlashCardCheck2(void);
+#if defined(WOOD162)
+    bool FixAnimalCrossing(void);
+  private: //rumble
+    void PatchRumble(void);
+#endif
   private: //linkage
     void PatchLinkage(void);
     bool PatchPokemon(void);

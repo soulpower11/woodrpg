@@ -234,7 +234,9 @@ CDsPatcher::CDsPatcher(const char* aFileName,u32* aParams,u32 aSpeed,u32 aSizeMa
   if(GameCodeAll()==0x4d4441||GameCodeAll()==0x323641) //ADM*/A62*: Animal Crossing - Wild World
   {
     iPatchDMA4Entry=0x1007000;
+#if !defined(WOOD162) //memory is reserved by FixAnimalCrossing
     iPatchArm7Entry=0x23ff100;
+#endif
   }
   else if(IsPokemonGame())
   {
@@ -264,6 +266,12 @@ void CDsPatcher::Patch(void)
   {
     PatchLinkage();
   }
+#if defined(WOOD162)
+  if(IsRumble())
+  {
+    PatchRumble();
+  }
+#endif
   if(Language())
   {
     PatchLanguage(false);
