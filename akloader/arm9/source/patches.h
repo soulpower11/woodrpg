@@ -64,7 +64,10 @@ class CPatcher
 #if defined(_STORAGE_ace3dsp)
     CPatcher(const char* aFileName,const char* aSaveName,u32* aParams,u32 aSizeMask);
     void InstallReset(u32 anISR,s32 anISRAddress,u32 aDestination);
-    u32 Hotkey(void);
+  public:
+    static u32 Hotkey(u32 aFlags);
+  protected:
+    inline u32 Hotkey(void) {return Hotkey(iParam);}
 #else
     CPatcher(const char* aFileName,u32* aParams,u32 aSizeMask);
 #endif
@@ -349,12 +352,23 @@ class CHbPatcher
     CHbPatcher() {};
     void Patch(void);
 #if defined(_STORAGE_ace3dsp)
-    void InstallExit(void);
+    void InstallExit(u32 aFlags);
   private:
     enum
     {
-      KBootStub=0x23f4000
+      KBootStub=0x23f4000,
+      // Programs made before 2010 use memory up to 0x23ff000 and some places after it. 0x23ff4c0-0x23ff800 and
+      // 0x23ff880-0x23ffc00 are free. Beginning of the stub is not needed there
+      KBootStubOld=0x23ff840,
+      KBootLoaderOld=0x23ff4c0
     };
+    struct SHook
+    {
+      u32 loaderStart,loaderEnd,hotkey,dldiStart,dldiEnd,fixed9,pcOffset;
+      u32 slots9[4],slots7[4];
+    };
+    static bool FindIsr(u32 aStart,u32 aEnd,u32* aSlots,u32& anAddress,u32& aFixed);
+    bool InstallReset(u32 aStub,u32 aFlags);
 #endif
 };
 
@@ -368,6 +382,6 @@ void patchDSi(const char* aFileName,u32* aParams,u32 aSizeMask);
 u32 GenerateThumbBL(u32 aSource,u32 aTarget);
 u32 GenerateArmBL(u32 aSource,u32 aTarget,bool aType);
 void patchHB(void);
-void patchHBExit(void);
+void patchHBExit(u32 aFlags);
 
 #endif

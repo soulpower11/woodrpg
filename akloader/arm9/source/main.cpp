@@ -218,7 +218,7 @@ int main(void)
 #endif
                 }
 #if defined(_STORAGE_ace3dsp)
-                patchHBExit(); //patchHB() is not reliable with homebrew of today, official Ace3DS+ loader does not have it
+                patchHBExit(patchParams[0]);
 #else
                 if(patchParams[0]&PATCH_SOFT_RESET) patchHB();
 #endif

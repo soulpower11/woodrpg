@@ -121,6 +121,43 @@ static u32 GenerateArmB(u32 aSource,u32 aTarget)
   return result;
 }
 
+#if defined(_STORAGE_ace3dsp)
+// "Reset in Homebrew", see patches_hb.cpp. value - place for the replaced instructions, address of the new code is there now
+void resetMsgHandler(u32 value, void* data)
+{
+  u32* slots=(u32*)value;
+  const u32 hook=slots[2];
+  slots[2]=0xe1a00000; //nop
+  u32* isr=NULL;
+  u32* end=(u32*)(__NDSHeader->arm7destination+__NDSHeader->arm7binarySize);
+  for(u32* ii=(u32*)__NDSHeader->arm7destination;ii+8<end;++ii)
+  {
+    if(0xe3a03301==ii[0]&&0xe5931208==ii[1]&&0xe5833208==ii[2]) ; //libnds before 2010
+    else if(0xe3a0c301==ii[0]&&0xe59c1208==ii[1]&&0xe3510000==ii[2]) ; //libnds
+    else if(0xe3a0c301==ii[0]&&0xe59c0208==ii[1]&&0xe3500000==ii[2]) ; //blocksds
+    else if(0xe59fc000==(ii[0]&0xfffff000)&&0xe89c0003==ii[1]&&0xe0100001==ii[2]) ; //calico
+    else continue;
+    isr=ii;
+  }
+  if(isr)
+  {
+    if(0xe59fc000==(isr[0]&0xfffff000))
+    {
+      slots[0]=0xe3a0c301; //mov r12, #0x4000000
+      slots[1]=0xe28cce21; //add r12, r12, #0x210
+      slots[2]=isr[1];
+    }
+    else
+    {
+      slots[0]=isr[0];
+      slots[1]=isr[1];
+    }
+    isr[0]=0xe51ff004; //ldr pc, [pc, #-4]
+    isr[1]=hook;
+  }
+  fifoSendValue32(FIFO_USER_04,(u32)isr);
+}
+#else
 void resetMsgHandler(u32 value, void* data)
 {
   u32* isr=NULL;
@@ -139,6 +176,7 @@ void resetMsgHandler(u32 value, void* data)
   }
   fifoSendValue32(FIFO_USER_04,(u32)isr);
 }
+#endif
 
 #ifdef __cplusplus
 extern "C" {

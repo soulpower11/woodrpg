@@ -422,7 +422,7 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
       expansion().SoftReset();
       cExpansion::SetShake(0xF0);
     }
-    if(gs().homebrewreset) flags|=PATCH_SOFT_RESET;
+    if(gs().homebrewreset) flags|=PATCH_SOFT_RESET|((gs().resetHotkey<<PATCH_HOTKEY_SHIFT)&PATCH_HOTKEY_MASK);
   }
 #if defined(_STORAGE_rpg)
   loadRom(aFullPath,flags,cheatOffset,cheatSize);
@@ -449,6 +449,6 @@ bool openWith(const std::string& aProgram,const std::string& aFile)
   return false; //loader has no place for arguments
 #else
   //homebrew has no save file, loader takes argument from its place
-  return loadRom(aProgram,aFile,gs().homebrewreset?PATCH_SOFT_RESET:0,0,0);
+  return loadRom(aProgram,aFile,gs().homebrewreset?(PATCH_SOFT_RESET|((gs().resetHotkey<<PATCH_HOTKEY_SHIFT)&PATCH_HOTKEY_MASK)):0,0,0);
 #endif
 }

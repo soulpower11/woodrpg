@@ -20,6 +20,8 @@ Mostly written by an AI (Claude by Anthropic), see the AI notice in README.md.
   caches of the game off
 - Wifi is turned off and 3D is cleaned before a game starts
 - Homebrew made with current libraries can exit to the menu
+- "Reset in Homebrew" works: the reset hotkey goes back to the menu, in programs made with old and new libnds and BlocksDS.
+  In the official Ace3DS+ kernel this setting does nothing. Off by default
 - Message if a file cannot be opened, instead of staying at "Loading"
 
 ### Menu
@@ -32,7 +34,6 @@ Mostly written by an AI (Claude by Anthropic), see the AI notice in README.md.
 
 ### Not included
 - Wi-Fi updater
-- "Reset in Homebrew" does nothing, same as in the official Ace3DS+ kernel
 - Skin "ACE", font `bl2ck`, Czech language file. They can be copied from a 1.62 kernel
 - Texts that are new since 1.25 are in English in all languages, unless language files of a 1.62 kernel are used
 - Settings files, the menu makes them. Cheats are off until they are turned on

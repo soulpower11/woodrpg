@@ -122,7 +122,7 @@ u32 CDsPatcher::SoftResetTarget(void)
 }
 
 #if defined(_STORAGE_ace3dsp)
-u32 CPatcher::Hotkey(void)
+u32 CPatcher::Hotkey(u32 aFlags)
 {
   // REG_KEYINPUT|REG_EXTKEYINPUT<<10, 0 - pressed, see resetpatch9.s
   static const u32 keys[]=
@@ -133,7 +133,7 @@ u32 CPatcher::Hotkey(void)
     0x0000f7fd, //B+Y+touch
     0x0000fef7  //Start+R+touch
   };
-  const u32 index=(iParam&PATCH_HOTKEY_MASK)>>PATCH_HOTKEY_SHIFT;
+  const u32 index=(aFlags&PATCH_HOTKEY_MASK)>>PATCH_HOTKEY_SHIFT;
   return (index<ArraySize(keys))?keys[index]:0;
 }
 

@@ -50,22 +50,7 @@ ioRpgSendCommand:
 	mov	r4, #0x80
 	strb	r4, [r6, #1]
 	bl	ioRpgSendCommand_init
-	mov	r4, #0
-	mov	r5, #0x80
-	lsl	r5, #2	@ 0x200
-	cmp	r1, r5
-	bne	ioRpgSendCommand_not_200
-	mov	r4, #1
-	lsl	r4, #24	@ 0x1000000
-ioRpgSendCommand_not_200:
-	cmp	r1, #4
-	bne	ioRpgSendCommand_not_4
-	mov	r4, #7
-	lsl	r4, #24	@ 0x7000000
-ioRpgSendCommand_not_4:	
-	ldr	r5, ROMCTRL_Common
-	orr	r5, r5, r4
-	orr	r5, r5, r2
+	ldr	r5, ROMCTRL_Common	@ here always 0x200 bytes
 	@add	r5, r5, #0x16
 	str	r5, [r6, #4]
 	ldr	r1, CARD_DATA_RD

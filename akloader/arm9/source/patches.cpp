@@ -55,10 +55,10 @@ void patchHB(void)
 }
 
 #if defined(_STORAGE_ace3dsp)
-void patchHBExit(void)
+void patchHBExit(u32 aFlags)
 {
   CHbPatcher patcher;
-  patcher.InstallExit();
+  patcher.InstallExit(aFlags);
 }
 #endif
 

@@ -23,14 +23,99 @@
 #include "acemaps.h"
 #include "bootstub_bin.h"
 
-//"exit to menu" of libnds. official Ace3DS+ loader has neither this nor the reset below
-void CHbPatcher::InstallExit(void)
+#include "dlditool.h"
+
+// Start of the interrupt handler. Its first instructions work at any address, they are moved to the slots.
+// The last one is the right one: programs can have other programs inside.
+bool CHbPatcher::FindIsr(u32 aStart,u32 aEnd,u32* aSlots,u32& anAddress,u32& aFixed)
 {
-  if(__NDSHeader->arm9destination+__NDSHeader->arm9binarySize>KBootStub) return;
+  bool res=false;
+  for(const u32* ii=(const u32*)aStart;ii+8<(const u32*)aEnd;++ii)
+  {
+    if(0xe3a03301==ii[0]&&0xe5931208==ii[1]&&0xe5833208==ii[2]) ; //libnds before 2010
+    else if(0xe3a0c301==ii[0]&&0xe59c1208==ii[1]&&0xe3510000==ii[2]) ; //libnds
+    else if(0xe3a0c301==ii[0]&&0xe59c0208==ii[1]&&0xe3500000==ii[2]) ; //blocksds
+    else if(0xe24ee004==ii[0]&&0xe92d500f==ii[1]&&0xe59fc000==(ii[2]&0xfffff000)&&0xe89c0003==ii[3]) ; //calico
+    else continue;
+    aSlots[0]=ii[0];aSlots[1]=ii[1];
+    anAddress=(u32)ii;
+    aFixed=0;
+    res=true;
+  }
+  if(res&&0xe24ee004==aSlots[0]) //processor starts it, there is a table with addresses
+  {
+    res=false;
+    for(const u32* ii=(const u32*)aStart;ii+12<(const u32*)aEnd;++ii)
+    {
+      u32 jj=0;
+      while(jj<6&&0xe59ff010==ii[jj]) ++jj;
+      if(jj==6) {aFixed=ii[11]+8;res=true;break;}
+    }
+  }
+  return res;
+}
+
+// "Reset in Homebrew". The code is a part of the stub for the exit
+bool CHbPatcher::InstallReset(u32 aStub,u32 aFlags)
+{
+  const u32* table=(const u32*)(KBootStub+0x14);
+  const u32 hook9=aStub+table[0],hook7=aStub+table[1];
+  SHook* hook=(SHook*)(aStub+table[2]);
+  const u32 start=__NDSHeader->arm9destination,end=start+__NDSHeader->arm9binarySize;
+  u32 isr9;
+  if(!FindIsr(start,end,hook->slots9,isr9,hook->fixed9)) return false;
+  hook->hotkey=CPatcher::Hotkey(aFlags);
+  hook->pcOffset=hook->fixed9?20:44;
+  // no reset while the driver works, a file could be damaged
+  static const u8 magic[]={0xed,0xa5,0x8d,0xbf,' ','C','h','i','s','h','m',0};
+  for(const u32* ii=(const u32*)start;ii+0x20<(const u32*)end;++ii)
+  {
+    if(0xbf8da5ed==*ii&&0==memcmp(ii,magic,sizeof(magic)))
+    {
+      hook->dldiStart=ii[0x40/4];
+      hook->dldiEnd=ii[0x44/4];
+      break;
+    }
+  }
+  // arm7 looks for its handler, moves instructions to the slots and jumps to hook7
+  hook->slots7[2]=hook7;
+  DC_FlushAll();
+  fifoSendValue32(FIFO_USER_04,(u32)hook->slots7);
+  while(!fifoCheckValue32(FIFO_USER_04)) ;
+  if(0==fifoGetValue32(FIFO_USER_04)) return false;
+  DC_InvalidateRange((void*)((u32)hook->slots7&~31),64);
+  ((u32*)isr9)[0]=0xe51ff004; //ldr pc,[pc,#-4]
+  ((u32*)isr9)[1]=hook9;
+  return true;
+}
+
+// "exit to menu" of libnds. official Ace3DS+ loader has neither this nor the reset
+void CHbPatcher::InstallExit(u32 aFlags)
+{
+  const u32 end=__NDSHeader->arm9destination+__NDSHeader->arm9binarySize;
+  if(end>KBootStub) return;
   if(!gAceMap.Build("fat0:/_ds_menu.dat",CAceMap::KPairsReset,CAceMap::EFail)) return;
   memcpy((void*)KBootStub,bootstub_bin,bootstub_bin_size);
   gAceMap.Apply((u32*)KBootStub,(u32*)(KBootStub+bootstub_bin_size));
   boot_stub_size=bootstub_bin_size;
+  if(!(aFlags&PATCH_SOFT_RESET)) return;
+  u32 stub=KBootStubOld;
+  for(const u32* ii=(const u32*)__NDSHeader->arm9destination;ii<(const u32*)end;++ii)
+  {
+    if(0x02ff4000==*ii||0x023f4000==*ii) {stub=KBootStub;break;} //knows the stub and leaves its memory free
+  }
+  if(stub!=KBootStub)
+  {
+    const u32* table=(const u32*)(KBootStub+0x14);
+    const u32 from=table[3],loader=table[4],size=bootstub_bin_size-loader;
+    if(stub+from<0x23ff880||stub+loader>0x23ffc00||KBootLoaderOld+size>0x23ff800) return;
+    memcpy((void*)(stub+from),(void*)(KBootStub+from),loader-from);
+    memcpy((void*)KBootLoaderOld,(void*)(KBootStub+loader),size);
+    SHook* hook=(SHook*)(stub+table[2]);
+    hook->loaderStart=KBootLoaderOld;
+    hook->loaderEnd=KBootLoaderOld+size;
+  }
+  InstallReset(stub,aFlags);
 }
 #endif
 
