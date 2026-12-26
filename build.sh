@@ -27,11 +27,13 @@ case $CARD in
     for v in "_DS_MENU ACEP" "_DSMENU R4XX"; do set -- $v
       pack $1 0x02000450 "wood;ace3ds+;built from source"
       python3 compat/tools/mkace.py $OUT/$1.nds $2
-      r4denc -k 0x4002 $OUT/$1.nds $OUT/$1.DAT >/dev/null
+      r4denc -k 0x4002 $OUT/$1.nds $OUT/$1.dat >/dev/null # it always writes .dat
+      mv $OUT/$1.dat $OUT/$1.DAT
     done;;
   r4)
     pack _DS_MENU 0x02000450 "wood r4;built from source"
-    r4denc $OUT/_DS_MENU.nds $OUT/_DS_MENU.DAT >/dev/null;;
+    r4denc $OUT/_DS_MENU.nds $OUT/_DS_MENU.dat >/dev/null
+    mv $OUT/_DS_MENU.dat $OUT/_DS_MENU.DAT;;
   rpg)
     pack akmenu4 0x02000450 "acekard;Real Play Gear;built from source";;
   r4idsn)
