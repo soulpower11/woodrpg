@@ -49,7 +49,7 @@ vpath %.c $(sort $(dir $(C9)))
 vpath %.bin $(sort $(dir $(BIN9)))
 
 NDSTOOL	?= $(BLOCKSDS)/tools/ndstool/ndstool
-R4DENC	?= r4denc
+R4DENC	?= python3 r4denc.py
 
 ifeq ($(CARD),)
 all: $(B)/_DS_MENU.DAT $(B)/_DSMENU.DAT

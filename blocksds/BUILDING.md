@@ -8,14 +8,35 @@
        wf-pacman -S blocksds-toolchain
        ln -s /opt/wonderful/thirdparty/blocksds /opt/blocksds
 
-2. Install python3 and `r4denc` (put it in PATH, or pass `R4DENC=/path/r4denc`).
-3. `./build_blocksds.sh` builds loader, menu and the folder `__rpg` into `out/`.
+2. Install python3.
+3. Install `arm-none-eabi-gcc` (tested with 13.2) with newlib for the game loader, make, and `bdftopcf` for the fonts.
+   devkitARM is not required, `compat/` replaces the parts of it that the source used.
+4. Run `./build_blocksds.sh` for Ace3DS+ / R4iLS or `./build_blocksds.sh dstt` for r4i-sdhc.com. It builds the libraries,
+   loader, menu and folder `__rpg`. The result is in `out/` or `out-dstt/`.
 
 BLOCKSDS and WONDERFUL_TOOLCHAIN can be set if they are installed somewhere else.
 
-**Not tested with the official toolchain packages.** The test builds were made with the BlocksDS sources,
-GCC 13.2 and picolibc 1.8.12 (`-Dfast-bufio=true`). Newer compilers may want small changes.
-Without `fast-bufio` in picolibc the menu works, but starts several times slower.
+## GitHub
+`.github/workflows/build.yml` builds both cards for each push to `main`, the packages are in "Artifacts" of the run. "Run workflow"
+also makes a draft of a release with them. The commit can be selected, its text is `.github/release.md`.
+
+## Single parts
+- Code that goes into games: `akloader/patches/build_card.sh ace3dsp` (or `dstt`). Only
+  needed after a change, the results are in the repository.
+- Loader: `make -C akloader/arm9 STORAGE=ace3dsp` and `make -C akloader/arm7 STORAGE=ace3dsp`.
+- Menu: `make -C blocksds`, it takes the result. `LOADER_DIR=folder` uses other `akloader_arm9.bin` and
+  `akloader_arm7.bin`, for example the ones of an official kernel, to compare. They are not in this repository.
+- `game.dldi`: from `dldi/ace3dsp_sd` or `dldi/dstt_sd`, open source drivers of DS-Homebrew/DLDI.
+- `savesize.bin`: from `savesize/savelist.csv`, the list of pico-loader.
+
+
+**Tested with the official packages** (26 December 2026): BlocksDS 2.1.0, GCC 16.2.0 and picolibc 1.8.13 of Wonderful for
+the menu, `arm-none-eabi-gcc` 13.2 of Ubuntu for the game loader. The source needed no changes. The packages were taken from
+the official Docker image `skylyrac/blocksds:slim-v2.1.0`, which has them in `/opt/wonderful`; it can be used if
+`wonderful.asie.pl` is not reachable. The loader was not built with the compiler of Wonderful.
+Tested in DeSmuME and melonDS (menu, cheats, exit to menu), in melonDS with Diamond and Black 2 as well. Not on
+hardware.
+picolibc of Wonderful has `fast-bufio`. Without it the menu works, but starts several times slower.
 
 ## How it differs from the old build
 - `arm9/filesystem.c`: Wood used internals of an old libfat; this maps them to FatFs of BlocksDS and connects

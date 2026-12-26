@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Turns output of ndstool into a menu image for Ace3DS+ (encrypt it with r4denc -k 0x4002).
+"""Turns output of ndstool into a menu image for Ace3DS+ (r4denc.py -k 0x4002 encrypts it).
 usage: pack.py menu.nds code"""
 import struct,sys
 def crc(data):

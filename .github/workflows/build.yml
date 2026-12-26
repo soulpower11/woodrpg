@@ -1,0 +1,82 @@
+# Builds the kernels for both cards. "Run workflow" also makes a draft of a release: check it, then publish it on GitHub.
+name: Build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit to release, empty for the newest one
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: skylyrac/blocksds:slim-v2.1.0
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      commit: ${{ steps.version.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.commit }}
+      - name: Version
+        id: version
+        run: |
+          part() { sed -n "s/^#define AKMENU_VRESION_$1 \"\(.*\)\".*/\1/p" akmenu4/arm9/source/version.h; }
+          echo "version=$(part MAIN).$(part SUB)" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - name: Compiler of the loader, fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib xfonts-utils zip
+      - name: BlocksDS
+        run: |
+          docker create --name blocksds "$IMAGE"
+          sudo docker cp blocksds:/opt/wonderful /opt/wonderful
+          sudo ln -s /opt/wonderful/thirdparty/blocksds /opt/blocksds
+      - name: Build
+        run: |
+          ./build_blocksds.sh ace3dsp
+          ./build_blocksds.sh dstt
+      - name: Packages
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          mkdir packages
+          (cd out && zip -qr "../packages/Wood_${VERSION}_Ace3DS.zip" .)
+          (cd out-dstt && zip -qr "../packages/Wood_${VERSION}_r4i-sdhc.zip" .)
+          cp .github/release.md packages/release.md
+          sha256sum packages/*.zip out/*.DAT out-dstt/*.DAT | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wood_${{ steps.version.outputs.version }}
+          path: packages/
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Wood_${{ needs.build.outputs.version }}
+          path: packages
+      - name: Draft of the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.build.outputs.version }}
+          COMMIT: ${{ needs.build.outputs.commit }}
+        run: |
+          gh release create "v$VERSION" packages/*.zip --draft --target "$COMMIT" \
+            --title "Wood $VERSION for Ace3DS+ and r4i-sdhc.com" --notes-file packages/release.md
