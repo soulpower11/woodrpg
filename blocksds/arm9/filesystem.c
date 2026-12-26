@@ -1,0 +1,249 @@
+/*
+    filesystem.c - Wood's filesystem calls on top of BlocksDS
+
+    Paths in Wood start with "fat0:/" and they are also passed to the game loader in this form.
+    FatFs in BlocksDS knows the card as "fat:/", the functions wrapped by the linker translate it.
+*/
+
+#include <nds.h>
+#include <nds/arm9/dldi.h>
+#include <fat.h>
+#include <string.h>
+#include <stdlib.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <errno.h>
+#include <sys/statvfs.h>
+#include <sys/dirent.h>
+#include <elm.h>
+
+bool startup(void);
+bool isInserted(void);
+bool readSectors(u32 sector,u32 numSecs,void* buffer);
+bool writeSectors(u32 sector,u32 numSecs,void* buffer);
+bool clearStatus(void);
+bool shutdown(void);
+
+static bool cardWriteSectors(sec_t sector,sec_t numSecs,const void* buffer) {return writeSectors(sector,numSecs,(void*)buffer);}
+static bool cardReadSectors(sec_t sector,sec_t numSecs,void* buffer) {return readSectors(sector,numSecs,buffer);}
+
+// driver of the card is a part of the menu, dldi patching is not needed
+static const DLDI_INTERFACE cardDriver=
+{
+  .magicNumber=0xBF8DA5ED,
+  .magicString=" Chishm",
+  .versionNumber=1,
+  .driverSize=9,
+  .allocatedSize=9,
+  .friendlyName="Wood internal driver",
+  .ioInterface=
+  {
+    .ioType=0x54494c49,
+    .features=FEATURE_MEDIUM_CANREAD|FEATURE_MEDIUM_CANWRITE|FEATURE_SLOT_NDS,
+    .startup=startup,
+    .isInserted=isInserted,
+    .readSectors=cardReadSectors,
+    .writeSectors=cardWriteSectors,
+    .clearStatus=clearStatus,
+    .shutdown=shutdown
+  }
+};
+
+// replaces the function of libnds
+const DISC_INTERFACE* __wrap_dldiGetInternal(void)
+{
+  sysSetCardOwner(BUS_OWNER_ARM9);
+  return &cardDriver.ioInterface;
+}
+
+int ELM_Mount(void)
+{
+  //16KB of cache, default is to use the free space of driver slot and we have none
+  return fatInit(4,false)?2:3;
+}
+
+void ELM_Unmount(void) {} //files are written through
+
+static const char* fixPath(const char* path,char* buffer,size_t size)
+{
+  if(path&&!strncasecmp(path,"fat0:",5)&&strlen(path)<size)
+  {
+    memcpy(buffer,"fat",3);
+    strcpy(buffer+3,path+4);
+    return buffer;
+  }
+  return path;
+}
+
+// FatFs treats empty path as current directory, menu expects an error
+#define FIXED(path,failure) if(!path||!*path) { errno=ENOENT; return failure; } char buffer[MAX_FILENAME_LENGTH+8]; const char* fixed=fixPath(path,buffer,sizeof(buffer))
+
+int __real_open(const char* path,int flags,...);
+int __wrap_open(const char* path,int flags,...)
+{
+  FIXED(path,-1);
+  return __real_open(fixed,flags,0666);
+}
+
+int __real_stat(const char* path,struct stat* st);
+int __wrap_stat(const char* path,struct stat* st)
+{
+  FIXED(path,-1);
+  size_t length=strlen(fixed);
+  if(length>5&&'/'==fixed[length-1]) //FatFs does not like "folder/"
+  {
+    if(fixed!=buffer) strlcpy(buffer,fixed,sizeof(buffer));
+    buffer[length-1]=0;
+    fixed=buffer;
+  }
+  else if(length&&length<=5&&!strncmp(fixed,"fat:",4))
+  {
+    memset(st,0,sizeof(*st));
+    st->st_mode=S_IFDIR;
+    return 0;
+  }
+  return __real_stat(fixed,st);
+}
+
+DIR* __real_opendir(const char* path);
+DIR* __wrap_opendir(const char* path)
+{
+  FIXED(path,NULL);
+  return __real_opendir(fixed);
+}
+
+int __real_unlink(const char* path);
+int __wrap_unlink(const char* path)
+{
+  FIXED(path,-1);
+  return __real_unlink(fixed);
+}
+
+int __real_rename(const char* from,const char* to);
+int __wrap_rename(const char* from,const char* to)
+{
+  FIXED(from,-1);
+  char buffer2[MAX_FILENAME_LENGTH+8];
+  return __real_rename(fixed,fixPath(to,buffer2,sizeof(buffer2)));
+}
+
+DIR_ITER* diropen(const char* path)
+{
+  return opendir(path);
+}
+
+int dirnext(DIR_ITER* dir,char* filename,struct stat* st)
+{
+  struct dirent* entry=readdir(dir);
+  if(!entry) return -1;
+  strcpy(filename,entry->d_name);
+  if(st)
+  {
+    const struct libnds_dirent* extended=(const struct libnds_dirent*)entry;
+    memset(st,0,sizeof(*st));
+    st->st_mode=(DT_DIR==entry->d_type)?S_IFDIR:S_IFREG;
+    st->st_size=extended->file_size;
+    st->st_fat_attributes=extended->fat_attributes;
+  }
+  return 0;
+}
+
+int dirclose(DIR_ITER* dir)
+{
+  return closedir(dir);
+}
+
+static bool diskInfo(struct statvfs* info) {return 0==statvfs("fat:/",info);}
+
+int ELM_ClusterSizeFromDisk(int disk,uint32_t* size)
+{
+  struct statvfs info;
+  if(!diskInfo(&info)) return 0;
+  *size=info.f_frsize;
+  return 1;
+}
+
+int ELM_ClustersFromDisk(int disk,uint32_t* clusters)
+{
+  struct statvfs info;
+  if(!diskInfo(&info)) return 0;
+  *clusters=info.f_blocks;
+  return 1;
+}
+
+int ELM_FreeClustersFromDisk(int disk,uint32_t* clusters)
+{
+  struct statvfs info;
+  if(!diskInfo(&info)) return 0;
+  *clusters=info.f_bfree;
+  return 1;
+}
+
+// ---- cluster chains, used to build maps of big saves
+
+static struct
+{
+  u32 fatStart,dataStart,perCluster,cached;
+  bool fat32,ready;
+  ALIGN(4) u8 sector[512];
+} volume;
+
+static u32 get16(const u8* data) {return data[0]|(data[1]<<8);}
+static u32 get32(const u8* data) {return get16(data)|(get16(data+2)<<16);}
+
+static bool readVolume(void)
+{
+  if(volume.ready) return true;
+  u32 start=0;
+  u8* data=volume.sector;
+  if(!readSectors(0,1,data)) return false;
+  if(memcmp(data+0x36,"FAT",3)&&memcmp(data+0x52,"FAT",3)) //partition table
+  {
+    start=get32(data+0x1c6);
+    if(!readSectors(start,1,data)) return false;
+    if(memcmp(data+0x36,"FAT",3)&&memcmp(data+0x52,"FAT",3)) return false;
+  }
+  const u32 reserved=get16(data+14),fats=data[16],root=get16(data+17);
+  u32 fatSize=get16(data+22);
+  volume.fat32=(0==fatSize);
+  if(volume.fat32) fatSize=get32(data+36);
+  volume.perCluster=data[13];
+  volume.fatStart=start+reserved;
+  volume.dataStart=volume.fatStart+fats*fatSize+(root*32+511)/512;
+  volume.cached=0xffffffff;
+  volume.ready=true;
+  return true;
+}
+
+int ELM_SectorsPerClusterFromHandle(int fildes,uint32_t* per)
+{
+  if(!readVolume()) return 0;
+  *per=volume.perCluster;
+  return 1;
+}
+
+uint32_t ELM_GetFAT(int fildes,uint32_t cluster,uint32_t* sector)
+{
+  if(!readVolume()) return 0;
+  if(1==cluster)
+  {
+    struct stat st;
+    if(fstat(fildes,&st)) return 0;
+    cluster=st.st_ino; //first cluster
+    volume.cached=0xffffffff; //table could have been changed since last file
+  }
+  else
+  {
+    const u32 entry=volume.fat32?4:2,position=cluster*entry,fatSector=volume.fatStart+position/512;
+    if(volume.cached!=fatSector)
+    {
+      if(!readSectors(fatSector,1,volume.sector)) return 0;
+      volume.cached=fatSector;
+    }
+    cluster=volume.fat32?(get32(volume.sector+position%512)&0x0fffffff):get16(volume.sector+position%512);
+    if(cluster>=(volume.fat32?0x0ffffff8:0xfff8)) return 0;
+  }
+  if(cluster<2) return 0;
+  *sector=volume.dataStart+(cluster-2)*volume.perCluster;
+  return cluster;
+}

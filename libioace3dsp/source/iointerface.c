@@ -16,6 +16,10 @@
 #include <nds/card.h>
 #include <ior4.h>
 
+#ifdef __BLOCKSDS__
+#define CARD_DATA_RD REG_CARD_DATA_RD
+#endif
+
 #define CTRL_READ_4B    0xa7586000
 #define CTRL_READ_512B  0xa1586000
 #define CTRL_WRITE_512B 0xe1586000

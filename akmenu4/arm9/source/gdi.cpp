@@ -22,6 +22,7 @@
 #include <cstdio>
 #include "dbgtool.h"
 #include "gdi.h"
+#include "irqs.h"
 #include "sprite.h"
 #include "../../share/memtool.h"
 #include "userinput.h"
@@ -629,6 +630,9 @@ void cGdi::present( GRAPHICS_ENGINE engine )
             _bufferMain1 + (_mainEngineLayer << 16), 256 * 192 * 2 );
 
         fillMemory( (void *)(_bufferMain2 + _layerPitch), 256 * 192 * 2, 0 );
+#ifdef __BLOCKSDS__
+        cIRQ::idle();
+#endif
 
     } else if ( GE_SUB == engine ) { // ·­×ª¸±ÒýÇæ
         if( SEM_GRAPHICS == _subEngineMode )

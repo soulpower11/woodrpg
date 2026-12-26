@@ -67,6 +67,10 @@ void __libnds_exit(int rc) {}
 }
 #endif
 
+#ifdef __BLOCKSDS__
+extern "C" char* fake_heap_end;
+#endif
+
 // MoonShell 2 leaves the name of a program to start in this file
 static std::string readExtLink(void)
 {
@@ -92,6 +96,9 @@ static std::string readExtLink(void)
 
 int main(void)
 {
+#ifdef __BLOCKSDS__
+    fake_heap_end=(char*)0x02320000; //the same limit as before, loader is copied to the end of memory
+#endif
     irq().init();
 
     windowManager();
@@ -106,7 +113,11 @@ int main(void)
     initInput();
 
     //turn led on
+#ifdef __BLOCKSDS__
+    ledBlink((PM_LedStates)PM_LED_ON);
+#else
     ledBlink(PM_LED_ON);
+#endif
 
     // init graphics
     gdi().init();

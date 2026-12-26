@@ -45,6 +45,14 @@ public:
 
     static void vBlank();
 
+#ifdef __BLOCKSDS__
+    // everything that vBlank() draws in other builds. BlocksDS does not allow to use
+    // memory, files and time in interrupts, so it is called from cGdi::present()
+    static void idle();
+
+    static vu32 _vblanks;
+#endif
+
     static bool _vblankStarted;
 
 };

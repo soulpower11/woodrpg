@@ -54,6 +54,10 @@ static u32 getSystem(void)
   return dsGen;
 }
 
+#ifdef __BLOCKSDS__
+extern "C" void woodSoftReset(void); //blocksds/arm7/reset.s
+#endif
+
 static void prepairReset()
 {
   //enable sound
@@ -74,8 +78,16 @@ static void prepairReset()
   REG_IE=0;
   REG_IF=~0;
 
+#ifdef __BLOCKSDS__
+  for(u32 ii=0;ii<4;++ii) TIMER_CR(ii)=0;
+  REG_IPC_FIFO_CR=0;
+  REG_IPC_SYNC=14<<8;
+  while(14!=(REG_IPC_SYNC&15));
+  REG_IPC_SYNC=0;
+#else
   fifoSendValue32(FIFO_USER_01,MENU_MSG_ARM7_READY_BOOT);
   swiDelay(1);
+#endif
 }
 
 static void brightnessNext(void)
@@ -125,7 +137,11 @@ static void menuValue32Handler(u32 value,void* data)
       break;
     case MENU_MSG_ARM7_REBOOT:
       prepairReset();
+#ifdef __BLOCKSDS__
+      woodSoftReset();
+#else
       swiSoftReset();
+#endif
       break;
     case MENU_MSG_BRIGHTNESS_NEXT:
       brightnessNext();
@@ -164,7 +180,12 @@ int main()
   fifoInit();
 
   // Start the RTC tracking IRQ
+#ifdef __BLOCKSDS__
+  touchInit();
+  initClockIRQSystemTask();
+#else
   initClockIRQ();
+#endif
 
   fifoSetValue32Handler(FIFO_USER_01,menuValue32Handler,0);
 
@@ -172,7 +193,11 @@ int main()
 
   irqSet(IRQ_VBLANK,VblankHandler);
 
+#ifdef __BLOCKSDS__
+  irqEnable(IRQ_VBLANK);
+#else
   irqEnable(IRQ_VBLANK|IRQ_NETWORK);
+#endif
 
   while(true) swiWaitForVBlank();
 }

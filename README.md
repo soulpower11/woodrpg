@@ -1,18 +1,20 @@
-# Wood R.P.G. 1.62 for Ace3DS+
+# Wood R.P.G. for Ace3DS+
 
 The Wood R.P.G. 1.25 source, brought to the level of the official Wood 1.62 for R4, R4iDSN and Acekard R.P.G., and made for
-Ace3DS+ / R4iLS cards. Menu, game loader and the `__rpg` folder are built from source. It is not made by the authors of Wood.
-What is not included is listed in the changelog.
+Ace3DS+ / R4iLS cards. Menu, game loader and the `__rpg` folder are built from source. It is not made by the
+authors of Wood. What is not included is listed in the changelog.
 
-- [CHANGELOG.md](CHANGELOG.md): fixes on top of the official 1.62, and what was added since 1.25
-- [BUILDING_ACE3DSP.md](BUILDING_ACE3DSP.md): how to build it
-
-New features (save states, in-game menu, other cards) are in the branch `blocksds`.
+- [CHANGELOG.md](CHANGELOG.md): 1.62 and 1.63
+- [blocksds/BUILDING.md](blocksds/BUILDING.md): how to build it with BlocksDS, `./build_blocksds.sh`
 
 ## Install
-Copy `_DS_MENU.DAT`, `_DSMENU.DAT` and the folder `__rpg` to the memory card. Keep a copy of your old files, and of your save files.
-`globalsettings.ini` is the one of the official
-package and sets the skin gbatemp: do not copy it if you want to keep your settings.
+- Ace3DS+ / R4iLS: copy `_DS_MENU.DAT`, `_DSMENU.DAT` and the folder `__rpg` from `out/` to the memory card
+
+Keep a copy of your old files, and of your save files. Files of an existing 1.62 `__rpg` still work. `globalsettings.ini` is the one of the official
+package and sets the skin gbatemp: do not copy it if you want to keep your settings. `backlight.ini` is
+not included, the menu writes it.
+
+It is tested on a real card, but not with every game. Other cards (`rpg`, `r4`, `ak2i`, `r4idsn`) are not tested with these changes.
 
 ## AI notice
 The changes since Wood R.P.G. 1.25 were mostly written by an AI (Claude by Anthropic), directed and tested by

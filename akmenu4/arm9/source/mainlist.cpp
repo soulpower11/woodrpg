@@ -265,7 +265,11 @@ bool cMainList::enterDir( const std::string & dirName )
         {
           while(dirnext(dir,longFilename,&st)==0)
           {
+#ifdef __BLOCKSDS__
+              attr=st.st_fat_attributes;
+#else
               attr=st.st_spare4[0];
+#endif
               std::string lfn( longFilename );
 
               // st.st_mode & S_IFDIR indicates a directory

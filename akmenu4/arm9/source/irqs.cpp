@@ -35,6 +35,9 @@ using namespace akui;
 
 
 bool cIRQ::_vblankStarted(false);
+#ifdef __BLOCKSDS__
+vu32 cIRQ::_vblanks(0);
+#endif
 
 void cIRQ::init()
 {
@@ -59,6 +62,62 @@ void cIRQ::vblankStop()
     _vblankStarted = false;
 }
 
+#ifdef __BLOCKSDS__
+void cIRQ::vBlank()
+{
+    if( !_vblankStarted )
+        return;
+
+    ++_vblanks;
+
+    // main program is busy when copying, only the button register is read here
+    if( copyingFile && !stopCopying && !( REG_KEYINPUT & KEY_B ) )
+        stopCopying = true;
+
+    timer().updateTimer();
+
+    if( REG_ROMCTRL & CARD_BUSY )
+        diskIcon().turnOn();
+    else
+        diskIcon().turnOff();
+}
+
+void cIRQ::idle()
+{
+    static u32 last = 0, colon = 0;
+    static bool active = false;
+    if( !_vblankStarted || active )
+        return;
+    const u32 now = _vblanks;
+    u32 passed = now - last;
+    if( 0 == passed )
+        return;
+    last = now;
+    active = true;
+
+    colon += passed;
+    if( passed > 4 ) // was busy with something, do not hurry to show everything missed
+        passed = 4;
+    bool redraw = false;
+    for( u32 i = 0; i < passed; ++i ) {
+        if( calendarWnd().animate() ) redraw = true;
+        animationManager().update();
+    }
+    if( colon > 30 ) {
+        colon = 0;
+        bigClock().blinkColon();
+        redraw = true;
+    }
+    if( redraw ) {
+        calendarWnd().draw();
+        calendar().draw();
+        bigClock().draw();
+        userWindow().draw();
+        gdi().present( GE_SUB );
+    }
+    active = false;
+}
+#else
 void cIRQ::vBlank()
 {
     if( !_vblankStarted )
@@ -107,3 +166,4 @@ void cIRQ::vBlank()
     else
         diskIcon().turnOff();
 }
+#endif

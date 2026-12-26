@@ -1,0 +1,31 @@
+/* Filesystem calls of Wood on top of BlocksDS (libnds + FatFs). See blocksds/arm9/filesystem.c */
+#ifndef __ELM_H__
+#define __ELM_H__
+
+#include <stdint.h>
+#include <sys/stat.h>
+#include <sys/dir.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+int ELM_Mount(void); // bit 0 is set on error
+void ELM_Unmount(void);
+int ELM_ClusterSizeFromDisk(int disk,uint32_t* size);
+int ELM_ClustersFromDisk(int disk,uint32_t* clusters);
+int ELM_FreeClustersFromDisk(int disk,uint32_t* clusters);
+int ELM_SectorsPerClusterFromHandle(int fildes,uint32_t* per);
+// first call: cluster=1, returns next cluster or 0
+uint32_t ELM_GetFAT(int fildes,uint32_t cluster,uint32_t* sector);
+
+static inline void NandFast(void) {}
+static inline void NandFlush(void) {}
+
+#ifdef __cplusplus
+}
+#endif
+
+#define MAX_FILENAME_LENGTH 768 // 256 UCS-2 characters encoded into UTF-8 can use up to 768 UTF-8 chars
+
+#endif

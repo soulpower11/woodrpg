@@ -34,6 +34,34 @@
 #include <iorpg.h>
 #endif
 
+#ifdef __BLOCKSDS__
+extern "C" void woodSoftReset(void); //blocksds/arm9/reset.s
+
+// Both processors must leave the menu together. IPC sync register is used as a handshake:
+// arm7 is ready: 14 -> arm9 is ready: 14 -> arm7: 0 -> arm9: 0 -> soft reset
+static void resetAndLoop()
+{
+  fifoSendValue32(FIFO_USER_01,MENU_MSG_ARM7_REBOOT);
+  while(14!=(REG_IPC_SYNC&15));
+
+  REG_IME=0;
+  REG_IE=0;
+  REG_IF=~0;
+  REG_IPC_FIFO_CR=0; //no interrupts, loader starts from the clean state
+  for(u32 ii=0;ii<4;++ii)
+  {
+    TIMER_CR(ii)=0;
+    DMA_CR(ii)=0;
+  }
+
+  REG_IPC_SYNC=14<<8;
+  while(0!=(REG_IPC_SYNC&15));
+  REG_IPC_SYNC=0;
+
+  woodSoftReset();
+  while(true);
+}
+#else
 static void resetAndLoop()
 {
     // Interrupt
@@ -54,6 +82,7 @@ static void resetAndLoop()
 
     swiSoftReset();
 }
+#endif
 
 #if defined(_STORAGE_rpg)
 bool loadRom( const std::string & filename, u32 flags, long cheatOffset,size_t cheatSize )

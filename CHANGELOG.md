@@ -1,14 +1,26 @@
 # Changelog
 
-Unofficial continuation of the Wood R.P.G. 1.25 source (GPLv3, yellow wood goblin and others), not made by the authors of
-Wood. This branch is Wood 1.62 for Ace3DS+ / R4iLS with fixes, without other new features. The loader has the game fixes of the
-official 1.62 for R4, R4iDSN and Acekard R.P.G., some of them are missing in the official Ace3DS+ version.
+Unofficial continuation of the Wood R.P.G. 1.25 source (GPLv3, yellow wood goblin and others). It is not made by the
+authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, which use the numbers up to 1.64 as well.
 
-Mostly written by an AI (Claude by Anthropic), see the AI notice in README.md.
+- 1.62: the source is brought to the level of the official Wood 1.62, for Ace3DS+
+- 1.63: built with BlocksDS
 
-## Fixes on top of the official 1.62
+## 1.63
 
-### Games
+Changes since 1.62.
+
+### Changed
+- Menu and loader are built with BlocksDS instead of devkitARM r32: `build_blocksds.sh`, see `blocksds/BUILDING.md`
+
+## 1.62
+
+The source of Wood R.P.G. 1.25 for Ace3DS+ / R4iLS with everything of the official 1.62. The loader has the game fixes of the
+official 1.62 for R4, R4iDSN and Acekard R.P.G. too, some of them are missing in the official Ace3DS+ version.
+
+### Fixes on top of the official 1.62
+
+#### Games
 - Pokemon Black 2 / White 2: no experience points
 - Cheats: games with more than 256K of cheats in `usrcheat.dat` had none
 - Cheats: codes that do not fit into memory are left out, they were written over the game. There is a warning
@@ -25,7 +37,7 @@ Mostly written by an AI (Claude by Anthropic), see the AI notice in README.md.
   In the official Ace3DS+ kernel this setting does nothing. Off by default
 - Message if a file cannot be opened, instead of staying at "Loading"
 
-### Menu
+#### Menu
 - Crash in the list of cheats: Left on the first line
 - The menu asks to turn cheats on if cheats are selected while they are off
 - Noise on the bottom screen when the menu starts
@@ -33,17 +45,17 @@ Mostly written by an AI (Claude by Anthropic), see the AI notice in README.md.
 - Menu without a picture if the selected skin does not exist, another one is used now
 - `savesize.bin` made from an open list: 7470 games. If a revision of a game is not in the list, the first version is used
 
-### Not included
+#### Not included
 - Wi-Fi updater
 - Skin "ACE" and font `bl2ck` of the Ace3DS+ package. They can be copied from a 1.62 kernel
 - A few texts of this version, such as warnings, are in English in all languages
 - `associations.ini` and `backlight.ini`. Cheats are off until they are turned on
 
-## From 1.25 to 1.62
+### From 1.25 to 1.62
 
 The source of the official 1.26 - 1.62 was never released, so this was recovered from the official kernels.
 
-### Menu
+#### Menu
 - Small icons view, wrapping lists and spin boxes, smooth touch scrolling with inertia
 - Reset hotkey (5 combinations), CRC32 tool, folder size, deleting of non-empty folders
 - List position kept after copy/delete, last started game selected after restart
@@ -52,10 +64,10 @@ The source of the official 1.26 - 1.62 was never released, so this was recovered
 - MoonShell 2 extlink, 3in1+ flash support
 - `savesize.bin` (Wood 1.27+), lookup by game code and rom revision; `savelist.bin` still works
 
-### Cards
+#### Cards
 - `libioace3dsp`: driver for Ace3DS+ / R4iLS. Commands follow the zlib licensed Ace3DS+ DLDI driver, (C) 2023 lifehackerhansol
 
-### Game fixes, from Acekard R.P.G. 1.62
+#### Game fixes, from Acekard R.P.G. 1.62
 In `akloader/arm9/source/patches_pr.cpp` and `patches.h`:
 - 124 new game entries in the anti-piracy tables, including 3 new tables
 - PatchOverlay19, PatchOverlay20, FixPatch03
@@ -65,13 +77,13 @@ In `akloader/arm9/source/patches_pr.cpp` and `patches.h`:
 
 Tables 5 and 7-17 and the main table match the official binary after decoding.
 
-### Game fixes, from the Ace3DS+ 1.62 loader
+#### Game fixes, from the Ace3DS+ 1.62 loader
 `#if defined(WOOD162)` in the code:
 - FixBugs, FixIntros, repatch tables (`patches_162.h`), save routines (`patches_sd.cpp`)
 - DSi enhanced games: memory layout, anti-piracy and Black/White experience fixes
 - Code for Ace3DS+ that goes into games: `akloader/patches/include/ace3dsp`
 
-### Game fixes, from the loaders for R4, R4iDSN and Acekard R.P.G. 1.62
+#### Game fixes, from the loaders for R4, R4iDSN and Acekard R.P.G. 1.62
 The official Ace3DS+ 1.62 does not have these:
 - Reset in game: memory is reserved for it in 31 games, such as Dragon Quest IX, Fire Emblem - Shadow Dragon and
   The World Ends with You. Other games use the same place as in the official loaders

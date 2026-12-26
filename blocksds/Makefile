@@ -1,0 +1,100 @@
+# Builds the menu with BlocksDS. Usage: make -C blocksds   (BLOCKSDS and WONDERFUL_TOOLCHAIN may be set)
+BLOCKSDS		?= /opt/blocksds/core
+WONDERFUL_TOOLCHAIN	?= /opt/wonderful
+export BLOCKSDS
+PREFIX	:= $(WONDERFUL_TOOLCHAIN)/toolchain/gcc-arm-none-eabi/bin/arm-none-eabi-
+CC	:= $(PREFIX)gcc
+CXX	:= $(PREFIX)g++
+OBJCOPY	:= $(PREFIX)objcopy
+
+STORAGE	:= ace3dsp
+TOP	:= ..
+B	?= build
+NDS	:= $(BLOCKSDS)/libs/libnds
+DEFINES	:= -D__NDS__ -D__BLOCKSDS__ -D_STORAGE_r4 -D_STORAGE_$(STORAGE) -Dstricmp=strcasecmp -Dvasiprintf=vasprintf
+COMMON	:= -Iinclude -I$(NDS)/include -MMD -MP -ffunction-sections -fdata-sections -fomit-frame-pointer -Os -w $(DEFINES)
+
+# ---- arm9
+M9	:= $(TOP)/akmenu4/arm9
+CPP9	:= $(filter-out %/crtsmall.cpp %/testcases.cpp,$(wildcard $(M9)/source/*.cpp $(M9)/source/ui/*.cpp $(M9)/source/font/*.cpp $(TOP)/akmenu4/share/*.cpp))
+C9	:= arm9/filesystem.c $(TOP)/libio$(STORAGE)/source/iointerface.c
+S9	:= arm9/reset.s
+# loader is built from ../akloader. LOADER_DIR=folder takes akloader_arm9.bin and akloader_arm7.bin from there
+ifeq ($(LOADER_DIR),)
+LDRBIN	:= $(B)/loader/akloader_arm9.bin $(B)/loader/akloader_arm7.bin
+else
+LDRBIN	:= $(LOADER_DIR)/akloader_arm9.bin $(LOADER_DIR)/akloader_arm7.bin
+endif
+BIN9	:= $(wildcard $(M9)/data/*.bin) $(LDRBIN)
+OBJ9	:= $(addprefix $(B)/9/,$(notdir $(CPP9:=.o) $(C9:=.o) $(S9:=.o) $(BIN9:=.o)))
+HDR9	:= $(addprefix $(B)/bin/,$(notdir $(BIN9:.bin=_bin.h)))
+ARCH9	:= -mthumb -mcpu=arm946e-s+nofp
+FLAGS9	:= $(ARCH9) -DARM9 $(COMMON) -I$(B)/bin -I$(M9)/source -I$(M9)/source/ui -I$(M9)/source/font -I$(TOP)/akmenu4/share -I$(TOP)/libio$(STORAGE)/include
+WRAPS	:= $(foreach f,open stat opendir unlink rename dldiGetInternal,-Wl,--wrap=$(f))
+
+# ---- arm7
+CPP7	:= $(TOP)/akmenu4/arm7/source/main.cpp
+OBJ7	:= $(addprefix $(B)/7/,$(notdir $(CPP7:=.o)) reset.s.o)
+ARCH7	:= -mthumb -mcpu=arm7tdmi
+FLAGS7	:= $(ARCH7) -DARM7 $(COMMON)
+
+vpath %.cpp $(sort $(dir $(CPP9)))
+vpath %.c $(sort $(dir $(C9)))
+vpath %.bin $(sort $(dir $(BIN9)))
+
+NDSTOOL	?= $(BLOCKSDS)/tools/ndstool/ndstool
+R4DENC	?= r4denc
+
+all: $(B)/_DS_MENU.DAT $(B)/_DSMENU.DAT
+
+$(B)/_DS_MENU.DAT: CODE := ACEP
+$(B)/_DSMENU.DAT: CODE := R4XX
+
+$(B)/%.DAT: $(B)/arm9.elf $(B)/arm7.elf pack.py
+	@echo "  PACK    $@"
+	@$(NDSTOOL) -c $(B)/$*.nds -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;ace3ds+;built with BlocksDS" > /dev/null
+	@python3 pack.py $(B)/$*.nds $(CODE)
+	@$(R4DENC) -k 0x4002 $(B)/$*.nds $(B)/$*.dat > /dev/null
+	@mv $(B)/$*.dat $@
+
+$(B)/arm9.elf: $(OBJ9)
+	@echo "  LD      $@"
+	@$(CXX) $(ARCH9) -specs=specs/wood_arm9.specs -o $@ $(OBJ9) $(WRAPS) -Wl,--defsym,__dldi_size=512 -Wl,-Map,$(B)/arm9.map -L$(NDS)/lib -Wl,--start-group -lnds9 -lstdc++ -lc -Wl,--end-group
+
+$(B)/arm7.elf: $(OBJ7)
+	@echo "  LD      $@"
+	@$(CC) $(ARCH7) -specs=$(BLOCKSDS)/sys/crts/ds_arm7.specs -o $@ $(OBJ7) -Wl,--defsym,__shared_wram_size=0 -Wl,-Map,$(B)/arm7.map -L$(NDS)/lib -Wl,--start-group -lnds7 -lc -Wl,--end-group
+
+# "make -C akloader/arm9" and "make -C akloader/arm7" come first, see BUILDING.md
+$(B)/loader/akloader_arm9.bin: $(TOP)/akloader/arm9/$(STORAGE)/akloader.arm9
+	@mkdir -p $(@D); cp $< $@
+$(B)/loader/akloader_arm7.bin: $(TOP)/akloader/arm7/$(STORAGE)/akloader.arm7
+	@mkdir -p $(@D); cp $< $@
+$(B)/bin/akloader_%_bin.h: $(dir $(firstword $(LDRBIN)))akloader_%.bin bin2h.sh
+	@mkdir -p $(@D); sh bin2h.sh $< $(B)/bin/akloader_$*_bin
+
+$(OBJ9): | $(HDR9)
+
+$(B)/9/%.cpp.o: %.cpp
+	@mkdir -p $(@D); echo "  CXX     $(<F)"
+	@$(CXX) $(FLAGS9) -std=gnu++17 -fpermissive -fno-exceptions -fno-rtti -fno-threadsafe-statics -include time.h -c $< -o $@
+$(B)/9/%.c.o: %.c
+	@mkdir -p $(@D); echo "  CC      $(<F)"
+	@$(CC) $(FLAGS9) -std=gnu17 -c $< -o $@
+$(B)/9/reset.s.o: arm9/reset.s
+	@mkdir -p $(@D); $(CC) -mcpu=arm946e-s+nofp -x assembler-with-cpp -c $< -o $@
+$(B)/7/%.cpp.o: $(TOP)/akmenu4/arm7/source/%.cpp
+	@mkdir -p $(@D); echo "  CXX.7   $(<F)"
+	@$(CXX) $(FLAGS7) -std=gnu++17 -fpermissive -fno-exceptions -fno-rtti -c $< -o $@
+$(B)/7/reset.s.o: arm7/reset.s
+	@mkdir -p $(@D); $(CC) -mcpu=arm7tdmi -x assembler-with-cpp -c $< -o $@
+
+$(B)/bin/%_bin.h: %.bin bin2h.sh
+	@mkdir -p $(@D); sh bin2h.sh $< $(B)/bin/$*_bin
+$(B)/9/%.bin.o: $(B)/bin/%_bin.h
+	@mkdir -p $(@D); $(CC) -mcpu=arm946e-s+nofp -x assembler-with-cpp -c $(B)/bin/$*_bin.s -o $@
+
+clean:
+	rm -rf $(B)
+
+-include $(wildcard $(B)/*/*.d)
