@@ -276,7 +276,6 @@ static void updateDB(u8 value,u32 offset,FILE* db)
 
 void cCheatWnd::onGenerate(void)
 {
-#if defined(_STORAGE_ace3dsp)
   // memory for codes ends at 0x23fee00 in most games, loader leaves out cheats that do not fit
   enum {KMaxLines=300};
   size_t lines=0;
@@ -285,7 +284,6 @@ void cCheatWnd::onGenerate(void)
     if(_data[ii]._flags&cParsedItem::ESelected) lines+=std::count(_data[ii]._cheat.begin(),_data[ii]._cheat.end(),'\n');
   }
   if(lines>KMaxLines) messageBox(this,LANG("cheats","title"),formatString("Selected cheats have %d lines of code, about %d fit. The last ones in the list may not work. Select fewer cheats.",(int)lines,(int)KMaxLines),MB_OK);
-#endif
   NandFast();
   FILE* db=fopen(SFN_CHEATS,"r+b");
   if(db)

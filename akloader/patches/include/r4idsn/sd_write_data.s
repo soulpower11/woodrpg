@@ -16,6 +16,18 @@
     along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
+.ifdef WOOD162
+	.equ	READ, 0xab030011
+	.equ	WRITE, 0xab050018
+	.include	"include/ak_core/sd_write_data.s"
+saveSdhc:
+	.word	0xEFC0DE91	@ 0 - sdhc, 9 - sd
+saveClusterShift:
+	.word	0xEFC0DE92
+saveClusterMask:
+	.word	0xEFC0DE93
+.else
 	.equ	READ, 0xab230011
 	.equ	WRITE, 0xab250018
 	.include	"include/ak_core/sd_write_data.s"
+.endif

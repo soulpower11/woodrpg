@@ -18,7 +18,7 @@ STORAGE		?=	rpg
 ifeq ($(STORAGE),ace3dsp)
 STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -DWOOD162 -Wno-narrowing
 else
-STORAGE_DEFINES	:=	-D_STORAGE_$(STORAGE)
+STORAGE_DEFINES	:=	-D_STORAGE_$(STORAGE) -DWOOD162 -Wno-narrowing
 endif
 BUILD		:=	$(STORAGE)/build
 SOURCES		:=	source

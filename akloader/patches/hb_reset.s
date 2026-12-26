@@ -32,7 +32,14 @@ reset_wait:
 	ldr	r4, [r2]
 	str	r3, [r2]	@ disable interrupts
 	ldrh	r0, [r2, #-0xd8]
+.ifdef WOOD162
+	ldr	r1, [r3, #-0xa0]	@ keys from arm7
+	orr	r0, r0, r1, lsl #10
+	ldr	r1, hotkey
+	cmp	r0, r1
+.else
 	cmp	r0, #0x7c
+.endif
 	@ is card ready?
 	ldreq	r0, [r2, #-0x64]
 	andeqs	r0, #0x80000000
@@ -57,7 +64,14 @@ reseting:
 start_arm7:
 	mrs	r0, spsr	@ original code
 	stmfd	sp!, {r1, r6}
+.ifdef WOOD162
+	ldr	r6, REG_IME
+	ldrh	r1, [r6, #-0xd2]	@ 0x4000136: X, Y, touch for the hotkey check of arm9
 	mov	r6, #0x2800000
+	str	r1, [r6, #-0xa0]
+.else
+	mov	r6, #0x2800000
+.endif
 	ldr	r1, [r6,#-0x94]
 	cmp	r1, #0
 	ldmnefd	sp!, {r1, r6}
@@ -157,6 +171,10 @@ back_arm7:
 	.word	0xefc0de01
 back_arm9:
 	.word	0xefc0de02
+.ifdef WOOD162
+hotkey:
+	.word	0xefc0de04
+.endif
 REG_IME:
 	.word	0x4000208
 	.arm

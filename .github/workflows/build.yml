@@ -1,14 +1,14 @@
-# Builds the kernel for Ace3DS+ / R4iLS. The result is under "Artifacts" of the run.
-# A tag that starts with "v" also gets a release with the zip file.
+# Builds the kernel for each card. The result is under "Artifacts" of the run.
+# A tag that starts with "v" also gets a release with the zip files.
 name: Build
 
 on:
   push:
-    branches: ['1.62-ace3ds']
+    branches: ['1.62-ace3ds', '1.62-cards']
     tags: ['v*']
     paths-ignore: ['**.md']
   pull_request:
-    branches: ['1.62-ace3ds']
+    branches: ['1.62-ace3ds', '1.62-cards']
   workflow_dispatch:
 
 permissions:
@@ -17,8 +17,15 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    outputs:
-      name: ${{ steps.version.outputs.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {card: ace3dsp, name: Ace3DS, files: _DS_MENU.DAT _DSMENU.DAT}
+          - {card: r4, name: r4, files: _DS_MENU.DAT}
+          - {card: rpg, name: rpg, files: akmenu4.nds}
+          # writes to the flash memory of the card, not in releases until somebody has tested it
+          - {card: r4idsn, name: r4idsn_UNTESTED, files: _DSMENU.DAT}
     steps:
       - uses: actions/checkout@v7
 
@@ -27,7 +34,7 @@ jobs:
         run: |
           V=$(sed -n 's/^#define AKMENU_VRESION_\(MAIN\|SUB\) "\(.*\)".*/\2/p' akmenu4/arm9/source/version.h | paste -sd.)
           test -n "$V"
-          echo "name=Wood_${V}_Ace3DS" >> "$GITHUB_OUTPUT"
+          echo "name=Wood_${V}_${{ matrix.name }}" >> "$GITHUB_OUTPUT"
 
       - name: Install compiler
         run: |
@@ -38,12 +45,13 @@ jobs:
         run: sh .github/tools.sh "$RUNNER_TEMP/tools"
 
       - name: Build
-        run: PATH="$RUNNER_TEMP/tools/bin:$PATH" ./build_ace3dsp.sh
+        run: PATH="$RUNNER_TEMP/tools/bin:$PATH" ./build.sh ${{ matrix.card }}
 
       - name: Collect files
         run: |
           mkdir card
-          cp -r out/_DS_MENU.DAT out/_DSMENU.DAT out/__rpg card/
+          cd out/${{ matrix.card }}
+          cp -r ${{ matrix.files }} __rpg ../../card/
 
       - uses: actions/upload-artifact@v7
         with:
@@ -62,16 +70,19 @@ jobs:
 
       - uses: actions/download-artifact@v7
         with:
-          name: ${{ needs.build.outputs.name }}
-          path: card
+          pattern: Wood_*
+          path: cards
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
-          NAME: ${{ needs.build.outputs.name }}
         run: |
-          mkdir -p card/__rpg/cheats card/__rpg/icons # empty folders are not kept in artifacts
-          (cd card && zip -qr "../$NAME.zip" .)
-          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "Wood $TAG for Ace3DS+" --notes-file CHANGELOG.md
-          gh release upload "$TAG" "$NAME.zip" --clobber
+          rm -rf cards/*_UNTESTED
+          for d in cards/*/; do
+            n=$(basename "$d")
+            mkdir -p "$d/__rpg/cheats" "$d/__rpg/icons" # empty folders are not kept in artifacts
+            (cd "$d" && zip -qr "../../$n.zip" .)
+          done
+          gh release view "$TAG" > /dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "Wood $TAG" --notes-file CHANGELOG.md
+          gh release upload "$TAG" Wood_*.zip --clobber

@@ -17,6 +17,9 @@
 */
 
 #include "patches.h"
+#if defined(_STORAGE_r4idsn)
+#include <ior4idsn.h>
+#endif
 #include "save_nand_bin.h"
 #include "sd_save_bin.h"
 #include "unprot_001_bin.h"
@@ -26,6 +29,27 @@
 
 #define CHECK_VALUE(a,b)
 #define COMPARE_VALUE(a,b) (a==*(u32*)b)
+
+#if !defined(_STORAGE_ace3dsp)
+void CPatcher::ApplySave(u32* aStart,u32* aEnd)
+{
+#if defined(_STORAGE_r4idsn)
+  //code looks in the map of the save itself, see patches/include/r4idsn/sd_write.s
+  u32 clusterSize,clusterShift=0;
+  ELM_ClusterSizeFromDisk(ioSD(),&clusterSize);
+  while((512U<<clusterShift)<clusterSize) clusterShift++;
+#endif
+  for(u32* ii=aStart;ii<aEnd;++ii)
+  {
+    if(0xefc0de01==*ii) *ii=SaveMask();
+#if defined(_STORAGE_r4idsn)
+    else if(0xefc0de91==*ii) *ii=isSDHC()?0:9;
+    else if(0xefc0de92==*ii) *ii=clusterShift;
+    else if(0xefc0de93==*ii) *ii=(1<<clusterShift)-1;
+#endif
+  }
+}
+#endif
 
 void CPatcher::PatchSDSave(void)
 {
@@ -39,6 +63,8 @@ void CPatcher::PatchSDSave(void)
 #if defined(_STORAGE_ace3dsp)
     gAceMap.Build(SaveName());
     gAceMap.Apply((u32*)sdPatchEntry,(u32*)(sdPatchEntry+save_nand_bin_size));
+#else
+    ApplySave((u32*)sdPatchEntry,(u32*)(sdPatchEntry+save_nand_bin_size));
 #endif
 
     u32 patchEntry=sdPatchEntry+0x50c;           //u32 gNandInit(void* data)
@@ -76,6 +102,8 @@ void CPatcher::PatchSDSave(void)
 #if defined(_STORAGE_ace3dsp)
     gAceMap.Build(SaveName());
     gAceMap.Apply((u32*)sdPatchEntry,(u32*)(sdPatchEntry+save_nand_bin_size));
+#else
+    ApplySave((u32*)sdPatchEntry,(u32*)(sdPatchEntry+save_nand_bin_size));
 #endif
 
     u32 patchEntry=0x020613cc;                   //u32 gNandInit(void)
@@ -1517,6 +1545,8 @@ void CPatcher::PatchSDSave_Copy(u32 aPatchMem)
 #if defined(_STORAGE_ace3dsp)
   gAceMap.Build(SaveName());
   gAceMap.Apply((u32*)aPatchMem,(u32*)(aPatchMem+sd_save_bin_size));
+#else
+  ApplySave((u32*)aPatchMem,(u32*)(aPatchMem+sd_save_bin_size));
 #endif
   iSDSaveStart=aPatchMem;
   iSDSaveEnd=aPatchMem+sd_save_bin_size;

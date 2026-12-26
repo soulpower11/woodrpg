@@ -95,7 +95,11 @@ restoreIRQ:
 	.align 2
 	.include	"nand_data.s"
 mod_32M:
+.ifdef SAVE_SIZE
+	.word	0xefc0de01	@ size of the save file - 1, from the loader
+.else
 	.word	0x1ffffff
+.endif
 REG_IE:
 	.word	0x04000210
 	.end

@@ -185,3 +185,65 @@ void ioRpgWaitSDState(u8 state)
     ready&=0xff;
   } while(ready!=state);
 }
+
+// Flash memory of the card. 0x00000-0x2ffff starts the card: a write there can break it for good, so every address is
+// checked here and not only in the callers. Everything that is not part of the two maps is refused.
+enum
+{
+  KFlashStart=NOR_FAT2_START,
+  KFlashEnd=NOR_FAT1_END+1,
+  KFlashBlock=0x10000
+};
+typedef char flashRangeCheck[(KFlashStart==0x30000&&KFlashEnd==0x80000&&NOR_BOOTMODULE_END<KFlashStart)?1:-1];
+
+static bool flashAddressOk(u32 address,u32 length)
+{
+  return address>=KFlashStart&&address<KFlashEnd&&length<=KFlashEnd-address;
+}
+
+static bool flashWait(u32 steps) //one step is about 10us and the time of the command
+{
+  u32 cmd[2]={0xC0000000,0x00000000};
+  while(steps--)
+  {
+    ALIGN(4) u32 state=0xff;
+    ioRpgSendCommand(cmd,4,4,&state);
+    if(0==(state&0xff)) return true;
+    swiDelay(84);
+  }
+  dbg_printf("flash time out\n");
+  return false;
+}
+
+static bool flashFailed=false; //after an error nothing is written until the next erase
+
+bool ioRpgFlashFailed(void)
+{
+  return flashFailed;
+}
+
+void ioRpgEraseFlash(u32 address) //64K
+{
+  flashFailed=true;
+  if(!flashAddressOk(address,KFlashBlock)||(address&(KFlashBlock-1))) return;
+  u32 cmd[2]={0xD4000000|address,0x00010000};
+  ioRpgSendCommand(cmd,0,0x200,NULL);
+  flashFailed=!flashWait(1000000);
+}
+
+void ioRpgWriteFlashByte(u32 address,u8 data)
+{
+  if(!flashAddressOk(address,1)) flashFailed=true;
+  if(flashFailed) return;
+  u32 cmd[2]={0xD4000000|address,((u32)data<<24)|0x00030000};
+  ioRpgSendCommand(cmd,0,0x100,NULL);
+  flashFailed=!flashWait(10000);
+}
+
+void ioRpgWriteFlash(u32 address,const void* data,u32 length)
+{
+  if(!flashAddressOk(address,length)) flashFailed=true;
+  if(flashFailed) return;
+  const u8* source=(const u8*)data;
+  while(length--) ioRpgWriteFlashByte(address++,*source++);
+}

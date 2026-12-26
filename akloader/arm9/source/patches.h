@@ -50,6 +50,9 @@ class CPatcher
     inline bool IsSoftResetOnly(void) {return CommonParam()==PATCH_SOFT_RESET;};
     inline u32 Language(void) {return ((iParam&PATCH_LANGUAGE_MASK)>>PATCH_LANGUAGE_SHIFT);}
     u32 SaveMask(void);
+#if !defined(_STORAGE_ace3dsp)
+    void ApplySave(u32* aStart,u32* aEnd);
+#endif
   public:
     inline const char* FileName(void) {return iFileName;};
 #if defined(_STORAGE_ace3dsp)
@@ -63,14 +66,14 @@ class CPatcher
   protected:
 #if defined(_STORAGE_ace3dsp)
     CPatcher(const char* aFileName,const char* aSaveName,u32* aParams,u32 aSizeMask);
+#else
+    CPatcher(const char* aFileName,u32* aParams,u32 aSizeMask);
+#endif
     void InstallReset(u32 anISR,s32 anISRAddress,u32 aDestination);
   public:
     static u32 Hotkey(u32 aFlags);
   protected:
     inline u32 Hotkey(void) {return Hotkey(iParam);}
-#else
-    CPatcher(const char* aFileName,u32* aParams,u32 aSizeMask);
-#endif
   protected: //arm7 hook
     void SearchArm7(void);
     void PatchSoftReset7(u32 anArm7Address2);
@@ -243,11 +246,7 @@ class CPatcher
   protected: //memory
     enum
     {
-#if defined(_STORAGE_ace3dsp)
       KResetIdle=-2, //see patch7wram_sr.s
-#else
-      KResetIdle=1,
-#endif
       KMemSoftReset=0x23fc000,
       KMemSoftResetITCM=0x1007c00,
       KMemDma=0x23fc800,
@@ -272,9 +271,7 @@ class CDsPatcher: public CPatcher
     void PatchDMA4(void);
   private: //common
     void PatchDumbSave(void);
-#if defined(_STORAGE_ace3dsp)
     void PatchTyping(u32 aData,u32 aLoad,u32 aSave,u32 aCheck,u32 aNop,u32 aResult);
-#endif
     void PatchFlashCardCheck(void);
     void PatchOverlay2(SOverlayInfo& anInfo,u32 aStyle);
     void PatchOverlay3(SOverlayInfo& anInfo);
@@ -350,8 +347,8 @@ class CHbPatcher
 {
   public:
     CHbPatcher() {};
-    void Patch(void);
 #if defined(_STORAGE_ace3dsp)
+    void Patch(void);
     void InstallExit(u32 aFlags);
   private:
     enum
@@ -369,6 +366,8 @@ class CHbPatcher
     };
     static bool FindIsr(u32 aStart,u32 aEnd,u32* aSlots,u32& anAddress,u32& aFixed);
     bool InstallReset(u32 aStub,u32 aFlags);
+#else
+    void Patch(u32 aFlags);
 #endif
 };
 
@@ -381,7 +380,11 @@ void patchDSi(const char* aFileName,u32* aParams,u32 aSizeMask);
 #endif
 u32 GenerateThumbBL(u32 aSource,u32 aTarget);
 u32 GenerateArmBL(u32 aSource,u32 aTarget,bool aType);
+#if defined(_STORAGE_ace3dsp)
 void patchHB(void);
+#else
+void patchHB(u32 aFlags);
+#endif
 void patchHBExit(u32 aFlags);
 
 #endif

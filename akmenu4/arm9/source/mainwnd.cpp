@@ -678,7 +678,6 @@ void cMainWnd::setParam(void)
 
   //page 4: patches
   settingWnd.addSettingTab(LANG("setting window","patches"));
-#if defined(_STORAGE_ace3dsp)
   _values.clear();
   _values.push_back(LANG("hotkeys","l-r-a-b-\xe2\x86\x93"));
   _values.push_back(LANG("hotkeys","l-r-b-y-\xe2\x86\x93"));
@@ -686,7 +685,6 @@ void cMainWnd::setParam(void)
   _values.push_back(LANG("hotkeys","b-y-touch"));
   _values.push_back(LANG("hotkeys","start-r-touch"));
   settingWnd.addSettingItem(LANGDEF("patches","reset hotkey","Reset Hotkey"),_values,gs().resetHotkey);
-#endif
   _values.clear();
   _values.push_back(LANG("switches","Disable"));
   _values.push_back(LANG("switches","Enable"));
@@ -733,21 +731,15 @@ void cMainWnd::setParam(void)
   gs().saveExt=settingWnd.getItemSelection(2,2);
 
   //page 4: patches
-#if defined(_STORAGE_ace3dsp)
   gs().resetHotkey=settingWnd.getItemSelection(3,0);
   gs().cheats=settingWnd.getItemSelection(3,1);
   gs().softreset=settingWnd.getItemSelection(3,2);
   gs().homebrewreset=settingWnd.getItemSelection(3,3);
-#else
-  gs().cheats=settingWnd.getItemSelection(3,0);
-  gs().softreset=settingWnd.getItemSelection(3,1);
-  gs().homebrewreset=settingWnd.getItemSelection(3,2);
-#endif
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)
-  gs().dma=settingWnd.getItemSelection(3,3);
+  gs().dma=settingWnd.getItemSelection(3,4);
 #endif
 #if defined(_STORAGE_rpg)
-  gs().sdsave=settingWnd.getItemSelection(3,4);
+  gs().sdsave=settingWnd.getItemSelection(3,5);
 #endif
 
   //page 5: gba

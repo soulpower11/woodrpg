@@ -35,12 +35,11 @@
 #include "unprot_015_bin.h"
 #include "unprot_017_bin.h"
 #include "unpatch9_bin.h"
+#include "save_typing_bin.h"
 #if defined(_STORAGE_ace3dsp)
 #include "acemaps.h"
-#include "save_typing_bin.h"
 #endif
 
-#if defined(_STORAGE_ace3dsp)
 //Pokemon Typing DS: the save is in flash memory of an unusual kind, functions of the game are replaced
 void CDsPatcher::PatchTyping(u32 aData,u32 aLoad,u32 aSave,u32 aCheck,u32 aNop,u32 aResult)
 {
@@ -50,15 +49,18 @@ void CDsPatcher::PatchTyping(u32 aData,u32 aLoad,u32 aSave,u32 aCheck,u32 aNop,u
   u32* end=(u32*)(entry+save_typing_bin_size);
   memcpy(start,save_typing_bin,save_typing_bin_size);
   for(u32* ii=start;ii<end;++ii) if(*ii==0xefc0de80) *ii=aData;
+#if defined(_STORAGE_ace3dsp)
   gAceMap.Build(SaveName());
   gAceMap.Apply(start,end);
+#else
+  ApplySave(start,end);
+#endif
   PatchMem(KArm9,aLoad,GenerateThumbBL(aLoad,entry+4));
   PatchMem(KArm9,aSave,GenerateThumbBL(aSave,entry+6));
   PatchMem(KArm9,aCheck,0x1000);
   PatchMem(KArm9,-aNop,0x46c0); //nop
   PatchMem(KArm9,-aResult,0x2100); //movs r1, #0
 }
-#endif
 
 void CDsPatcher::PatchDumbSave(void)
 {
@@ -111,7 +113,6 @@ void CDsPatcher::PatchDumbSave(void)
       NeedUncompressed();
       PatchMem(KArm9,0x020de218,0xe3a000aa); //mov r0, #0xaa
       break;
-#if defined(_STORAGE_ace3dsp)
     case 0x4a505a55: //UZPJ
       PatchTyping(0x020c7d2c,0x02018d04,0x0201953c,0x02018e50,0x02001482,0x0205a428);
       break;
@@ -124,7 +125,6 @@ void CDsPatcher::PatchDumbSave(void)
     case 0x44505a55: //UZPD
       PatchTyping(0x020c318c,0x02018e20,0x02019658,0x02018f6c,0x0200147e,0x0205b2e0);
       break;
-#endif
   }
 }
 
@@ -1415,6 +1415,7 @@ void CDsPatcher::FixBugs(void)
 // i hope all this trash will redumped and this function will removed.
 void CDsPatcher::FixIntros(void)
 {
+#if !defined(WOOD162) || defined(_STORAGE_ace3dsp) //official 1.62 for other cards does not have it
   switch(GameCode())
   {
     case 0x45553543: //4953 - Are You Smarter than a 5th Grader - Game Time (USA)
@@ -1439,6 +1440,7 @@ void CDsPatcher::FixIntros(void)
       }
       break;
   }
+#endif
 }
 
 void CDsiPatcher::FixRam(void)

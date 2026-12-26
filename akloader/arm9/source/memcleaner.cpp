@@ -54,7 +54,7 @@ ITCM_CODE void resetARM9Memory(void)
   zeroMemoryITCM(OAM,2048); //0x07000000
   zeroMemoryITCM((void*)0x04000000,0x60);
   zeroMemoryITCM((void*)0x04001000,0x60);
-#if defined(_STORAGE_ace3dsp)
+#if defined(WOOD162)
   *(vu16*)0x0400006c=0; *(vu16*)0x0400106c=0; // brightness, the menu can be dark
   // 3d of the last game: errors, interrupts of the queue
   *(vu32*)0x04000600=0x8000;

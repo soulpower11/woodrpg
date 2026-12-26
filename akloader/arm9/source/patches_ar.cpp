@@ -23,7 +23,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-#if defined(_STORAGE_ace3dsp)
+#if defined(WOOD162)
 // Entry of a game can be bigger than the memory used by the official loader (256K), it had no cheats at all then.
 // Only selected cheats are taken from the file here.
 class CCheatFile
@@ -98,7 +98,7 @@ u32 CPatcher::LoadARCodeTable(u32 aPatchEntry7,u32 aPatchEntry7End)
   u32 codeTableStart=(aPatchEntry7End+7)&~7;
   u32* codeTable=(u32*)codeTableStart;
   u32* ccode=(u32*)0x06040000;
-#if defined(_STORAGE_ace3dsp)
+#if defined(WOOD162)
   u32 cheatCount=0;
   int fc=open("fat0:/__rpg/cheats/usrcheat.dat",O_RDONLY);
   if(fc>=0)
@@ -161,7 +161,7 @@ u32 CPatcher::LoadARCodeTable(u32 aPatchEntry7,u32 aPatchEntry7End)
       u32* cheatData=(u32*)(((u32)cheatNote+strlen(cheatNote)+1+3)&~3);
       u32 cheatDataLen=(*cheatData++)>>1;
 
-#if defined(_STORAGE_ace3dsp)
+#if defined(WOOD162)
       if((u32)(codeTable+cheatDataLen*2+2)>limit) cheatDataLen=0; //no place for it, better than to write over the game
 #endif
       if(cheatDataLen&&(*ccode&0xff000000))

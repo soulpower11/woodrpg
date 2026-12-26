@@ -205,7 +205,7 @@ int main(void)
                   __system_argv->length=strlen(filename);
                   memcpy(__system_argv->commandLine,filename,3);
                   memcpy(__system_argv->commandLine+3,filename+4,__system_argv->length-3);
-#if defined(_STORAGE_ace3dsp)
+#if !defined(_STORAGE_rpg)
                   //homebrew has no save file, menu leaves name of the file to open there
                   if(savename[0])
                   {
@@ -220,7 +220,7 @@ int main(void)
 #if defined(_STORAGE_ace3dsp)
                 patchHBExit(patchParams[0]);
 #else
-                if(patchParams[0]&PATCH_SOFT_RESET) patchHB();
+                if(patchParams[0]&PATCH_SOFT_RESET) patchHB(patchParams[0]);
 #endif
             }
 #endif
@@ -277,7 +277,7 @@ int main(void)
     }
     else {
         dbg_printf("load (%s)fail\n", filename );
-#if defined(NDS_BOOT) || defined(_STORAGE_ace3dsp)
+#if defined(NDS_BOOT) || defined(WOOD162)
         showMsg( MSGID_SYS_FILE_MISSING, MSG_COLOR ); //do not stay at "loading" if the file could not be opened
 #endif
         return 1;

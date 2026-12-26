@@ -1,14 +1,6 @@
 @md data 2> nul
-@md data\rpg 2> nul
-@md data\r4 2> nul
-@md data\ak2i 2> nul
-@md data\r4idsn 2> nul
 @md elf 2> nul
-@md elf\rpg 2> nul
-@md elf\r4 2> nul
-@md elf\ak2i 2> nul
-@md elf\r4idsn 2> nul
-@rem common
+@rem common. Files of the cards: build_card.sh
 @arm-eabi-as -o elf/bank_nor_1.elf bank_nor_1.s
 @arm-eabi-objcopy -O binary elf/bank_nor_1.elf data/bank_nor_1.bin
 @arm-eabi-as -o elf/bank_nor_2.elf bank_nor_2.s
@@ -17,8 +9,6 @@
 @arm-eabi-objcopy -O binary elf/il2.elf data/il2.bin
 @arm-eabi-as -o elf/patch7.elf patch7.s
 @arm-eabi-objcopy -O binary elf/patch7.elf data/patch7.bin
-@arm-eabi-as -o elf/patch7wram_sr.elf patch7wram_sr.s
-@arm-eabi-objcopy -O binary elf/patch7wram_sr.elf data/patch7wram_sr.bin
 @arm-eabi-as -o elf/repatch.elf repatch.s
 @arm-eabi-objcopy -O binary elf/repatch.elf data/repatch.bin
 @arm-eabi-as -o elf/repatch_pokemon.elf repatch_pokemon.s
@@ -65,47 +55,3 @@
 @arm-eabi-objcopy -O binary elf/unpatch9.elf data/unpatch9.bin
 @arm-eabi-as -o elf/sw_cw_ja.elf sw_cw_ja.s
 @arm-eabi-objcopy -O binary elf/sw_cw_ja.elf data/sw_cw_ja.bin
-@rem rpg
-@arm-eabi-as -I ./include/rpg -o elf/rpg/dma4.elf dma4.s
-@arm-eabi-objcopy -O binary elf/rpg/dma4.elf data/rpg/dma4.bin
-@arm-eabi-as -I ./include/rpg -o elf/rpg/hb_reset.elf hb_reset.s
-@arm-eabi-objcopy -O binary elf/rpg/hb_reset.elf data/rpg/hb_reset.bin
-@arm-eabi-as -I ./include/rpg -o elf/rpg/resetpatch9.elf resetpatch9.s
-@arm-eabi-objcopy -O binary elf/rpg/resetpatch9.elf data/rpg/resetpatch9.bin
-@arm-eabi-as -I ./include/rpg -o elf/rpg/save_nand.elf save_nand.s
-@arm-eabi-objcopy -O binary elf/rpg/save_nand.elf data/rpg/save_nand.bin
-@arm-eabi-as -I ./include/rpg -o elf/rpg/sd_save.elf sd_save.s
-@arm-eabi-objcopy -O binary elf/rpg/sd_save.elf data/rpg/sd_save.bin
-@rem r4
-@arm-eabi-as -I ./include/r4 -o elf/r4/dma4.elf dma4.s
-@arm-eabi-objcopy -O binary elf/r4/dma4.elf data/r4/dma4.bin
-@arm-eabi-as -I ./include/r4 -o elf/r4/hb_reset.elf hb_reset.s
-@arm-eabi-objcopy -O binary elf/r4/hb_reset.elf data/r4/hb_reset.bin
-@arm-eabi-as -I ./include/r4 -o elf/r4/resetpatch9.elf resetpatch9.s
-@arm-eabi-objcopy -O binary elf/r4/resetpatch9.elf data/r4/resetpatch9.bin
-@arm-eabi-as -I ./include/r4 -o elf/r4/save_nand.elf save_nand.s
-@arm-eabi-objcopy -O binary elf/r4/save_nand.elf data/r4/save_nand.bin
-@arm-eabi-as -I ./include/r4 -o elf/r4/sd_save.elf sd_save.s
-@arm-eabi-objcopy -O binary elf/r4/sd_save.elf data/r4/sd_save.bin
-@rem ak2i
-@arm-eabi-as -I ./include/ak2i -o elf/ak2i/dma4.elf dma4.s
-@arm-eabi-objcopy -O binary elf/ak2i/dma4.elf data/ak2i/dma4.bin
-@arm-eabi-as -I ./include/ak2i -o elf/ak2i/hb_reset.elf hb_reset.s
-@arm-eabi-objcopy -O binary elf/ak2i/hb_reset.elf data/ak2i/hb_reset.bin
-@arm-eabi-as -I ./include/ak2i -o elf/ak2i/resetpatch9.elf resetpatch9.s
-@arm-eabi-objcopy -O binary elf/ak2i/resetpatch9.elf data/ak2i/resetpatch9.bin
-@arm-eabi-as -I ./include/ak2i -o elf/ak2i/save_nand.elf save_nand.s
-@arm-eabi-objcopy -O binary elf/ak2i/save_nand.elf data/ak2i/save_nand.bin
-@arm-eabi-as -I ./include/ak2i -o elf/ak2i/sd_save.elf sd_save.s
-@arm-eabi-objcopy -O binary elf/ak2i/sd_save.elf data/ak2i/sd_save.bin
-@rem r4idsn
-@arm-eabi-as -I ./include/r4idsn -o elf/r4idsn/dma4.elf dma4.s
-@arm-eabi-objcopy -O binary elf/r4idsn/dma4.elf data/r4idsn/dma4.bin
-@arm-eabi-as -I ./include/r4idsn -o elf/r4idsn/hb_reset.elf hb_reset.s
-@arm-eabi-objcopy -O binary elf/r4idsn/hb_reset.elf data/r4idsn/hb_reset.bin
-@arm-eabi-as -I ./include/r4idsn -o elf/r4idsn/resetpatch9.elf resetpatch9.s
-@arm-eabi-objcopy -O binary elf/r4idsn/resetpatch9.elf data/r4idsn/resetpatch9.bin
-@arm-eabi-as -I ./include/r4idsn -o elf/r4idsn/save_nand.elf save_nand.s
-@arm-eabi-objcopy -O binary elf/r4idsn/save_nand.elf data/r4idsn/save_nand.bin
-@arm-eabi-as -I ./include/r4idsn -o elf/r4idsn/sd_save.elf sd_save.s
-@arm-eabi-objcopy -O binary elf/r4idsn/sd_save.elf data/r4idsn/sd_save.bin

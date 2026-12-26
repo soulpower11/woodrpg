@@ -1,7 +1,7 @@
 /*
     save_typing.s
     Pokemon Typing DS keeps its save in the memory of the cartridge, this replaces its functions.
-    Recovered from the official Wood 1.62 kernel for Ace3DS+
+    Recovered from the official Wood 1.62 kernel for Ace3DS+. Other cards use the same with their own driver
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -111,10 +111,15 @@ cardRelease:
 	str	r5, [r0, #4]
 	bx	lr
 
+.ifdef CARD_ace3dsp
 	.include	"sd_read_base.s"
 	.include	"sd_write.s"
 	.include	"checksum.s"
 	.include	"map.s"
+.else
+	.include	"sd_read.s"
+	.include	"sd_write.s"
+.endif
 
 	.align	2
 REG_EXMEMCNT:
@@ -123,6 +128,7 @@ gameData:
 	.word	0xefc0de80
 	.include	"sd_read_data.s"
 	.include	"sd_write_data.s"
+.ifdef CARD_ace3dsp
 fileMap:
 	.word	0xdc0defa2
 	.space	28
@@ -132,3 +138,4 @@ fileMap_mask:				@ sectors per cluster - 1
 	.word	0xdc0defad
 fileMap_base:				@ sector of cluster 2
 	.word	0xdc0defae
+.endif

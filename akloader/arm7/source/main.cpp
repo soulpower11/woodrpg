@@ -56,7 +56,7 @@ static void prepairReset()
 {
   REG_IME=IME_DISABLE;
 
-#if defined(_STORAGE_ace3dsp)
+#if defined(WOOD162)
   if(REG_POWERCNT&2)
   {
     // wifi can be still on after the reset of a game which has used it, next game expects it off

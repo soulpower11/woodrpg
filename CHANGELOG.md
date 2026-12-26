@@ -1,8 +1,9 @@
 # Changelog
 
 Unofficial continuation of the Wood R.P.G. 1.25 source (GPLv3, yellow wood goblin and others), not made by the authors of
-Wood. This branch is Wood 1.62 for Ace3DS+ / R4iLS with fixes, without other new features. The loader has the game fixes of the
-official 1.62 for R4, R4iDSN and Acekard R.P.G., some of them are missing in the official Ace3DS+ version.
+Wood. This branch is Wood 1.62 for Ace3DS+ / R4iLS, original R4, Acekard R.P.G. and R4iDSN with fixes, without other new
+features. The loader has the game fixes of the official 1.62 for R4, R4iDSN and Acekard R.P.G., some of them are missing in the
+official Ace3DS+ version. Only the Ace3DS+ version was tried on a real card.
 
 Mostly written by an AI (Claude by Anthropic), see the AI notice in README.md.
 
@@ -35,6 +36,9 @@ Mostly written by an AI (Claude by Anthropic), see the AI notice in README.md.
 
 ### Not included
 - Wi-Fi updater
+- R4iDSN: real time save of the official R4iDSN package (`rts_menu.bmp`, `rts_mark.bmp`)
+- Acekard R.P.G.: `sdlist.ini`, the message about slow cards shows the number of the maker instead of the name
+- Acekard 2i
 - Skin "ACE" and font `bl2ck` of the Ace3DS+ package. They can be copied from a 1.62 kernel
 - A few texts of this version, such as warnings, are in English in all languages
 - `associations.ini` and `backlight.ini`. Cheats are off until they are turned on
@@ -54,6 +58,10 @@ The source of the official 1.26 - 1.62 was never released, so this was recovered
 
 ### Cards
 - `libioace3dsp`: driver for Ace3DS+ / R4iLS. Commands follow the zlib licensed Ace3DS+ DLDI driver, (C) 2023 lifehackerhansol
+- Original R4, Acekard R.P.G. and R4iDSN: the 1.25 versions, brought to 1.62. **Not tested on real cards**
+- R4iDSN: the loader looks up the save file in the map itself and uses the plain SD commands, like the official 1.62. Writes to
+  the flash memory of the card are only possible at 0x30000-0x7ffff, the part that starts the card cannot be reached. The
+  loader stops with a message if the card does not answer
 
 ### Game fixes, from Acekard R.P.G. 1.62
 In `akloader/arm9/source/patches_pr.cpp` and `patches.h`:
@@ -84,6 +92,10 @@ The official Ace3DS+ 1.62 does not have these:
 Compared with the official R4 loader in an emulator, for 8000 game codes: same place for the reset, same rumble changes, same
 game fixes except the ones listed above and the removal of intros, which 1.62 does not have anymore.
 Not tested with these games on hardware.
+
+The same comparison for Acekard R.P.G. and R4iDSN: same game fixes, rumble changes and place for the reset. Original R4 was
+started in an emulator: menu, a game, and the reset hotkey work. The code for saving on R4iDSN gives the same commands and data
+as the official one on a simulated card.
 
 Compared with the official Ace3DS+ loader in an emulator: same changes for 979 game codes in DS and DSi mode, all 176 save
 signatures, all code patterns, and same memory at the start of test programs. Differences on purpose are the fixes

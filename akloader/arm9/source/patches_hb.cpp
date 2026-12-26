@@ -131,10 +131,13 @@ static u32 GetValueFromLDR(u32 ptr)
   return result;
 }
 
+#if defined(_STORAGE_ace3dsp)
 void CHbPatcher::Patch(void)
 {
-#if defined(_STORAGE_ace3dsp)
   if(!gAceMap.Build("fat0:/_ds_menu.dat",CAceMap::KPairsReset,CAceMap::EFail)) return;
+#else
+void CHbPatcher::Patch(u32 aFlags)
+{
 #endif
   bool installed=false;
   u32* isr9=NULL;
@@ -193,6 +196,12 @@ void CHbPatcher::Patch(void)
         {
           *ii=second_instruction;
         }
+#if !defined(_STORAGE_ace3dsp)
+        else if(0xefc0de04==*ii)
+        {
+          *ii=CPatcher::Hotkey(aFlags);
+        }
+#endif
       }
 #if defined(_STORAGE_ace3dsp)
       gAceMap.Apply((u32*)0x23ff900,(u32*)(0x23ff900+hb_reset_bin_size));

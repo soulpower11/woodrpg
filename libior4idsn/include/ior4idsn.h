@@ -91,6 +91,7 @@ void ioRpgSetMapTableAddress(u32 tableName,u32 tableInRamAddress);
 void ioRpgWriteFlashByte(u32 address,u8 data);
 void ioRpgWriteFlash(u32 address,const void* data,u32 length);
 void ioRpgEraseFlash(u32 address);
+bool ioRpgFlashFailed(void); //address was refused or the card did not answer
 
 bool sddInitSD(void);
 void sddReadBlocks(u32 addr,u32 blockCount,void* buffer);

@@ -376,9 +376,7 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
     {
       expansion().SoftReset();
       cExpansion::SetShake(0xEF+aRomInfo.saveInfo().getRumble());
-#if defined(_STORAGE_ace3dsp)
       if(expansion().IsPlus()) flags|=PATCH_RUMBLE;
-#endif
     }
     if(aRomInfo.saveInfo().isDownloadPlay()) flags|=PATCH_DOWNLOAD_PLAY;
     if(aRomInfo.saveInfo().isCheat())

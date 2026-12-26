@@ -18,7 +18,7 @@ STORAGE		?=	rpg
 ifeq ($(STORAGE),ace3dsp)
 STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -DWOOD162 -Wno-narrowing
 else
-STORAGE_DEFINES	:=	-D_STORAGE_$(STORAGE)
+STORAGE_DEFINES	:=	-D_STORAGE_$(STORAGE) -DWOOD162 -Wno-narrowing
 endif
 BUILD		:=	$(STORAGE)/build
 SOURCES		:=	source
@@ -46,9 +46,7 @@ LDFLAGS	=	-specs=../../specs/ds_arm9.specs -g $(ARCH) -B$(DEVKITARM)/lib/ -Wl,-M
 #---------------------------------------------------------------------------------
 # any extra libraries we wish to link with the project
 #---------------------------------------------------------------------------------
-ifeq ($(STORAGE),ace3dsp)
 COMPAT_OBJS	:= $(wildcard $(DEVKITARM)/lib/sysbase.o $(DEVKITARM)/lib/build_argv.o)
-endif
 export COMPAT_OBJS
 LIBS	:= $(COMPAT_OBJS) -lelm -lio$(STORAGE) -lunds9
 

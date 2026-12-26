@@ -48,17 +48,23 @@ void patchDSi(const char* aFileName,u32* aParams,u32 aSizeMask)
 }
 #endif
 
+#if defined(_STORAGE_ace3dsp)
 void patchHB(void)
 {
   CHbPatcher patcher;
   patcher.Patch();
 }
 
-#if defined(_STORAGE_ace3dsp)
 void patchHBExit(u32 aFlags)
 {
   CHbPatcher patcher;
   patcher.InstallExit(aFlags);
+}
+#else
+void patchHB(u32 aFlags)
+{
+  CHbPatcher patcher;
+  patcher.Patch(aFlags);
 }
 #endif
 

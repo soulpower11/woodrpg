@@ -31,6 +31,11 @@ void cRPGMaps::Write(u32 aValue)
   Check();
   if((iMapCurrent&0xffff)==0) ioRpgEraseFlash(iMapCurrent);
   ioRpgWriteFlash(iMapCurrent,&aValue,4);
+  if(ioRpgFlashFailed()) //game would read from wrong places of the card
+  {
+    showMsg(MSGID_LOADING,MSG_ERROR_MAP_COLOR);
+    while(true) ;
+  }
   iMapCurrent+=4;
 }
 
