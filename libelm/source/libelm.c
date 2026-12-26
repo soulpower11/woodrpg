@@ -144,67 +144,73 @@ static const char* _ELM_realpath(const char* path)
   return path;
 }
 
+// Names are UTF-8. mbrtowc() and wcrtomb() are not used: with newlib of today they know only ASCII
+// until setlocale() is called, and files with other letters in the name could not be opened.
 static TCHAR* _ELM_mbstoucs2(const char* src,size_t* len)
 {
-  mbstate_t ps={0};
-  wchar_t tempChar;
-  int bytes;
+  const unsigned char* in=(const unsigned char*)src;
   TCHAR* dst=CvtBuf;
-  while(src!='\0')
+  while(*in&&dst<CvtBuf+_MAX_LFN)
   {
-    bytes=mbrtowc(&tempChar,src,MB_CUR_MAX,&ps);
-    if(bytes>0)
+    unsigned long code=*in++;
+    int more=0;
+    if(code>=0xf0&&code<0xf8) { more=3; code&=0x07; }
+    else if(code>=0xe0&&code<0xf0) { more=2; code&=0x0f; }
+    else if(code>=0xc0&&code<0xe0) { more=1; code&=0x1f; }
+    else if(code>=0x80) more=-1;
+    while(more>0&&(*in&0xc0)==0x80)
     {
-      *dst=(TCHAR)tempChar;
-      src+=bytes;
-      dst++;
+      code=(code<<6)|(*in++&0x3f);
+      --more;
     }
-    else if(bytes==0)
-    {
-      break;
-    }
-    else
+    if(more) //not UTF-8
     {
       dst=CvtBuf;
       break;
     }
+    if(code>=0x10000)
+    {
+      if(dst+1>=CvtBuf+_MAX_LFN) break;
+      code-=0x10000;
+      *dst++=(TCHAR)(0xd800|(code>>10));
+      code=0xdc00|(code&0x3ff);
+    }
+    *dst++=(TCHAR)code;
   }
-  *dst='\0';
+  *dst=0;
   if(len) *len=dst-CvtBuf;
   return CvtBuf;
 }
 
 static size_t _ELM_ucs2tombs(char* dst,const TCHAR* src)
 {
-  mbstate_t ps={0};
-  size_t count=0;
-  int bytes;
-  char buff[MB_CUR_MAX];
-  int i;
-
-  while(*src != '\0')
+  char* start=dst;
+  while(*src)
   {
-    bytes=wcrtomb(buff,*src,&ps);
-    if(bytes<0)
+    unsigned long code=*src++;
+    if(code>=0xd800&&code<0xdc00&&*src>=0xdc00&&*src<0xe000) code=0x10000+((code-0xd800)<<10)+(*src++-0xdc00);
+    if(code<0x80) *dst++=(char)code;
+    else if(code<0x800)
     {
-      return -1;
+      *dst++=(char)(0xc0|(code>>6));
+      *dst++=(char)(0x80|(code&0x3f));
     }
-    if(bytes>0)
+    else if(code<0x10000)
     {
-      for(i=0;i<bytes;i++)
-      {
-        *dst++=buff[i];
-      }
-      src++;
-      count+=bytes;
+      *dst++=(char)(0xe0|(code>>12));
+      *dst++=(char)(0x80|((code>>6)&0x3f));
+      *dst++=(char)(0x80|(code&0x3f));
     }
     else
     {
-      break;
+      *dst++=(char)(0xf0|(code>>18));
+      *dst++=(char)(0x80|((code>>12)&0x3f));
+      *dst++=(char)(0x80|((code>>6)&0x3f));
+      *dst++=(char)(0x80|(code&0x3f));
     }
   }
-  *dst=L'\0';
-  return count;
+  *dst=0;
+  return dst-start;
 }
 
 int _ELM_errnoparse(struct _reent* r,int suc,int fail)
@@ -391,7 +397,7 @@ static void _ELM_fileinfo_to_stat(const TCHAR* path,const FILINFO* fi,struct sta
   st->st_gid=2;
   st->st_size=fi->fsize;
   st->st_mtime=_ELM_filetime_to_time(fi->ftime,fi->fdate);
-  st->st_spare1=fi->fattrib;
+  st->st_spare4[0]=fi->fattrib;
 }
 
 static int _ELM_chk_mounted(int disk)

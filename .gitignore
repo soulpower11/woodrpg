@@ -1,0 +1,16 @@
+build/
+/out/
+/compat/lib/
+/lib*/lib/
+/libunds/arm7/release/
+/libunds/arm9/release/
+/akloader/arm7/ace3dsp/
+/akloader/arm9/ace3dsp/
+/akmenu4/arm7/ace3dsp/
+/akmenu4/arm9/ace3dsp/
+/akmenu4/arm9/data/ace3dsp/
+*.elf
+*.nds
+*.DAT
+/fonts/*.pcf
+/dldi/ace3dsp_sd/game.dldi

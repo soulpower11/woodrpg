@@ -10,6 +10,7 @@
 
 .equ DLDI_ALLOCATED_SPACE,			32768
 
+	.type	_io_dldi_stub, %function
 _io_dldi_stub:
 
 dldi_start:

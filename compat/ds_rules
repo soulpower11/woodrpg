@@ -1,0 +1,23 @@
+# Drop-in replacement for devkitARM's ds_rules, using a stock arm-none-eabi GCC.
+export DEVKITPRO ?= $(DEVKITARM)
+export PATH := $(DEVKITARM)/bin:$(PATH)
+PREFIX := arm-none-eabi-
+export CC := $(PREFIX)gcc
+export CXX := $(PREFIX)g++
+export AS := $(PREFIX)as
+export AR := $(PREFIX)ar
+export OBJCOPY := $(PREFIX)objcopy
+COMPAT := -isystem $(DEVKITARM)/include -fcommon -Dstricmp=strcasecmp -fno-strict-aliasing -Wno-narrowing -Wno-unused -Wno-attributes -w
+export SYSOBJ9 := $(DEVKITARM)/lib/sysbase.o $(DEVKITARM)/lib/build_argv.o $(DEVKITARM)/lib/cxxsmall.o
+%.a:
+	@rm -f $@
+	$(AR) -rc $@ $^
+%.o: %.cpp
+	$(CXX) -std=gnu++98 -MMD -MP -MF $(DEPSDIR)/$*.d $(CXXFLAGS) $(COMPAT) -fpermissive -fno-threadsafe-statics -c $< -o $@
+%.o: %.c
+	$(CC) -std=gnu99 -fgnu89-inline -MMD -MP -MF $(DEPSDIR)/$*.d $(CFLAGS) $(COMPAT) -c $< -o $@
+%.o: %.s
+	$(CC) -MMD -MP -MF $(DEPSDIR)/$*.d -x assembler-with-cpp $(ASFLAGS) -c $< -o $@
+define bin2o
+	bin2o.sh $< $(@)
+endef

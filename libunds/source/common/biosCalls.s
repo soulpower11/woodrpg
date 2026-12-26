@@ -41,6 +41,7 @@
 	.global swiSoftReset
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiSoftReset, %function
 swiSoftReset:
 @---------------------------------------------------------------------------------
 	swi	0x00
@@ -50,6 +51,7 @@ swiSoftReset:
 	.global swiDelay
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiDelay, %function
 swiDelay:
 @---------------------------------------------------------------------------------
 	swi	0x03
@@ -59,6 +61,7 @@ swiDelay:
 	.global swiIntrWait
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiIntrWait, %function
 swiIntrWait:
 @---------------------------------------------------------------------------------
 	swi	0x04
@@ -68,6 +71,7 @@ swiIntrWait:
 	.global swiWaitForVBlank
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiWaitForVBlank, %function
 swiWaitForVBlank:
 @---------------------------------------------------------------------------------
 	swi	0x05
@@ -77,6 +81,7 @@ swiWaitForVBlank:
 	.global swiSleep
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiSleep, %function
 swiSleep:
 @---------------------------------------------------------------------------------
 	swi	0x07
@@ -86,6 +91,7 @@ swiSleep:
 	.global swiChangeSoundBias
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiChangeSoundBias, %function
 swiChangeSoundBias:
 @---------------------------------------------------------------------------------
 	swi	0x08
@@ -95,6 +101,7 @@ swiChangeSoundBias:
 	.global swiDivide
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiDivide, %function
 swiDivide:
 @---------------------------------------------------------------------------------
 	swi	0x09
@@ -104,6 +111,7 @@ swiDivide:
 	.global swiRemainder
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiRemainder, %function
 swiRemainder:
 @---------------------------------------------------------------------------------
 	swi	0x09
@@ -114,6 +122,7 @@ swiRemainder:
 	.global swiDivMod
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiDivMod, %function
 swiDivMod:
 @---------------------------------------------------------------------------------
 	push	{r2, r3}
@@ -127,6 +136,7 @@ swiDivMod:
 	.global swiCopy
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiCopy, %function
 swiCopy:
 @---------------------------------------------------------------------------------
 	swi	0x0B
@@ -136,6 +146,7 @@ swiCopy:
 	.global swiFastCopy
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiFastCopy, %function
 swiFastCopy:
 @---------------------------------------------------------------------------------
 	swi	0x0C
@@ -145,6 +156,7 @@ swiFastCopy:
 	.global swiSqrt
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiSqrt, %function
 swiSqrt:
 @---------------------------------------------------------------------------------
 	swi	0x0D
@@ -154,6 +166,7 @@ swiSqrt:
 	.global swiCRC16
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiCRC16, %function
 swiCRC16:
 @---------------------------------------------------------------------------------
 	swi	0x0E
@@ -163,6 +176,7 @@ swiCRC16:
 	.global swiIsDebugger
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiIsDebugger, %function
 swiIsDebugger:
 @---------------------------------------------------------------------------------
 	swi	0x0F
@@ -172,6 +186,7 @@ swiIsDebugger:
 	.global swiUnpackBits
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiUnpackBits, %function
 swiUnpackBits:
 @---------------------------------------------------------------------------------
 	swi	0x10
@@ -181,6 +196,7 @@ swiUnpackBits:
 	.global swiDecompressLZSSWram
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiDecompressLZSSWram, %function
 swiDecompressLZSSWram:
 @---------------------------------------------------------------------------------
 	swi	0x11
@@ -190,6 +206,7 @@ swiDecompressLZSSWram:
 	.global swiDecompressLZSSVram
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiDecompressLZSSVram, %function
 swiDecompressLZSSVram:
 @---------------------------------------------------------------------------------
 	swi	0x12
@@ -199,6 +216,7 @@ swiDecompressLZSSVram:
 	.global swiDecompressHuffman
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiDecompressHuffman, %function
 swiDecompressHuffman:
 @---------------------------------------------------------------------------------
 	swi	0x13
@@ -208,6 +226,7 @@ swiDecompressHuffman:
 	.global swiDecompressRLEWram
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiDecompressRLEWram, %function
 swiDecompressRLEWram:
 @---------------------------------------------------------------------------------
 	swi	0x14
@@ -217,6 +236,7 @@ swiDecompressRLEWram:
 	.global swiDecompressRLEVram
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiDecompressRLEVram, %function
 swiDecompressRLEVram:
 @---------------------------------------------------------------------------------
 	swi	0x15
@@ -231,6 +251,7 @@ swiDecompressRLEVram:
 	.global swiHalt
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiHalt, %function
 swiHalt:
 @---------------------------------------------------------------------------------
 	swi	0x06
@@ -240,6 +261,7 @@ swiHalt:
 	.global swiGetSineTable
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiGetSineTable, %function
 swiGetSineTable:
 @---------------------------------------------------------------------------------
 	swi	0x1A
@@ -249,6 +271,7 @@ swiGetSineTable:
 	.global swiGetPitchTable
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiGetPitchTable, %function
 swiGetPitchTable:
 @---------------------------------------------------------------------------------
 	swi	0x1B
@@ -258,6 +281,7 @@ swiGetPitchTable:
 	.global swiGetVolumeTable
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiGetVolumeTable, %function
 swiGetVolumeTable:
 @---------------------------------------------------------------------------------
 	swi	0x1C
@@ -277,6 +301,7 @@ swiGetVolumeTable:
 	.global	swiSwitchToGBAMode
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiSwitchToGBAMode, %function
 swiSwitchToGBAMode:
 @---------------------------------------------------------------------------------
 	mov	r0, #0x40
@@ -287,6 +312,7 @@ swiSwitchToGBAMode:
 	.global swiSetHaltCR
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiSetHaltCR, %function
 swiSetHaltCR:
 @---------------------------------------------------------------------------------
 	mov	r2, r0
@@ -304,6 +330,7 @@ swiSetHaltCR:
 	.global swiWaitForIRQ
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiWaitForIRQ, %function
 swiWaitForIRQ:
 @---------------------------------------------------------------------------------
 	swi	0x06
@@ -313,6 +340,7 @@ swiWaitForIRQ:
 	.global swiDecodeDelta8
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiDecodeDelta8, %function
 swiDecodeDelta8:
 @---------------------------------------------------------------------------------
 	swi	0x16
@@ -322,6 +350,7 @@ swiDecodeDelta8:
 	.global swiDecodeDelta16
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiDecodeDelta16, %function
 swiDecodeDelta16:
 @---------------------------------------------------------------------------------
 	swi	0x18
@@ -331,6 +360,7 @@ swiDecodeDelta16:
 	.global swiSetHaltCR
 	.thumb_func
 @---------------------------------------------------------------------------------
+	.type	swiSetHaltCR, %function
 swiSetHaltCR:
 @---------------------------------------------------------------------------------
 	swi	0x1F
