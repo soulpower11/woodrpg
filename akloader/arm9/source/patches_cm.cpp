@@ -1403,6 +1403,19 @@ void CDsPatcher::FixBugs(void)
 #endif
     }
   }
+  else if(0x00545059==GameCodeAll()) //YPT*: Puppy Palace
+  {
+    // bug of the game: it reads 2 bytes of the save file into its stack and does not wait. They arrive when another function uses
+    // this place. Now they go to the place for the result, which is written after that.
+    for(u32* ii=(u32*)__NDSHeader->arm9destination;ii<(u32*)(__NDSHeader->arm9destination+__NDSHeader->arm9binarySize-8);++ii)
+    {
+      if(0xe5953000==ii[0]&&0xe28d1014==ii[1]&&0xe3a02002==ii[2]) //ldr r3, [r5]|add r1, sp, #0x14|mov r2, #2
+      {
+        PatchMem(KArm9,s32(ii+1),0xe285100c); //add r1, r5, #0xc
+        break;
+      }
+    }
+  }
   else if(0x45545559==GameCode()) //"Ultimate Mortal Kombat (USA) (En,Fr,De,Es,It)"
   {
     if(IsDMA())

@@ -13,6 +13,7 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 Games which do not start in 1.64 and work now, on all cards:
 
 - Emily the Strange - Strangerous
+- Puppy Palace
 
 Menu:
 
