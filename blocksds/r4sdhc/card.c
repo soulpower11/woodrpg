@@ -7,7 +7,7 @@ typedef unsigned char u8; typedef unsigned int u16; typedef unsigned long u32;
 #if defined(CARD_C)
 #define VERSION 0x574f040c
 #elif defined(CARD_D) /* N5, this program drives the memory card */
-#define VERSION 0x574f0451
+#define VERSION 0x574f0461
 #else
 #define VERSION 0x574f0400
 #endif
@@ -26,12 +26,14 @@ __xdata __at(0x6f98) u8 reply[5];
 __xdata __at(0x6fc0) u32 from[PIECES];          /* pieces of the file: number of its first sector, and where it is */
 __xdata __at(0x7470) u32 where[PIECES];
 #else
-extern void boot(void),receive(void),busy(void),done(void),done_bytes(void),take(void),fetch(void),store(void);
+extern void boot(void),receive(void),busy(void),done(void),done_bytes(void),take(void);
 #ifdef CARD_D
+extern __data u8 open;                          /* 0 - nothing, 1 - the memory card gives one sector after the other, 2 - it takes them */
+extern void start(u8 n); extern u8 fetch(void),store(void); /* 0: not done */
 #define done_direct done_bytes                  /* the sector is always in the buffer */
 __xdata __at(0x0001) u8 kind;                   /* from the start program, 1: the memory card takes numbers of sectors, otherwise bytes */
 #else
-extern void done_direct(void);
+extern void done_direct(void),fetch(void),store(void);
 #endif
 #define PIECES 500
 __xdata __at(0x0800) u8 buf[512];
@@ -105,7 +107,12 @@ static void store(void)
 }
 #elif defined(CARD_D)
 static void address(u32 s) {if(kind!=1) s<<=9;req[0]=s>>24;req[1]=s>>16;req[2]=s>>8;req[3]=s;}
-static void get(u32 s,u8 how) {how;address(s);fetch();}
+static void get(u32 s,u8 how)
+{
+  how;
+  do if(open!=1||s!=next) {address(s);start(18);} while(!fetch());
+  next=s+1;
+}
 #else
 static void address(u32 s) {req[0]=s>>24;req[1]=s>>16;req[2]=s>>8;req[3]=s;}
 static void get(u32 s,u8 how) /* 3: for the DS, 4: to the buffer */
@@ -125,7 +132,8 @@ static void put(u32 s)
   if(last!=2||s!=next) do {stop();address(s);last=2;} while(!command(25));
   next=s+1; store();
 #elif defined(CARD_D)
-  address(s); store();
+  do if(open!=2||s!=next) {address(s);start(25);} while(!store());
+  next=s+1;
 #else
   address(s); req[4]=0;
   if(last!=2) {req[5]=0;next=0xffffffff;} else {req[5]=s==next?1:2;next=s+1;}

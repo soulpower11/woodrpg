@@ -23,7 +23,7 @@ Cards with the same name can have different hardware. So each file has a program
 | `own_c.bin` | like B with other pins and another clock | 574F040C | R4 SDHC |
 | `own_n5b.bin` | like B, some wires at other places | 574F0400 | not known, see below |
 | `own_n5c.bin` | like C, some wires at other places | 574F040C | N5, 2 GB and 32 GB |
-| `own_n5d.bin` | no second chip, the controller drives the memory card | 574F0451 | N5, 2 GB and 4 GB |
+| `own_n5d.bin` | no second chip, the controller drives the memory card | 574F0461 | N5, 2 GB and 4 GB |
 
 The clones of N5 run Wood on real cards, but it is not known which of their two programs they took. `own_n5b.bin` is not tested on an N5.
 

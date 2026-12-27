@@ -79,6 +79,29 @@ void writeSector(u32 sector,const u32* p)
   }
   writeCard(sector,p);
 }
+// Sectors that belong together, up to 16. R4 SDHC and N5 (addresses are sectors) write fast as long as nothing is read between: what is the
+// same at the start is left out, the rest is written in one go. After a different piece the next ones are most likely different too
+static u32 trust,trusted;
+static void writeSectors(u32 sector,const u32* p,u32 count)
+{
+  u32 ii=0;
+  if(shift) {for(;ii<count;++ii) writeSector(sector+ii,p+ii*128);return;}
+  sector=cardSector(sector);
+  if(trust) --trust;
+  else
+  {
+    for(;ii<count;++ii)
+    {
+      readCard(sector+ii,compare);
+      u32 jj=0;
+      while(jj<128&&compare[jj]==p[ii*128+jj]) ++jj;
+      if(jj<128) break;
+    }
+    trusted=ii?0:trusted?3:1;
+    trust=trusted;
+  }
+  for(;ii<count;++ii) writeCard(sector+ii,p+ii*128);
+}
 #else
 void writeSector(u32 sector,const u32* p) {writeCard(cardSector(sector),p);}
 #endif
@@ -90,7 +113,11 @@ static void copySectors(u32 to,u32 from,u32 count)
     u32 part=BUFFER_SIZE/512;
     if(part>count) part=count;
     for(u32 ii=0;ii<part;++ii) readSector(from+ii,BUFFER+ii*128);
+#ifdef CARD_COMPARE
+    writeSectors(to,BUFFER,part);
+#else
     for(u32 ii=0;ii<part;++ii) writeSector(to+ii,BUFFER+ii*128);
+#endif
     to+=part;from+=part;count-=part;
   }
 }
@@ -123,7 +150,12 @@ static void savePiece(u32 ii,const u32* p)
   u32 count=(pack(PACK_OUT,(const u16*)p,(PACK_SECTORS-1)*256)+255)>>8;
   table.piece[ii]=packEnd+1;
   if(count) p=(const u32*)PACK_OUT; else {count=PACK_SECTORS;table.piece[ii]|=PIECE_RAW;}
+#ifdef CARD_COMPARE
+  writeSectors(DATA(packEnd),p,count);
+  packEnd+=count;
+#else
   for(;count;--count,p+=128) writeSector(DATA(packEnd++),p);
+#endif
 }
 
 static void save(u32 data,const u32* p,u32 sectors)
@@ -634,6 +666,10 @@ static u32 saveCopy(u32 to,u32 from) //sectors of the state file, 0 - the save f
       if(from) readSector(from+pos+ii,p); else readCard(mapSector(saveMap.map.run,saveMap.map.runs,pos+ii),p);
       for(u32 jj=0;jj<128;++jj) sum=sum*33+p[jj];
     }
+#ifdef CARD_COMPARE
+    if(to&&to!=SAVE_SUM) writeSectors(to+pos,BUFFER,part);
+    else
+#endif
     if(to!=SAVE_SUM) for(u32 ii=0;ii<part;++ii)
     {
       if(to) writeSector(to+pos+ii,BUFFER+ii*128); else writeCard(mapSector(saveMap.map.run,saveMap.map.runs,pos+ii),BUFFER+ii*128);
