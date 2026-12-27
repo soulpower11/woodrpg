@@ -1772,7 +1772,8 @@ void CDsiPatcher::PatchFlashCardCheck(void)
     //patch "5325 - Mario vs. Donkey Kong - Mini-Land Mayhem (USA) (En,Fr,Es) (Rev 1) (NDSi Enhanced)"
     case 0x45473256: //V2GE
       //not compressed
-      PatchOverlay13(0x02050cf4,KDsiProtMe,0x0204e734,true);
+      if(2==__NDSHeader->romversion) PatchOverlay13(0x020516b0,KDsiProtMe,0x0204f0e4,true); //rev 2: the code is at another place
+      else PatchOverlay13(0x02050cf4,KDsiProtMe,0x0204e734,true);
       break;
     //patch "5364 - Tron Evolution (Europe) (En,Fr,De,Es,It,Nl) (NDSi Enhanced)"
     case 0x56455456: //VTEV

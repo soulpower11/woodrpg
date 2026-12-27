@@ -55,6 +55,7 @@ New card:
 - R4 SDHC of r4sdhc.com and ndslr4.com, all three kinds of its hardware: games, saves, sleep, soft reset, in-game menu and save states, also with memory cards bigger than 4 GB. The program for the controller in the card is written new, nothing of the stock kernel is needed
 
 Fixed:
+- All cards: Mario vs. Donkey Kong - Mini-Land Mayhem! (USA, Rev 2) froze before the first level
 - R4iLS: soft reset and the in-game menu did not work if only `_DSMENU.DAT` was on the memory card
 - Acekard 2: soft reset and the in-game menu did not work with only `AKMENU4.NDS`. Acekard 2, r4ids.cn and the clones have their own zips now
 - Original R4: files behind the first 4 GB of the memory card are refused. The card can not reach them, and a write would have damaged other files

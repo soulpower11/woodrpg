@@ -42,6 +42,10 @@ Acekard 2, r4ids.cn and the clones of Acekard 2:
   Acekard 2 with only `AKMENU4.NDS`. Now each build looks for its own file, and the one for clones is content with either. In-game menu, reset
   and save states are tested in an emulator, Acekard 2 and r4ids.cn also work on real cards
 
+All cards:
+
+- Mario vs. Donkey Kong - Mini-Land Mayhem! (USA, Rev 2) froze before the first level. The patch for the game was only right for Rev 1
+
 All cards with save states:
 
 - Games start faster when "Save States" is on. The in-game menu and its skin were written to the memory card at every start, now only when
