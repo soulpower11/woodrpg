@@ -344,6 +344,7 @@ CDsiPatcher::CDsiPatcher(const char* aFileName,u32* aParams,u32 aSizeMask): CPat
 
 void CDsiPatcher::Patch(void)
 {
+  KeepLow();
   PatchDumbSave();
   FixBugs();
   if(!IsProtection())
@@ -427,4 +428,21 @@ CDsiPatcher::TType CDsiPatcher::Type(void)
       return EType2;
   }
   return EType0;
+}
+
+// The start code of some games ("Emily the Strange - Strangerous") fills the memory before 0x2004000 with zeroes, and does not use
+// it after that. The patches are there. Address and size follow each other, with size 0 nothing is filled.
+// Itcm is no other place for them: this game loads code to 0x1001020-0x10075b8 when a new game starts.
+void CDsiPatcher::KeepLow(void)
+{
+  const u32 start=__NDSHeader->arm9destination,entry=__NDSHeader->arm9executeAddress;
+  if(start!=0x2004000||entry<start||entry-start>0x3c00) return;
+  for(const u32* ii=(const u32*)(entry&~3);ii<(const u32*)(entry&~3)+0x100;++ii)
+  {
+    if(ii[0]>=0x2000000&&ii[0]<0x2004000&&!(ii[0]&3)&&ii[1]==0x2004000-ii[0])
+    {
+      PatchMem(KArm9,s32(ii+1),0);
+      return;
+    }
+  }
 }

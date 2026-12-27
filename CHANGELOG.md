@@ -10,6 +10,10 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 
 ## 1.65
 
+Games which do not start in 1.64 and work now, on all cards:
+
+- Emily the Strange - Strangerous
+
 Menu:
 
 - No more broken picture for a moment before "Loading" at the start of a game, on all cards

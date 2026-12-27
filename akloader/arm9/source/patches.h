@@ -364,6 +364,7 @@ class CDsiPatcher: public CPatcher
   private: //common
     void PatchFlashCardCheck(void);
     TType Type(void);
+    void KeepLow(void);
     void FixRam(void);
     void PatchDumbSave(void);
     void FixBugs(void);
