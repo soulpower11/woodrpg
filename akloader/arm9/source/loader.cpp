@@ -80,7 +80,7 @@ bool loadFile(const char* filename,u32& originSpeed,u32& changedSpeed,u32& sizeM
 #else
   if(strstr(filename,"/_ds_menu.dat")
 #if defined(KERNEL_FILE_2)
-    ||strstr(filename,"/_dsmenu.dat")
+    ||strstr(filename,_MENU_NAME_2)
 #endif
   )
 #endif

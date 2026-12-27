@@ -36,6 +36,8 @@
 #define SFN_KERNEL                  "fat0:/scfw.sc"
 #elif defined(_KERNEL_edgei)
 #define SFN_KERNEL                  "fat0:/dsedgei.dat"
+#elif defined(_KERNEL_acekard2)
+#define SFN_KERNEL                  "fat0:/akmenu4.nds"
 #elif defined(_KERNEL_gateway) //Gateway Blue, hardware of Ace3DS+
 #define SFN_KERNEL                  "fat0:/_dsmenu.dat"
 #elif defined(_STORAGE_dstt)
@@ -48,6 +50,8 @@
 #define SFN_KERNEL                  "fat0:/_ds_menu.dat"
 #if defined(_STORAGE_ace3dsp) && !defined(_STORAGE_r4ds) && !defined(_STORAGE_ak2) && !defined(_KERNEL_ex4ds)
 #define SFN_KERNEL_2                "fat0:/_dsmenu.dat" //R4iLS starts this one, the other can be missing there
+#elif defined(_KERNEL_ak2clone)
+#define SFN_KERNEL_2                "fat0:/akmenu4.nds" //clones of Acekard 2 start one or the other
 #endif
 #endif
 #if defined(_STORAGE_r4)

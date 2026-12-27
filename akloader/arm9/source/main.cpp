@@ -45,7 +45,7 @@
 #include "reset.h"
 #include "../../share/gamecode.h"
 
-#if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)
+#if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i) || defined(_KERNEL_acekard2)
 #define _MENU_NAME "/akmenu4.nds"
 #elif defined(_KERNEL_ttmenu)
 #define _MENU_NAME "/ttmenu.dat"
@@ -72,7 +72,7 @@
 static bool isKernel(const char* filename)
 {
 #if defined(KERNEL_FILE_2)
-    if(NULL!=strstr(filename,"/_dsmenu.dat")) return true;
+    if(NULL!=strstr(filename,_MENU_NAME_2)) return true;
 #endif
     return NULL!=strstr(filename,_MENU_NAME);
 }

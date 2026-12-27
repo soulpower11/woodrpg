@@ -1,11 +1,12 @@
 #!/bin/sh
 # Usage: ./build_blocksds.sh [card]   card: ace3dsp (Ace3DS+ / R4iLS, default), gateway (Gateway Blue), r4 (original R4), dstt (r4i-sdhc.com),
 #   ttmenu (original DSTT), scfw (SuperCard DSONE SDHC, DSONEi), ezp (EZ-Flash Parallel)
-#   dspico (DSpico), ex4ds (EX4DS) ak2 (Acekard 2, R4iTT and others with BL2CK OS)
+#   dspico (DSpico), ex4ds (EX4DS)
+#   ak2 (Acekard 2 / 2.1 / 2i), r4ids (r4ids.cn), ak2clone (R4iTT and others with BL2CK OS)
 #   amaze3ds (Amaze3DS), edgei (EDGEi) or r4dspro (r4dspro.com)
 # Builds the game loader (arm-none-eabi-gcc, newlib), the menu (BlocksDS) and folder __rpg.
 # BLOCKSDS and WONDERFUL_TOOLCHAIN may be set. bdftopcf is needed for the fonts.
-# Result: out/ (or out-gateway/, out-r4/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/, out-ex4ds/, out-ak2/, out-amaze3ds/, out-edgei/, out-r4dspro/) with the kernel files and __rpg, ready for the memory card
+# Result: out/ (or out-gateway/, out-r4/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/, out-ex4ds/, out-ak2/, out-r4ids/, out-ak2clone/, out-amaze3ds/, out-edgei/, out-r4dspro/) with the kernel files and __rpg, ready for the memory card
 set -e
 cd "$(dirname "$0")"; P=$PWD; CARD=${1:-ace3dsp}; KERNEL=
 case $CARD in
@@ -17,7 +18,9 @@ case $CARD in
   scfw) OUT=out-scfw; BUILD=build-scfw; FILES=SCFW.SC; CARD=dstt; KERNEL=scfw;;
   ezp) OUT=out-ezp; BUILD=build-ezp; FILES=EZDS.dat;;
   ex4ds) OUT=out-ex4ds; BUILD=build-ex4ds; FILES=_DS_MENU.DAT; CARD=ace3dsp; KERNEL=ex4ds;; # hardware of Ace3DS+, other key
-  ak2) OUT=out-ak2; BUILD=build-ak2; FILES="_DS_MENU.DAT AKMENU4.NDS";;
+  ak2) OUT=out-ak2; BUILD=build-ak2; FILES=AKMENU4.NDS; KERNEL=acekard2;;
+  r4ids) OUT=out-r4ids; BUILD=build-r4ids; FILES=_DS_MENU.DAT; CARD=ak2; KERNEL=r4ids;; # like ak2, other boot file
+  ak2clone) OUT=out-ak2clone; BUILD=build-ak2clone; FILES="_DS_MENU.DAT AKMENU4.NDS"; CARD=ak2; KERNEL=ak2clone;; # like ak2, some start one file and some the other
   amaze3ds) OUT=out-amaze3ds; BUILD=build-amaze3ds; FILES=_DS_MENU.DAT; CARD=ak2; KERNEL=amaze3ds;; # like ak2, other start address
   edgei) OUT=out-edgei; BUILD=build-edgei; FILES=DSEDGEI.DAT; CARD=ak2; KERNEL=edgei;; # like ak2, other boot file
   r4dspro) OUT=out-r4dspro; BUILD=build-r4dspro; FILES=_DS_MENU.DAT; CARD=ak2; KERNEL=r4dspro;; # like ak2, but writes of many sectors break the file system

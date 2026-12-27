@@ -51,6 +51,8 @@ class CAceMap
 #define KERNEL_FILE "fat0:/scfw.sc"
 #elif defined(_KERNEL_edgei) //hardware of Acekard 2
 #define KERNEL_FILE "fat0:/dsedgei.dat"
+#elif defined(_KERNEL_acekard2)
+#define KERNEL_FILE "fat0:/akmenu4.nds"
 #elif defined(_KERNEL_gateway) //Gateway Blue, hardware of Ace3DS+
 #define KERNEL_FILE "fat0:/_dsmenu.dat"
 #elif defined(_STORAGE_dstt)
@@ -63,6 +65,10 @@ class CAceMap
 #define KERNEL_FILE "fat0:/_ds_menu.dat"
 #if !defined(_STORAGE_r4ds) && !defined(_STORAGE_ak2) && !defined(_KERNEL_ex4ds)
 #define KERNEL_FILE_2 "fat0:/_dsmenu.dat" //R4iLS starts this one, the other can be missing there
+#define _MENU_NAME_2 "/_dsmenu.dat"
+#elif defined(_KERNEL_ak2clone)
+#define KERNEL_FILE_2 "fat0:/akmenu4.nds" //clones of Acekard 2 start one or the other
+#define _MENU_NAME_2 "/akmenu4.nds"
 #endif
 #endif
 

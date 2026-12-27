@@ -57,6 +57,8 @@ jobs:
           ./build_blocksds.sh dspico
           ./build_blocksds.sh ex4ds
           ./build_blocksds.sh ak2
+          ./build_blocksds.sh r4ids
+          ./build_blocksds.sh ak2clone
           ./build_blocksds.sh amaze3ds
           ./build_blocksds.sh edgei
           ./build_blocksds.sh r4dspro
@@ -74,12 +76,14 @@ jobs:
           (cd out-ezp && zip -qr "../packages/Wood_${VERSION}_EZ-Flash_Parallel.zip" .)
           (cd out-dspico && zip -qr "../packages/Wood_${VERSION}_DSpico.zip" .)
           (cd out-ex4ds && zip -qr "../packages/Wood_${VERSION}_EX4DS.zip" .)
-          (cd out-ak2 && zip -qr "../packages/Wood_${VERSION}_Acekard2_R4iTT.zip" .)
+          (cd out-ak2 && zip -qr "../packages/Wood_${VERSION}_Acekard2.zip" .)
+          (cd out-r4ids && zip -qr "../packages/Wood_${VERSION}_r4ids.cn.zip" .)
+          (cd out-ak2clone && zip -qr "../packages/Wood_${VERSION}_Acekard2_Clones.zip" .)
           (cd out-amaze3ds && zip -qr "../packages/Wood_${VERSION}_Amaze3DS.zip" .)
           (cd out-edgei && zip -qr "../packages/Wood_${VERSION}_EDGEi.zip" .)
           (cd out-r4dspro && zip -qr "../packages/Wood_${VERSION}_R4DSPro.zip" .)
           cp .github/release.md packages/release.md
-          sha256sum packages/*.zip out/*.DAT out-gateway/*.DAT out-r4/*.DAT out-dstt/*.DAT out-ttmenu/*.DAT out-scfw/*.SC out-ezp/*.dat out-dspico/*.nds out-ex4ds/*.DAT out-ak2/*.DAT out-ak2/*.NDS out-amaze3ds/*.DAT out-edgei/*.DAT out-r4dspro/*.DAT | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum packages/*.zip out/*.DAT out-gateway/*.DAT out-r4/*.DAT out-dstt/*.DAT out-ttmenu/*.DAT out-scfw/*.SC out-ezp/*.dat out-dspico/*.nds out-ex4ds/*.DAT out-ak2/*.NDS out-r4ids/*.DAT out-ak2clone/*.DAT out-ak2clone/*.NDS out-amaze3ds/*.DAT out-edgei/*.DAT out-r4dspro/*.DAT | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: Wood_${{ steps.version.outputs.version }}

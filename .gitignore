@@ -16,11 +16,15 @@ build/
 /out-dspico/
 /out-ex4ds/
 /out-ak2/
+/out-ak2clone/
+/out-r4ids/
 /out-r4dspro/
 /out-amaze3ds/
 /out-edgei/
 /blocksds/build-ex4ds/
 /blocksds/build-ak2/
+/blocksds/build-ak2clone/
+/blocksds/build-r4ids/
 /blocksds/build-r4dspro/
 /blocksds/build-amaze3ds/
 /blocksds/build-edgei/
