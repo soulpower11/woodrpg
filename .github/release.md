@@ -42,6 +42,7 @@ Back up your saves and old kernel files first, then copy everything in the zip t
 > **The driver for homebrew has a new name.** It was `__rpg/game.dldi` for all cards, now each card has its own, such as `ace3dsp_sd.dldi` or `dstt_sd.dldi`. Copy the new `__rpg` folder together with the new boot file. The old `game.dldi` is not used any more and can be deleted, unless an older kernel is on the memory card too. Games, saves and save states are not affected.
 
 ## New in 1.65
+New cards:
 - EZ-Flash Parallel. Compared with the official kernel 1.06:
   - Faster menu and loading of games. **Reading inside a game is not faster**, games that stutter because of it can still do so
   - Sleep works with a closed lid
@@ -55,12 +56,17 @@ Back up your saves and old kernel files first, then copy everything in the zip t
 - Acekard 2, R4iTT and other cards for BL2CK OS
 - Amaze3DS and EDGEi
 - R4DSPro (r4dspro.com)
-- No more broken picture for a moment before "Loading", on all cards
-- Two games which do not start in 1.64 work now, on all cards: Emily the Strange - Strangerous and Puppy Palace
-- Music is not distorted any more after the in-game menu was open
-- The clock in the menu does not stand still any more
 - States made on EZ-Flash Parallel can be loaded on every card with 1.65, but not with 1.64 or 1.64.1
-- Only small changes for the other cards
+- Only the fixes below for the cards that 1.64 and 1.64.1 already had
+
+## Fixed from 1.64 to 1.65
+On all cards:
+- Emily the Strange - Strangerous did not start
+- Puppy Palace did not start
+- Music was distorted after the in-game menu was open
+- The clock in the menu stood still
+- Broken picture for a moment before "Loading" at the start of a game
+- Empty screen if the memory card can not be used: now there is a message
 
 ## New in 1.64.1
 - DSTT (`TTMENU.DAT`) and SuperCard DSONE SDHC / DSONEi (`SCFW.SC`)
