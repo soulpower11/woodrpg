@@ -25,6 +25,7 @@ also makes a draft of a release with them, or of a pre-release. The commit can b
 ## Single parts
 - Code that goes into games: `akloader/patches/build_card.sh ace3dsp` (or `r4ds`, `dstt`, `ezp`, `dspico`, `ak2`), save states:
   `akloader/patches/rts/build.sh`. Only needed after a change, the results are in the repository.
+  `build.sh ezp` takes the compiler of BlocksDS by itself: the menu for the EZ-Flash Parallel is too big with the other one.
 - Loader: `make -C akloader/arm9 STORAGE=ace3dsp` and `make -C akloader/arm7 STORAGE=ace3dsp`.
 - Menu: `make -C blocksds`, it takes the result. `LOADER_DIR=folder` uses other `akloader_arm9.bin` and
   `akloader_arm7.bin`, for example the ones of an official kernel, to compare. They are not in this repository.
