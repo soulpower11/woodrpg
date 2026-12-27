@@ -36,7 +36,7 @@ New cards:
 - **Gateway Blue** (`_DSMENU.DAT`), the blue DS card that came with the Gateway 3DS: the same hardware as Ace3DS+.
   **Not tested on a real card yet**, only in an emulator
 - **Original R4** (`_DS_MENU.DAT`), the first R4 for cards up to 2 GB: now with in-game menu and save states.
-  **Not tested on a real card yet**, only in an emulator
+  Tested on a real card, but only with very few games
 - **EX4DS** (`_DS_MENU.DAT`): the same hardware as Ace3DS+. The players for movies and music of its own kernel are not included.
   **Not tested on a real card yet**, only in an emulator
 - **Acekard 2, R4iTT** and other cards for BL2CK OS (`_DS_MENU.DAT`, `AKMENU4.NDS`), with in-game menu and save states.

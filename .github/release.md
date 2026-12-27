@@ -14,9 +14,9 @@ Download the zip for your card. **A file for another card can damage yours**, so
 | EZ-Flash Parallel | `Wood_1.65_EZ-Flash_Parallel.zip` | Yes, a few games |
 | DSpico | `Wood_1.65_DSpico.zip` | Yes, very few games |
 | Gateway Blue (blue DS card of the Gateway 3DS) | `Wood_1.65_Gateway_Blue.zip` | **No** |
-| Original R4 (the first one, memory cards up to 2 GB) | `Wood_1.65_R4.zip` | **No** |
+| Original R4 (the first one, memory cards up to 2 GB) | `Wood_1.65_R4.zip` | Yes, very few games |
 | EX4DS | `Wood_1.65_EX4DS.zip` | **No** |
-| Acekard 2 / 2.1 / 2i, R4iTT and other cards for BL2CK OS (list below) | `Wood_1.65_Acekard2_R4iTT.zip` | **No** |
+| Acekard 2 / 2.1 / 2i, R4iTT and other cards for BL2CK OS (list below) | `Wood_1.65_Acekard2_R4iTT.zip` | Only r4ids.com |
 | Amaze3DS | `Wood_1.65_Amaze3DS.zip` | **No** |
 | EDGEi | `Wood_1.65_EDGEi.zip` | **No** |
 | R4DSPro (r4dspro.com) | `Wood_1.65_R4DSPro.zip` | **No** |
