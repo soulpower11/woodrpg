@@ -1,6 +1,6 @@
 # Save states (real time save)
 
-In-game menu with four slots for each game and one for quick keys, cards r4i-sdhc.com (`dstt`), Ace3DS+ (`ace3dsp`) and EZ-Flash Parallel (`ezp`),
+In-game menu with four slots for each game and one for quick keys, cards r4i-sdhc.com (`dstt`), Ace3DS+ (`ace3dsp`), EZ-Flash Parallel (`ezp`) and DSpico (`dspico`),
 also in DSi enhanced games (Pokemon Black 2 works on real cards).
 
 - Settings, page Patches: "Save States" on. "Reset in Game" must be on too.

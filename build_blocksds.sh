@@ -1,9 +1,10 @@
 #!/bin/sh
 # Usage: ./build_blocksds.sh [card]   card: ace3dsp (Ace3DS+ / R4iLS, default), dstt (r4i-sdhc.com),
 #   ttmenu (original DSTT), scfw (SuperCard DSONE SDHC, DSONEi), ezp (EZ-Flash Parallel)
+#   dspico (DSpico)
 # Builds the game loader (arm-none-eabi-gcc, newlib), the menu (BlocksDS) and folder __rpg.
 # BLOCKSDS and WONDERFUL_TOOLCHAIN may be set. bdftopcf is needed for the fonts.
-# Result: out/ (or out-dstt/, out-ttmenu/, out-scfw/, out-ezp/) with the kernel files and __rpg, ready for the memory card
+# Result: out/ (or out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/) with the kernel files and __rpg, ready for the memory card
 set -e
 cd "$(dirname "$0")"; P=$PWD; CARD=${1:-ace3dsp}; KERNEL=
 case $CARD in
@@ -12,9 +13,10 @@ case $CARD in
   ttmenu) OUT=out-ttmenu; BUILD=build-ttmenu; FILES=TTMENU.DAT; CARD=dstt; KERNEL=ttmenu;; # same hardware, other boot file
   scfw) OUT=out-scfw; BUILD=build-scfw; FILES=SCFW.SC; CARD=dstt; KERNEL=scfw;;
   ezp) OUT=out-ezp; BUILD=build-ezp; FILES=EZDS.dat;;
+  dspico) OUT=out-dspico; BUILD=build-dspico; FILES=_picoboot.nds;;
   *) echo "unknown card: $CARD"; exit 1;;
 esac
-export DEVKITARM=$P/compat DEVKITPRO=$P/compat LIBUNDS=$P/libunds LIBELM=$P/libelm LIBIOACE3DSP=$P/libioace3dsp LIBIODSTT=$P/libiodstt LIBIOEZP=$P/libioezp STORAGE=$CARD KERNEL
+export DEVKITARM=$P/compat DEVKITPRO=$P/compat LIBUNDS=$P/libunds LIBELM=$P/libelm LIBIOACE3DSP=$P/libioace3dsp LIBIODSTT=$P/libiodstt LIBIOEZP=$P/libioezp LIBIODSPICO=$P/libiodspico STORAGE=$CARD KERNEL
 sh compat/setup.sh
 for d in libunds libelm libio$CARD; do make -s -C $d; done
 # driver for homebrew: a file of it is in __rpg, the loader has its own for a card with a file for other hardware

@@ -6,6 +6,8 @@ build/
 /blocksds/build-ttmenu/
 /out-scfw/
 /out-ezp/
+/out-dspico/
+/blocksds/build-dspico/
 /blocksds/build-ezp/
 /blocksds/build-scfw/
 __pycache__/
@@ -25,8 +27,11 @@ __pycache__/
 /dldi/ace3dsp_sd/game.dldi
 /dldi/dstt_sd/game.dldi
 /dldi/ezp_sd/game.dldi
+/dldi/dspico_sd/game.dldi
 /akloader/arm7/dstt/
 /akloader/arm9/dstt/
 /akloader/arm7/ezp/
 /akloader/arm9/ezp/
+/akloader/arm7/dspico/
+/akloader/arm9/dspico/
 akloader/arm9/data/*/driver.bin

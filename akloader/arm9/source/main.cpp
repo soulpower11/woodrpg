@@ -55,6 +55,8 @@
 #define _MENU_NAME "/r4.dat"
 #elif defined(_STORAGE_ezp)
 #define _MENU_NAME "/ezds.dat"
+#elif defined(_STORAGE_dspico)
+#define _MENU_NAME "/_picoboot.nds"
 #elif defined(_STORAGE_r4)
 #define _MENU_NAME "/_ds_menu.dat"
 #elif defined(_STORAGE_r4idsn)

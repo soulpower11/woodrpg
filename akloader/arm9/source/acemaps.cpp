@@ -99,7 +99,7 @@ void CAceMap::Apply(u32* aStart,u32* aEnd) const
   }
 }
 
-#if !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp) //kernel is not encrypted there
+#if !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp) && !defined(_STORAGE_dspico) //kernel is not encrypted there
 static void aceCommand(u8* aCommand,u8 anId,u32 aValue)
 {
   aCommand[7]=anId;

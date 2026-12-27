@@ -2,6 +2,8 @@
 #include "card_dstt.h"
 #elif defined(CARD_ezp)
 #include "card_ezp.h"
+#elif defined(CARD_dspico)
+#include "card_dspico.h"
 #else
 #include "card_ace3dsp.h"
 #endif

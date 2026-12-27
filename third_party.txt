@@ -1,7 +1,7 @@
 Drivers for the memory cards. They are written for this kernel, but the commands of the cards were taken from these projects,
 and parts in dldi/ are their files. Our files are not the original software and are GPL3. These projects have the zlib license:
 
-- LNH-team/pico-loader: EZ-Flash Parallel, DSTT
+- LNH-team/pico-loader, dspico-dldi, dspico-firmware: EZ-Flash Parallel, DSpico, DSTT
   Copyright (c) 2025 LNH team
 - DS-Homebrew/DLDI (blocksds): Ace3DS+, DSTT. Its driver ez5n is for EZ-Flash Parallel
   Copyright (c) 2023-2024 lifehackerhansol

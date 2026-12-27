@@ -8,7 +8,7 @@ authors of Wood. What is not included is listed in the changelog.
 - [blocksds/BUILDING.md](blocksds/BUILDING.md): how to build it with BlocksDS
 - [akloader/patches/rts/README.md](akloader/patches/rts/README.md): in-game menu with save states and cheats, off by default
 - [libiodstt/README.md](libiodstt/README.md): r4i-sdhc.com, DSTT and DSONE SDHC cards. The same for
-  [EZ-Flash Parallel](libioezp/README.md)
+  [EZ-Flash Parallel](libioezp/README.md) and [DSpico](libiodspico/README.md)
 
 ## Supported cards
 | Card | Build | Boot file | Tested on a real card |
@@ -18,11 +18,14 @@ authors of Wood. What is not included is listed in the changelog.
 | DSTT | `ttmenu`, `out-ttmenu/` | `TTMENU.DAT` | Yes |
 | SuperCard DSONE SDHC, DSONEi (not the first DSONE without SDHC) | `scfw`, `out-scfw/` | `SCFW.SC` | Yes |
 | EZ-Flash Parallel | `ezp`, `out-ezp/` | `EZDS.dat` | Yes, a few games |
+| DSpico | `dspico`, `out-dspico/` | `_picoboot.nds` | Yes, very few games |
 
 `./build_blocksds.sh <build>` makes them. Ready zips are in the [releases](https://github.com/soulpower11/woodrpg/releases).
 
 ## Install
 Copy the boot file and the folder `__rpg` of your card to the root of the memory card. **A file for another card can damage yours.**
+- DSpico also needs `picoLoader7.bin` and `picoLoader9.bin` of [Pico Loader](https://github.com/LNH-team/pico-loader/releases) in the
+  folder `_pico`, see [libiodspico/README.md](libiodspico/README.md)
 
 Keep a copy of your old files, and of your save files. Files of an existing 1.62 `__rpg` still work. `globalsettings.ini` is the one of the official
 package and sets the skin gbatemp: do not copy it if you want to keep your settings. `backlight.ini` is
@@ -39,8 +42,8 @@ report problems.
 ## Credits
 Thanks to the people whose work this is built on:
 - yellow wood goblin and the others who made Wood R.P.G. and published its source
-- [LNH team](https://github.com/LNH-team): [Pico Loader](https://github.com/LNH-team/pico-loader).
-  The code for EZ-Flash Parallel and DSTT hardware follows them
+- [LNH team](https://github.com/LNH-team): [Pico Loader](https://github.com/LNH-team/pico-loader), and the firmware and drivers of DSpico.
+  The code for EZ-Flash Parallel, DSpico and DSTT hardware follows them
 - lifehackerhansol and [DS-Homebrew/DLDI](https://github.com/DS-Homebrew/DLDI): drivers for Ace3DS+, DSTT hardware and EZ-Flash Parallel.
 - Gericom: libtwl
 - Michael Chisholm (Chishm) and Dave Murphy (WinterMute): DLDI

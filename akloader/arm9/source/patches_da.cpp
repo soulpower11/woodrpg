@@ -37,6 +37,8 @@
 // how the game reads the card: 0xa1000000|high|low. High and low are operands of arm instruction "orr"
 #if defined(_STORAGE_dstt)
 enum {KGameRomCtrl=0xa1180000,KOrrHigh=0x818,KOrrLow=0}; //data is not encrypted
+#elif defined(_STORAGE_dspico)
+enum {KGameRomCtrl=0xa1446000,KOrrHigh=0x844,KOrrLow=0xa06};
 #else
 enum {KGameRomCtrl=0xa1416000,KOrrHigh=0x841,KOrrLow=0xa06};
 #endif

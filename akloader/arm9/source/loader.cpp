@@ -27,7 +27,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 
-#if defined(_STORAGE_r4) && !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp) //kernel is not encrypted there
+#if defined(_STORAGE_r4) && !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp) && !defined(_STORAGE_dspico) //kernel is not encrypted there
 #include <ior4.h>
 #include "rpgmaps.h"
 #if defined(_STORAGE_ace3dsp)
@@ -74,7 +74,7 @@ static void loadMenu(const char* filename)
 
 bool loadFile(const char* filename,u32& originSpeed,u32& changedSpeed,u32& sizeMask,bool& hasRSA)
 {
-#if defined(_STORAGE_r4) && !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp)
+#if defined(_STORAGE_r4) && !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp) && !defined(_STORAGE_dspico)
   if(strstr(filename,"/_ds_menu.dat"))
   {
     loadMenu(filename);

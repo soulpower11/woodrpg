@@ -9,7 +9,7 @@ OBJCOPY	:= $(PREFIX)objcopy
 
 STORAGE	?= ace3dsp
 # code of the Ace3DS+ version is used for all cards, driver is different
-CARD	:= $(strip $(filter dstt ezp,$(STORAGE)))
+CARD	:= $(strip $(filter dstt ezp dspico,$(STORAGE)))
 TOP	:= ..
 B	?= build
 NDS	:= $(BLOCKSDS)/libs/libnds
@@ -57,6 +57,8 @@ ifeq ($(CARD),)
 all: $(B)/_DS_MENU.DAT $(B)/_DSMENU.DAT
 else ifeq ($(CARD),ezp)
 all: $(B)/EZDS.dat
+else ifeq ($(CARD),dspico)
+all: $(B)/_picoboot.nds
 else ifeq ($(KERNEL),ttmenu)
 all: $(B)/TTMENU.DAT
 else ifeq ($(KERNEL),scfw)
@@ -96,6 +98,12 @@ $(B)/SCFW.SC: $(B)/arm9.elf $(B)/arm7.elf pack.py
 $(B)/EZDS.dat: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@echo "  PACK    $@"
 	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;ez-flash parallel;built with BlocksDS" > /dev/null
+	@python3 pack.py $@ -
+
+# DSpico: the bootloader of the card starts it like other homebrew
+$(B)/_picoboot.nds: $(B)/arm9.elf $(B)/arm7.elf pack.py
+	@echo "  PACK    $@"
+	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;dspico;built with BlocksDS" > /dev/null
 	@python3 pack.py $@ -
 
 $(B)/arm9.elf: $(OBJ9)

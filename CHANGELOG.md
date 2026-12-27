@@ -16,6 +16,8 @@ New cards:
   kernel 1.06 in a DS Lite, with a few games
   - Making a save state is slow on this card: about 25 seconds the first time in a slot, about 5 seconds when the slot is used again.
     Loading one is faster
+- **DSpico** (`_picoboot.nds`), DS mode only: games, saves, reset, in-game menu and save states work. Tested on a real card, but only
+  with very few games
 
 EZ-Flash Parallel, compared with its official kernel 1.06:
 
@@ -40,6 +42,8 @@ Games which do not start in 1.64 and work now, on all cards:
 Menu:
 
 - No more broken picture for a moment before "Loading" at the start of a game, on all cards
+- The boot file `_picoboot.nds` (DSpico) is not in the list of files, it can not be started from there.
+  "Show hidden files" in the settings shows it
 
 Save states:
 

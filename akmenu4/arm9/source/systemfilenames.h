@@ -38,6 +38,8 @@
 #define SFN_KERNEL                  "fat0:/r4.dat"
 #elif defined(_STORAGE_ezp)
 #define SFN_KERNEL                  "fat0:/ezds.dat"
+#elif defined(_STORAGE_dspico)
+#define SFN_KERNEL                  "fat0:/_picoboot.nds"
 #elif defined(_STORAGE_r4)
 #define SFN_KERNEL                  "fat0:/_ds_menu.dat"
 #endif

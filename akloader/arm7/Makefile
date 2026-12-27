@@ -21,6 +21,8 @@ else ifeq ($(STORAGE),dstt) # code of the Ace3DS+ version with other card driver
 STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_dstt -DWOOD162 -Wno-narrowing
 else ifeq ($(STORAGE),ezp) # the same
 STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_ezp -DWOOD162 -Wno-narrowing
+else ifeq ($(STORAGE),dspico) # the same
+STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_dspico -DWOOD162 -Wno-narrowing
 else
 STORAGE_DEFINES	:=	-D_STORAGE_$(STORAGE)
 endif

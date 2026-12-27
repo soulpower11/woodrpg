@@ -11,6 +11,9 @@
 #elif defined(CARD_ezp)
 #define CARD_STUB
 #include "card_ezp.h"
+#elif defined(CARD_dspico)
+#define CARD_STUB
+#include "card_dspico.h"
 #else
 #include "card_ace3dsp.h"
 #endif
@@ -87,6 +90,8 @@ static void work(u32 action,SConfig* c,u32* frame)
   u32 sector=c->start+RTS_SWAP_SECTOR;
 #ifdef CARD_BLOCK
   for(u32 ii=RTS_SWAP_SECTORS/4;ii;--ii,p+=512,sector+=4) cardWrite4(sector,(u32*)p,4);
+#elif defined(CARD_dspico)
+  cardWriteAll(sector,p,RTS_SWAP_SECTORS); // shift is always 0
 #else
   cardWriteOpen(sector<<c->shift);
   for(u32 ii=RTS_SWAP_SECTORS;ii;--ii,p+=128,++sector) cardWriteData(sector<<c->shift,p);
