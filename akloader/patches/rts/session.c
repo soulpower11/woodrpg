@@ -51,7 +51,8 @@ void sessionKeep(const SConfig* c)
 }
 
 // Timing of the card for data of the game, 0x40001a4. By CARD_ID, see KGameRomCtrl, KOrrHigh and KOrrLow in patches_da.cpp
-static const u32 timing[]={0xa1180000,0xa1416000};
+static const u32 timing[]={0xa1180000,0xa1416000,0xa1416000,0xa1446000,0xa1416000,0xa1416000};
+#define TIMINGS (sizeof(timing)/sizeof(timing[0]))
 static bool replace(u32* p,u32 count,const u32* from,const u32* to)
 {
   bool found=false;
@@ -97,11 +98,11 @@ void sessionApply(const SConfig* c,u32 keepStart,u32 keepSize,u32 list,u32 secto
   const u32 id=now.h.chip;
   if(chip&&id&&chip!=id) chipChange(chip,id);
   for(u32 ii=0;ii<4;++ii) BOOT_INFO(ii)=bootInfo[ii];
-  if(card!=CARD_ID)
+  if(card!=CARD_ID&&card<TIMINGS&&timing[card]!=timing[CARD_ID])
   {
     // games can have the value in a variable
     const u32 before=(HEADER_SPEED&~0x7000000)|0xa1000000,now=(speed&~0x7000000)|0xa1000000;
-    const u32 from[3]={timing[card&1],before|timing[card&1],before},to[3]={timing[CARD_ID],now|timing[CARD_ID],now};
+    const u32 from[3]={timing[card],before|timing[card],before},to[3]={timing[CARD_ID],now|timing[CARD_ID],now};
     for(u32 a=0x2000000;a<0x2400000;a+=0x1000) if(a-RTS_X>=RTS_X_SIZE&&a-keepStart>=keepSize) replace((u32*)a,0x400,from,to);
     replace((u32*)0x1ff8000,0x2000,from,to);
     replace((u32*)(getDtcm()&~0xfff),0x1000,from,to);
@@ -131,6 +132,7 @@ void sessionApply(const SConfig* c,u32 keepStart,u32 keepSize,u32 list,u32 secto
   const u32* p=(const u32*)c->patches;
   const u32 count=p[0];
   ++p;
+  if(sectors*512>WORK_SIZE) sectors=0; //as if the state had no list
   for(u32 ii=0;ii<sectors;++ii) readSector(list+ii,WORK+ii*128);
   if(sectors&&WORK[0]==count)
   {

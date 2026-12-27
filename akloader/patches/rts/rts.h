@@ -14,6 +14,7 @@
 // Layout of the state file, in sectors. The menu of Wood makes the file and writes everything but slots before each start.
 #define RTS_MAGIC          0x31535452 // RTS1
 #define RTS_VERSION        3    // states of other versions are not loaded
+#define RTS_VERSION_PACKED 4    // only in the header of a slot: data is compressed, see pack.c
 #define RTS_ENGINE_SECTOR  1    // program of the engine
 #define RTS_ENGINE_SECTORS 95
 #define RTS_SWAP_SECTOR    96   // memory of the game where the engine runs
@@ -48,13 +49,14 @@
 
 // Slot
 #define RTS_S_HEADER       0
-#define RTS_S_BITMAP       1    // 3 sectors, bit is set if the sector of data is not empty
+#define RTS_S_BITMAP       1    // 3 sectors, bit is set if the sector of data is not empty. Compressed: places of the pieces
 #define RTS_S_REGS9        4
 #define RTS_S_REGS7        5
 #define RTS_S_DATA         6
 #define RTS_S_GX           10006 // matrices of 3d, 7 sectors
 #define RTS_S_PATCHES      10013 // list of changes of the loader in the game, up to RTS_PATCHES sectors
 #define RTS_PATCHES        24
+#define RTS_S_LAST         10040 // last piece of compressed data, there is no place for it at the end of the data
 #define RTS_S_PICTURE      9808 // 256x192, then thumbnail
 #define RTS_D_PALETTE      0
 #define RTS_D_OAM          4

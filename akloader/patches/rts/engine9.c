@@ -20,12 +20,15 @@ static union {SRtsFile file;u32 sector[128];} index9;
 #define INDEX index9.file
 static union {SRtsSaveMap map;u32 sector[128];} saveMap;
 static u32 shift,left,next;         //transfer of several sectors: next one of the card, 1 read 2 write
-static u32 bitmap[3*128];
+static union {u32 bitmap[3*128];u16 piece[768];} table; //of the slot. piece: sector+1 of its data, 0 - empty
+#define bitmap table.bitmap
+static bool packed;                 //data of the slot is compressed, see pack.c
+static u32 unpacked;                //the one which is in PACK_OUT
 static u32 slotSector;
 static u32 palette[512],oam[512];   //of the game
 static u32 saved;                   //banks of video memory which are in the file now
 #define BUFFER WORK
-#define BUFFER_SIZE WORK_SIZE
+#define BUFFER_SIZE (PACK_SECTORS*512) //pieces of compressed data fit into it exactly
 
 #define STATE R32(0x27fff6c)
 
@@ -79,24 +82,80 @@ static void copy(u32* to,const u32* from,u32 count) {while(count--) *to++=*from+
 #define SLOT(s) (slotSector+(s))
 #define DATA(s) (slotSector+RTS_S_DATA+(s))
 
+// Pieces of 16 sectors. They start at 8, so that every kind of memory has its own
+#define PIECE(data) (((data)+PACK_SECTORS/2)/PACK_SECTORS)
+#define PIECE_RAW 0x8000
+
+static bool empty(const u32* p,u32 words)
+{
+  while(words&&!*p) {++p;--words;}
+  return !words;
+}
+
+#ifdef CARD_PACK
+static u32 packEnd; //place of the next piece in the slot
+
+// Four pieces follow each other, the next ones start at their own place again: a change does not move everything after it, and
+// what is the same as last time is not written again. The place is at the start of a block of 4 sectors of the card
+static void savePiece(u32 ii,const u32* p)
+{
+  if(!(ii&3)) packEnd=ii/4<RTS_D_COUNT/64?ii*PACK_SECTORS+8-RTS_S_DATA:RTS_S_LAST-RTS_S_DATA;
+  if(empty(p,PACK_SECTORS*128)) return;
+  u32 count=(pack(PACK_OUT,(const u16*)p,(PACK_SECTORS-1)*256)+255)>>8;
+  table.piece[ii]=packEnd+1;
+  if(count) p=(const u32*)PACK_OUT; else {count=PACK_SECTORS;table.piece[ii]|=PIECE_RAW;}
+  for(;count;--count,p+=128) writeSector(DATA(packEnd++),p);
+}
+
+static void save(u32 data,const u32* p,u32 sectors)
+{
+  while(sectors)
+  {
+    const u32 ii=PIECE(data),at=(data+PACK_SECTORS/2)%PACK_SECTORS;
+    if(!at&&sectors>=PACK_SECTORS) {savePiece(ii,p);data+=PACK_SECTORS;p+=PACK_SECTORS*128;sectors-=PACK_SECTORS;continue;}
+    // only palette and sprites, they are the second half of the first one
+    if(at==PACK_SECTORS/2) clear((u32*)PACK_IN,PACK_SECTORS/2*128);
+    copy((u32*)PACK_IN+at*128,p,128);
+    if(at==PACK_SECTORS-1) savePiece(ii,(const u32*)PACK_IN);
+    ++data;p+=128;--sectors;
+  }
+}
+#else
 static void save(u32 data,const u32* p,u32 sectors)
 {
   for(;sectors;--sectors,++data,p+=128)
   {
-    u32 ii=0;
-    while(ii<128&&!p[ii]) ++ii;
-    if(ii==128) continue;
+    if(empty(p,128)) continue;
     bitmap[data>>5]|=1u<<(data&31);
     writeSector(DATA(data),p);
   }
 }
+#endif
 
 static void load(u32 data,u32* p,u32 sectors)
 {
-  for(;sectors;--sectors,++data,p+=128)
+  while(sectors)
   {
-    if(bitmap[data>>5]&(1u<<(data&31))) readSector(DATA(data),p);
+    u32 count=1;
+    if(packed)
+    {
+      const u32 v=table.piece[PIECE(data)],at=(data+PACK_SECTORS/2)%PACK_SECTORS;
+      count=PACK_SECTORS-at;
+      if(count>sectors) count=sectors;
+      const u32 first=DATA((v&~PIECE_RAW)-1);
+      if(!v) clear(p,count*128);
+      else if(v&PIECE_RAW) for(u32 ii=0;ii<count;++ii) readSector(first+at+ii,p+ii*128);
+      else if(count==PACK_SECTORS) unpack((u16*)p,first);
+      else
+      {
+        if(unpacked!=v) unpack(PACK_OUT,first);
+        unpacked=v;
+        copy(p,(const u32*)PACK_OUT+at*128,count*128);
+      }
+    }
+    else if(bitmap[data>>5]&(1u<<(data&31))) readSector(DATA(data),p);
     else clear(p,128);
+    data+=count;p+=count*128;sectors-=count;
   }
 }
 
@@ -328,7 +387,11 @@ static void ram(bool isSave)
       }
       a+=(sectors-1)*512;
     }
-    else if(isSave) save(data,(const u32*)a,1);
+    else if(!(a&(PACK_SECTORS*512-1))&&(isSave||((a+PACK_SECTORS*512<=keepStart||a>=keepStart+keepSize)&&a!=RAM&&a+PACK_SECTORS*512<=HANDLER)))
+    {
+      if(isSave) save(data,(const u32*)a,PACK_SECTORS); else load(data,(u32*)a,PACK_SECTORS);
+      a+=(PACK_SECTORS-1)*512;
+    }
     else if((a-keepStart<keepSize&&a+511-keepStart<keepSize)||(keepReset&&a<RAM+0x400)) continue;
     else if(a+511-keepStart<keepSize||a-keepStart<keepSize)
     {
@@ -372,7 +435,7 @@ static u32 hookCount;
 static void hooksKeep(void)
 {
   hookCount=0;
-  const u32 part=0x1800;
+  const u32 part=PACK_SECTORS/2*512;
   u32* state=WORK+part/4;
   for(u32 pos=0;pos<0x17000;pos+=part) //stacks are after it
   {
@@ -399,7 +462,7 @@ static void hooksApply(void)
 
 bool headerValid(const UHeader* h,const SConfig* c)
 {
-  return h->h.magic==RTS_MAGIC&&h->h.version==RTS_VERSION&&h->h.game==now.h.game&&h->h.crc==now.h.crc&&
+  return h->h.magic==RTS_MAGIC&&(h->h.version==RTS_VERSION||h->h.version==RTS_VERSION_PACKED)&&h->h.game==now.h.game&&h->h.crc==now.h.crc&&
     h->h.dtcm==now.h.dtcm&&h->h.sectors==now.h.sectors&&h->h.stub==(u32)c&&
     (h->h.card==CARD_ID||(c->patches&&h->h.patches));
 }
@@ -660,6 +723,12 @@ static bool slotSave(u32 slot,SConfig* c) //true: sounds have to be started agai
   flush();
   for(u32 ii=0;ii<7;++ii) if(ii!=2&&ii!=3) VRAM(ii)=r->vram[ii];
   clear(bitmap,3*128);clear(headers[slot].sector,128);
+#ifdef CARD_PACK
+  packEnd=0;packed=true;unpacked=0;
+  now.h.version=RTS_VERSION_PACKED;
+#else
+  packed=false;
+#endif
   writeSector(SLOT(RTS_S_HEADER),headers[slot].sector); //not valid until the end
   save(RTS_D_PALETTE,palette,4);
   save(RTS_D_OAM,oam,4);
@@ -721,6 +790,7 @@ static void slotLoad(u32 slot,SConfig* c)
   saveRestore(slot);
   const u32 banks=r->banks;
   for(u32 ii=0;ii<3;++ii) readSector(SLOT(RTS_S_BITMAP+ii),bitmap+ii*128);
+  packed=headers[slot].h.version==RTS_VERSION_PACKED;unpacked=0;
   readSector(SLOT(RTS_S_REGS9),share.sector9);
   readSector(SLOT(RTS_S_REGS7),share.sector7);
   for(u32 ii=0x40000b8;ii<0x40000e8;ii+=12) R32(ii)=0;

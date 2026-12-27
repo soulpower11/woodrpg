@@ -8,6 +8,12 @@
 #define TOP    ((u16*)0x6600000)  //bank D, sprites of sub engine cover the upper screen
 #define SPARE_C ((u16*)0x6858000) //32K after the picture
 #define SPARE_D ((u16*)0x6618000)
+#define THUMBS (SPARE_D+0x1c00)
+// They take the place of the thumbnails while a state is saved or loaded, the menu is over then
+#define PACK_SECTORS 16
+#define PACK_HASH (THUMBS)          // 2K
+#define PACK_IN   (THUMBS+0x400)    // 8K
+#define PACK_OUT  (THUMBS+0x1400)   // 8K
 #define WORK   ((u32*)(RTS_X+0xd000))
 #define WORK_SIZE 0x3000
 
@@ -55,6 +61,10 @@ u32 chipId(void);
 void fogMeasure(struct SFog* f); //fog.c. Bank A has to be free, matrices are changed
 void measure(struct SMeasure* m); //measure.c. Banks A and G have to be free, G is at 0x6000000
 bool headerValid(const UHeader* h,const SConfig* c);
+
+// pack.c
+u32 pack(u16* out,const u16* p,u32 limit);
+void unpack(u16* out,u32 sector);
 
 // menu.c
 enum {MENU_BACK,MENU_SAVE,MENU_LOAD,MENU_EXIT,MENU_SAVE_EXIT,MENU_RESTART};

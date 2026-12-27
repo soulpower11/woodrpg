@@ -19,6 +19,10 @@ Menu:
 
 - No more broken picture for a moment before "Loading" at the start of a game, on all cards
 
+Save states:
+
+- A game that needs very many patches can not break other things in memory any more
+
 ## 1.64.1
 
 Changes since 1.64. Nothing else has changed for Ace3DS+ and r4i-sdhc.com.

@@ -331,8 +331,6 @@ void message(const char* title,const char* s)
 
 // ---- main window
 
-#define THUMBS (SPARE_D+0x1c00)
-
 static bool valid(u32 slot) {return headerValid(&headers[slot],config);}
 
 static void thumbsLoad(void)
