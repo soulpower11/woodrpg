@@ -91,8 +91,21 @@ void initSystem(void)
 }
 #endif
 
+#if defined(_STORAGE_ace3dsp)
+// 16 - black, 0 - normal. At the start of vblank, otherwise a part of the old picture is seen
+static void setScreens( u32 darkness )
+{
+    while( REG_DISPSTAT & DISP_IN_VBLANK ) ;
+    while( !(REG_DISPSTAT & DISP_IN_VBLANK) ) ;
+    *(vu16*)0x0400006c = *(vu16*)0x0400106c = darkness ? 0x8000 | darkness : 0;
+}
+#endif
+
 int main(void)
 {
+#if defined(_STORAGE_ace3dsp)
+    setScreens( 16 ); // menu has done it already. Its memory is used again here, do not show that
+#endif
     irqInit();
     fifoInit();
     irqEnable( IRQ_VBLANK );
@@ -108,6 +121,10 @@ int main(void)
     videoSetModeSub(MODE_0_2D | DISPLAY_BG0_ACTIVE );    //sub bg 2 will be used to print text
     vramSetBankH( VRAM_H_SUB_BG );    // 32k
     zeroMemoryITCM(BG_GFX_SUB,32*1024);
+#if defined(_STORAGE_ace3dsp)
+    BG_PALETTE_SUB[0] = 0;
+    setScreens( 0 );
+#endif
 
 #ifdef DEBUG
     // init console

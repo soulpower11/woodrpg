@@ -135,6 +135,12 @@ bool loadRom( const std::string & filename, const std::string & savename, u32 fl
 
     ELM_Unmount();
 
+#if defined(_STORAGE_ace3dsp)
+    // black until the loader has its own picture, the restart swaps the screens
+    while(REG_DISPSTAT&DISP_IN_VBLANK);
+    while(!(REG_DISPSTAT&DISP_IN_VBLANK));
+    *(vu16*)0x0400006c=*(vu16*)0x0400106c=0x8010;
+#endif
     resetAndLoop();
     return true;
 }

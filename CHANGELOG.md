@@ -8,6 +8,12 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.64: in-game menu with save states
 - 1.64.1: DSTT and SuperCard DSONE SDHC cards
 
+## 1.65
+
+Menu:
+
+- No more broken picture for a moment before "Loading" at the start of a game, on all cards
+
 ## 1.64.1
 
 Changes since 1.64. Nothing else has changed for Ace3DS+ and r4i-sdhc.com.
