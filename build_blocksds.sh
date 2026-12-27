@@ -48,6 +48,5 @@ cp fonts/*.pcf $OUT/__rpg/fonts/
 cp -r ui language $OUT/__rpg/
 DLDI=${CARD}_sd; [ $CARD = r4ds ] && DLDI=r4_sd; [ "$KERNEL" = r4dspro ] && DLDI=ak2_sd_singlewrite # names are in akloader/arm9/source/main.cpp
 cp dldi/${CARD}_sd/game.dldi $OUT/__rpg/$DLDI.dldi
-cp license.txt third_party.txt $OUT/__rpg/
 python3 savesize/make_savesize.py $OUT/__rpg/savesize.bin
 echo "done: $OUT/"
