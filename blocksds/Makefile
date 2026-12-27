@@ -9,9 +9,10 @@ OBJCOPY	:= $(PREFIX)objcopy
 
 STORAGE	?= ace3dsp
 # code of the Ace3DS+ version is used for all cards, driver is different
-CARD	:= $(strip $(filter dstt ezp dspico,$(STORAGE)))
+CARD	:= $(strip $(filter dstt ezp dspico r4ds,$(STORAGE)))
 TOP	:= ..
 B	?= build
+IO	:= $(TOP)/libio$(STORAGE:r4ds=r4)
 NDS	:= $(BLOCKSDS)/libs/libnds
 DEFINES	:= -D__NDS__ -D__BLOCKSDS__ -D_STORAGE_r4 -D_STORAGE_ace3dsp $(if $(CARD),-D_STORAGE_$(CARD)) $(if $(KERNEL),-D_KERNEL_$(KERNEL)) -Dstricmp=strcasecmp -Dvasiprintf=vasprintf
 COMMON	:= -Iinclude -I$(NDS)/include -MMD -MP -ffunction-sections -fdata-sections -fomit-frame-pointer -Os -w $(DEFINES)
@@ -19,7 +20,7 @@ COMMON	:= -Iinclude -I$(NDS)/include -MMD -MP -ffunction-sections -fdata-section
 # ---- arm9
 M9	:= $(TOP)/akmenu4/arm9
 CPP9	:= $(filter-out %/crtsmall.cpp %/testcases.cpp,$(wildcard $(M9)/source/*.cpp $(M9)/source/ui/*.cpp $(M9)/source/font/*.cpp $(TOP)/akmenu4/share/*.cpp))
-C9	:= arm9/filesystem.c $(TOP)/libio$(STORAGE)/source/iointerface.c
+C9	:= arm9/filesystem.c $(IO)/source/iointerface.c
 S9	:= arm9/reset.s
 ifeq ($(CARD),dstt)
 SCDS	:= $(TOP)/libiodstt/scds
@@ -37,7 +38,7 @@ BIN9	:= $(wildcard $(M9)/data/*.bin) $(LDRBIN) $(RTSBIN)
 OBJ9	:= $(addprefix $(B)/9/,$(notdir $(CPP9:=.o) $(C9:=.o) $(S9:=.o) $(BIN9:=.o)))
 HDR9	:= $(addprefix $(B)/bin/,$(notdir $(BIN9:.bin=_bin.h)))
 ARCH9	:= -mthumb -mcpu=arm946e-s+nofp
-FLAGS9	:= $(ARCH9) -DARM9 $(COMMON) -I$(B)/bin -I$(M9)/source -I$(M9)/source/ui -I$(M9)/source/font -I$(TOP)/akmenu4/share -I$(TOP)/libio$(STORAGE)/include $(if $(SCDS),-I$(SCDS)/include)
+FLAGS9	:= $(ARCH9) -DARM9 $(COMMON) -I$(B)/bin -I$(M9)/source -I$(M9)/source/ui -I$(M9)/source/font -I$(TOP)/akmenu4/share -I$(IO)/include $(if $(SCDS),-I$(SCDS)/include)
 WRAPS	:= $(foreach f,open stat opendir unlink mkdir rename dldiGetInternal,-Wl,--wrap=$(f))
 
 # ---- arm7
@@ -61,6 +62,8 @@ else ifeq ($(CARD),ezp)
 all: $(B)/EZDS.dat
 else ifeq ($(CARD),dspico)
 all: $(B)/_picoboot.nds
+else ifeq ($(CARD),r4ds)
+all: $(B)/r4.done
 else ifeq ($(KERNEL),ttmenu)
 all: $(B)/TTMENU.DAT
 else ifeq ($(KERNEL),scfw)
@@ -71,6 +74,14 @@ endif
 
 $(B)/_DS_MENU.DAT: CODE := ACEP
 $(B)/_DSMENU.DAT: CODE := $(if $(filter gateway,$(KERNEL)),R4IT,R4XX)
+
+# original R4: other key, and the name of the program is not checked
+$(B)/r4.done: $(B)/arm9.elf $(B)/arm7.elf pack.py
+	@echo "  PACK    $@"
+	@$(NDSTOOL) -c $(B)/_DS_MENU.nds -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;r4;built with BlocksDS" > /dev/null
+	@python3 pack.py $(B)/_DS_MENU.nds -
+	@$(R4DENC) -k 0x484a $(B)/_DS_MENU.nds $(B)/_DS_MENU.dat > /dev/null
+	@mv $(B)/_DS_MENU.dat $(B)/_DS_MENU.DAT; touch $@
 
 $(B)/%.DAT: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@echo "  PACK    $@"

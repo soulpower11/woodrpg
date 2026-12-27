@@ -212,7 +212,7 @@ void rpgBuildMaps(const char* path,bool protection)
     dbg_printf("use sd cluster size %d, isSDHC %d\n",clusterSizeShift,isSDHC());
   }
 }
-#elif defined(_STORAGE_ace3dsp)
+#elif defined(_STORAGE_ace3dsp) && !defined(_STORAGE_r4ds)
 //see acemaps.cpp
 #elif defined(_STORAGE_r4)
 u32 GetR4Address(const char* filename)

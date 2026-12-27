@@ -20,6 +20,7 @@ authors of Wood. What is not included is listed in the changelog.
 | EZ-Flash Parallel | `ezp`, `out-ezp/` | `EZDS.dat` | Yes, a few games |
 | DSpico | `dspico`, `out-dspico/` | `_picoboot.nds` | Yes, very few games |
 | Gateway Blue (blue DS card of the Gateway 3DS) | `gateway`, `out-gateway/` | `_DSMENU.DAT` | **No** |
+| Original R4 (the first one, memory cards up to 2 GB) | `r4`, `out-r4/` | `_DS_MENU.DAT` | **No** |
 
 `./build_blocksds.sh <build>` makes them. Ready zips are in the [releases](https://github.com/soulpower11/woodrpg/releases).
 
@@ -32,7 +33,7 @@ Keep a copy of your old files, and of your save files. Files of an existing 1.62
 package and sets the skin gbatemp: do not copy it if you want to keep your settings. `backlight.ini` is
 not included, the menu writes it.
 
-Other cards (`rpg`, `r4`, `ak2i`, `r4idsn`) are not tested with these changes.
+Other cards (`rpg`, `ak2i`, `r4idsn`) are not tested with these changes.
 
 ## AI notice
 The changes since Wood R.P.G. 1.25 were mostly written by an AI (Claude by Anthropic), directed and tested by

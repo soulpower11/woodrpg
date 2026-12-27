@@ -39,6 +39,9 @@ class CAceMap
     u16 iShift;
     u32 iBase;
     u32 iMap[KPairs*2];
+#if defined(_STORAGE_r4ds)
+    u32 iEntry;
+#endif
 };
 
 #if defined(_KERNEL_ttmenu) //original DSTT, otherwise the same as r4i-sdhc.com

@@ -30,7 +30,7 @@
 #if defined(_STORAGE_r4) && !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp) && !defined(_STORAGE_dspico) //kernel is not encrypted there
 #include <ior4.h>
 #include "rpgmaps.h"
-#if defined(_STORAGE_ace3dsp)
+#if defined(_STORAGE_ace3dsp) && !defined(_STORAGE_r4ds)
 #include "acemaps.h"
 static void loadMenu(const char* filename)
 {

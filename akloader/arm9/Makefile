@@ -23,6 +23,8 @@ else ifeq ($(STORAGE),ezp) # the same
 STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_ezp -DWOOD162 -Wno-narrowing
 else ifeq ($(STORAGE),dspico) # the same
 STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_dspico -DWOOD162 -Wno-narrowing
+else ifeq ($(STORAGE),r4ds) # original R4, the same
+STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_r4ds -DWOOD162 -Wno-narrowing
 else
 STORAGE_DEFINES	:=	-D_STORAGE_$(STORAGE)
 endif
@@ -55,11 +57,11 @@ LDFLAGS	=	-specs=../../specs/ds_arm9.specs -g $(ARCH) -B$(DEVKITARM)/lib/ -Wl,-M
 #---------------------------------------------------------------------------------
 # any extra libraries we wish to link with the project
 #---------------------------------------------------------------------------------
-ifneq ($(filter ace3dsp dstt ezp dspico,$(STORAGE)),)
+ifneq ($(filter ace3dsp dstt ezp dspico r4ds,$(STORAGE)),)
 COMPAT_OBJS	:= $(wildcard $(DEVKITARM)/lib/sysbase.o $(DEVKITARM)/lib/build_argv.o)
 endif
 export COMPAT_OBJS
-LIBS	:= $(COMPAT_OBJS) -lelm -lio$(STORAGE) -lunds9
+LIBS	:= $(COMPAT_OBJS) -lelm -lio$(STORAGE:r4ds=r4) -lunds9
 
 #---------------------------------------------------------------------------------
 # list of directories containing libraries, this must be the top level containing
@@ -81,7 +83,7 @@ endif
 ifeq ($(STORAGE),dspico)
 LIBDIRS	+=	$(LIBIODSPICO)
 endif
-ifeq ($(STORAGE),r4)
+ifneq ($(filter r4 r4ds,$(STORAGE)),)
 LIBDIRS	+=	$(LIBIOR4)
 endif
 ifeq ($(STORAGE),ak2i)

@@ -2,6 +2,11 @@ build/
 /out/
 /out-dstt/
 /out-gateway/
+/out-r4/
+/blocksds/build-r4/
+/akloader/arm7/r4ds/
+/akloader/arm9/r4ds/
+/dldi/r4ds_sd/game.dldi
 /blocksds/build-gateway/
 /blocksds/build-dstt/
 /out-ttmenu/

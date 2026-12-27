@@ -1,4 +1,8 @@
+#include <nds.h>
 #include <nds/card.h>
+#ifdef __BLOCKSDS__
+#define CARD_DATA_RD REG_CARD_DATA_RD
+#endif
 
 void ioR4CardWaitReady(u32 flags, u8 *command)
 {

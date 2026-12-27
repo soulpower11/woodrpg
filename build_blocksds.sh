@@ -1,15 +1,16 @@
 #!/bin/sh
-# Usage: ./build_blocksds.sh [card]   card: ace3dsp (Ace3DS+ / R4iLS, default), gateway (Gateway Blue), dstt (r4i-sdhc.com),
+# Usage: ./build_blocksds.sh [card]   card: ace3dsp (Ace3DS+ / R4iLS, default), gateway (Gateway Blue), r4 (original R4), dstt (r4i-sdhc.com),
 #   ttmenu (original DSTT), scfw (SuperCard DSONE SDHC, DSONEi), ezp (EZ-Flash Parallel)
 #   dspico (DSpico)
 # Builds the game loader (arm-none-eabi-gcc, newlib), the menu (BlocksDS) and folder __rpg.
 # BLOCKSDS and WONDERFUL_TOOLCHAIN may be set. bdftopcf is needed for the fonts.
-# Result: out/ (or out-gateway/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/) with the kernel files and __rpg, ready for the memory card
+# Result: out/ (or out-gateway/, out-r4/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/) with the kernel files and __rpg, ready for the memory card
 set -e
 cd "$(dirname "$0")"; P=$PWD; CARD=${1:-ace3dsp}; KERNEL=
 case $CARD in
   ace3dsp) OUT=out; BUILD=build; FILES="_DS_MENU.DAT _DSMENU.DAT";;
   gateway) OUT=out-gateway; BUILD=build-gateway; FILES=_DSMENU.DAT; CARD=ace3dsp; KERNEL=gateway;; # hardware of Ace3DS+, other header
+  r4) OUT=out-r4; BUILD=build-r4; FILES=_DS_MENU.DAT; CARD=r4ds;; # original R4
   dstt) OUT=out-dstt; BUILD=build-dstt; FILES=R4.DAT;;
   ttmenu) OUT=out-ttmenu; BUILD=build-ttmenu; FILES=TTMENU.DAT; CARD=dstt; KERNEL=ttmenu;; # same hardware, other boot file
   scfw) OUT=out-scfw; BUILD=build-scfw; FILES=SCFW.SC; CARD=dstt; KERNEL=scfw;;
@@ -17,9 +18,10 @@ case $CARD in
   dspico) OUT=out-dspico; BUILD=build-dspico; FILES=_picoboot.nds;;
   *) echo "unknown card: $CARD"; exit 1;;
 esac
-export DEVKITARM=$P/compat DEVKITPRO=$P/compat LIBUNDS=$P/libunds LIBELM=$P/libelm LIBIOACE3DSP=$P/libioace3dsp LIBIODSTT=$P/libiodstt LIBIOEZP=$P/libioezp LIBIODSPICO=$P/libiodspico STORAGE=$CARD KERNEL
+export DEVKITARM=$P/compat DEVKITPRO=$P/compat LIBUNDS=$P/libunds LIBELM=$P/libelm LIBIOACE3DSP=$P/libioace3dsp LIBIODSTT=$P/libiodstt LIBIOEZP=$P/libioezp LIBIODSPICO=$P/libiodspico LIBIOR4=$P/libior4 STORAGE=$CARD KERNEL
 sh compat/setup.sh
-for d in libunds libelm libio$CARD; do make -s -C $d; done
+[ $CARD = r4ds ] && IO=r4 || IO=$CARD
+for d in libunds libelm libio$IO; do make -s -C $d; done
 # driver for homebrew: a file of it is in __rpg, the loader has its own for a card with a file for other hardware
 env -u DEVKITARM -u DEVKITPRO -u TARGET -u STORAGE make -s -C dldi/${CARD}_sd
 cp dldi/${CARD}_sd/game.dldi akloader/arm9/data/$CARD/driver.bin

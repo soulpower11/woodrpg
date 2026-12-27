@@ -19,6 +19,9 @@ extern "C" u32 SCDSSDHC_IsSDHC(void);
 #include <string.h>
 #include <nds/card.h>
 #include "msgdisplay.h"
+#if defined(_STORAGE_r4ds)
+#include "rpgmaps.h"
+#endif
 
 CAceMap gAceMap;
 
@@ -26,6 +29,9 @@ bool CAceMap::Build(const char* aPath,u32 aPairs,TPieces aPieces)
 {
   int fd=open(aPath,O_RDONLY);
   if(fd<0) return false;
+#if defined(_STORAGE_r4ds)
+  iEntry=GetR4Address(aPath)&0xfffffffe;
+#endif
   u32 perCluster=1,sector=0;
   ELM_SectorsPerClusterFromHandle(fd,&perCluster);
   iMask=perCluster-1;
@@ -91,15 +97,21 @@ void CAceMap::Apply(u32* aStart,u32* aEnd) const
     else if(0xdc0defac==*ii) *ii=iShift;
     else if(0xdc0defad==*ii) *ii=iMask;
     else if(0xdc0defae==*ii) *ii=iBase;
+#if defined(_STORAGE_r4ds) //the card finds the pieces of the kernel itself, it needs the address of the directory entry
+    else if(0xdc0defb1==*ii) *ii=0xb4000000|(iEntry>>8);
+    else if(0xdc0defb2==*ii) *ii=iEntry<<24;
+#endif
 #if defined(_STORAGE_dstt)
     else if(0xdc0defb0==*ii) *ii=SCDSSDHC_IsSDHC()?0:9;
+#elif defined(_STORAGE_r4ds)
+    else if(0xdc0defb0==*ii) *ii=9; //addresses are bytes
 #else
     else if(0xdc0defb0==*ii) *ii=0; //always addresses sectors
 #endif
   }
 }
 
-#if !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp) && !defined(_STORAGE_dspico) //kernel is not encrypted there
+#if !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp) && !defined(_STORAGE_dspico) && !defined(_STORAGE_r4ds) //kernel is not encrypted there, original R4 reads it in another way
 static void aceCommand(u8* aCommand,u8 anId,u32 aValue)
 {
   aCommand[7]=anId;

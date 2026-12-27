@@ -20,6 +20,8 @@ New cards:
   with very few games
 - **Gateway Blue** (`_DSMENU.DAT`), the blue DS card that came with the Gateway 3DS: the same hardware as Ace3DS+.
   **Not tested on a real card yet**, only in an emulator
+- **Original R4** (`_DS_MENU.DAT`), the first R4 for cards up to 2 GB: now with in-game menu and save states.
+  **Not tested on a real card yet**, only in an emulator
 
 EZ-Flash Parallel, compared with its official kernel 1.06:
 
