@@ -9,12 +9,24 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.64.1: DSTT and SuperCard DSONE SDHC cards
 - 1.65: EZ-Flash Parallel, DSpico, Gateway Blue, original R4, EX4DS, Acekard 2, R4iTT, Amaze3DS, EDGEi and R4DSPro cards
 - 1.65.1: R4 SDHC of r4sdhc.com and ndslr4.com
+- 1.65.2: N5, r4dsl.net and r4-dsl.net
 
-## Not released yet
+## 1.65.2
 
-- **r4dsl.net and r4-dsl.net** (N5 clones, build `r4dsl`): Wood runs on real cards of both. The cards need `_R4__III.DAT` in the root of the memory card, with
-  the program for their controller. Wood has its own now, made for memory cards bigger than 4 GB too (used with 32 GB, files behind the first
-  4 GB are not tested yet)
+New cards:
+
+- **N5** of dsn5.com (build `n5`): games, soft reset and save states. There are three kinds of hardware with this name, the files are for all of
+  them. Two kinds run on real cards, the third is only tested in a simulator
+  - One kind works with 32 GB. Another one works with 2 GB and 4 GB, but stopped at "Loading..." with 32 GB. The stock kernel and
+    YSMenu stop there too
+- **r4dsl.net and r4-dsl.net**, clones of N5 (build `r4dsl`): Wood runs on real cards of both, r4dsl.net with a memory card of 32 GB
+- Both have new programs for the controller of the card, nothing of the stock kernel is needed. Files behind the first 4 GB of a memory card are
+  not tested yet
+
+R4 SDHC, N5, r4dsl.net and r4-dsl.net:
+
+- The first save state in a slot is made faster: there are fewer changes between reading and writing. On one kind of N5 the program for the
+  controller also reads and writes many sectors with one command. Tested on a real N5
 
 ## 1.65.1
 
