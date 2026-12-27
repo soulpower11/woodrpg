@@ -55,6 +55,7 @@ Back up your saves and old kernel files first, then copy everything in the zip t
 - No more broken picture for a moment before "Loading", on all cards
 - Two games which do not start in 1.64 work now, on all cards: Emily the Strange - Strangerous and Puppy Palace
 - Music is not distorted any more after the in-game menu was open
+- The clock in the menu does not stand still any more
 - States made on EZ-Flash Parallel can be loaded on every card with 1.65, but not with 1.64 or 1.64.1
 - Only small changes for the other cards
 

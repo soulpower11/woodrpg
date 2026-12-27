@@ -182,6 +182,7 @@ int main()
   // Start the RTC tracking IRQ
 #ifdef __BLOCKSDS__
   touchInit();
+  systemCounterSetup(); //the clock stands still without it
   initClockIRQSystemTask();
 #else
   initClockIRQ();
