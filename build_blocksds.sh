@@ -1,10 +1,10 @@
 #!/bin/sh
 # Usage: ./build_blocksds.sh [card]   card: ace3dsp (Ace3DS+ / R4iLS, default), gateway (Gateway Blue), r4 (original R4), dstt (r4i-sdhc.com),
 #   ttmenu (original DSTT), scfw (SuperCard DSONE SDHC, DSONEi), ezp (EZ-Flash Parallel)
-#   dspico (DSpico)
+#   dspico (DSpico), ex4ds (EX4DS)
 # Builds the game loader (arm-none-eabi-gcc, newlib), the menu (BlocksDS) and folder __rpg.
 # BLOCKSDS and WONDERFUL_TOOLCHAIN may be set. bdftopcf is needed for the fonts.
-# Result: out/ (or out-gateway/, out-r4/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/) with the kernel files and __rpg, ready for the memory card
+# Result: out/ (or out-gateway/, out-r4/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/, out-ex4ds/) with the kernel files and __rpg, ready for the memory card
 set -e
 cd "$(dirname "$0")"; P=$PWD; CARD=${1:-ace3dsp}; KERNEL=
 case $CARD in
@@ -15,6 +15,7 @@ case $CARD in
   ttmenu) OUT=out-ttmenu; BUILD=build-ttmenu; FILES=TTMENU.DAT; CARD=dstt; KERNEL=ttmenu;; # same hardware, other boot file
   scfw) OUT=out-scfw; BUILD=build-scfw; FILES=SCFW.SC; CARD=dstt; KERNEL=scfw;;
   ezp) OUT=out-ezp; BUILD=build-ezp; FILES=EZDS.dat;;
+  ex4ds) OUT=out-ex4ds; BUILD=build-ex4ds; FILES=_DS_MENU.DAT; CARD=ace3dsp; KERNEL=ex4ds;; # hardware of Ace3DS+, other key
   dspico) OUT=out-dspico; BUILD=build-dspico; FILES=_picoboot.nds;;
   *) echo "unknown card: $CARD"; exit 1;;
 esac
@@ -26,7 +27,7 @@ for d in libunds libelm libio$IO; do make -s -C $d; done
 env -u DEVKITARM -u DEVKITPRO -u TARGET -u STORAGE make -s -C dldi/${CARD}_sd
 cp dldi/${CARD}_sd/game.dldi akloader/arm9/data/$CARD/driver.bin
 export TARGET=akloader
-# dstt, ttmenu and scfw use the same folders, ace3dsp and gateway too
+# dstt, ttmenu and scfw use the same folders, ace3dsp, gateway and ex4ds too
 rm -rf akloader/arm9/$CARD akloader/arm7/$CARD
 make -s -C akloader/arm9; make -s -C akloader/arm7
 env -u DEVKITARM -u DEVKITPRO -u TARGET make -C blocksds B=$BUILD

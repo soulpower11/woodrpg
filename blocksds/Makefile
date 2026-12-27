@@ -56,6 +56,8 @@ R4DENC	?= python3 r4denc.py
 
 ifeq ($(KERNEL),gateway)
 all: $(B)/_DSMENU.DAT
+else ifeq ($(KERNEL),ex4ds)
+all: $(B)/r4.done
 else ifeq ($(CARD),)
 all: $(B)/_DS_MENU.DAT $(B)/_DSMENU.DAT
 else ifeq ($(CARD),ezp)
@@ -75,10 +77,10 @@ endif
 $(B)/_DS_MENU.DAT: CODE := ACEP
 $(B)/_DSMENU.DAT: CODE := $(if $(filter gateway,$(KERNEL)),R4IT,R4XX)
 
-# original R4: other key, and the name of the program is not checked
+# original R4 and EX4DS: other key, and the name of the program is not checked
 $(B)/r4.done: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@echo "  PACK    $@"
-	@$(NDSTOOL) -c $(B)/_DS_MENU.nds -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;r4;built with BlocksDS" > /dev/null
+	@$(NDSTOOL) -c $(B)/_DS_MENU.nds -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;$(if $(KERNEL),$(KERNEL),r4);built with BlocksDS" > /dev/null
 	@python3 pack.py $(B)/_DS_MENU.nds -
 	@$(R4DENC) -k 0x484a $(B)/_DS_MENU.nds $(B)/_DS_MENU.dat > /dev/null
 	@mv $(B)/_DS_MENU.dat $(B)/_DS_MENU.DAT; touch $@

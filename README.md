@@ -21,6 +21,7 @@ authors of Wood. What is not included is listed in the changelog.
 | DSpico | `dspico`, `out-dspico/` | `_picoboot.nds` | Yes, very few games |
 | Gateway Blue (blue DS card of the Gateway 3DS) | `gateway`, `out-gateway/` | `_DSMENU.DAT` | **No** |
 | Original R4 (the first one, memory cards up to 2 GB) | `r4`, `out-r4/` | `_DS_MENU.DAT` | **No** |
+| EX4DS | `ex4ds`, `out-ex4ds/` | `_DS_MENU.DAT` | **No** |
 
 `./build_blocksds.sh <build>` makes them. Ready zips are in the [releases](https://github.com/soulpower11/woodrpg/releases).
 

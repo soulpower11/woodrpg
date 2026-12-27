@@ -12,8 +12,8 @@
 3. Install `arm-none-eabi-gcc` (tested with 13.2) with newlib for the game loader, make, and `bdftopcf` for the fonts.
    devkitARM is not required, `compat/` replaces the parts of it that the source used.
 4. Run `./build_blocksds.sh <card>`. It builds the libraries, loader, menu and folder `__rpg`. The cards are `ace3dsp` (default), `gateway`,
-   `r4`, `dstt`, `ttmenu`, `scfw`, `ezp` and `dspico`, see the table in [README.md](../README.md). The result is in `out/` for
-   `ace3dsp` and in `out-<card>/` for the others. `ttmenu` and `scfw` are `dstt` with another boot file, `gateway` is `ace3dsp`
+   `r4`, `dstt`, `ttmenu`, `scfw`, `ezp`, `dspico` and `ex4ds`, see the table in [README.md](../README.md). The result is in `out/` for
+   `ace3dsp` and in `out-<card>/` for the others. `ttmenu` and `scfw` are `dstt` with another boot file, `gateway` and `ex4ds` are `ace3dsp`
    with another boot file.
 
 BLOCKSDS and WONDERFUL_TOOLCHAIN can be set if they are installed somewhere else.

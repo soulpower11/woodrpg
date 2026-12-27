@@ -14,6 +14,8 @@ build/
 /out-scfw/
 /out-ezp/
 /out-dspico/
+/out-ex4ds/
+/blocksds/build-ex4ds/
 /blocksds/build-dspico/
 /blocksds/build-ezp/
 /blocksds/build-scfw/

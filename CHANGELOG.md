@@ -22,6 +22,8 @@ New cards:
   **Not tested on a real card yet**, only in an emulator
 - **Original R4** (`_DS_MENU.DAT`), the first R4 for cards up to 2 GB: now with in-game menu and save states.
   **Not tested on a real card yet**, only in an emulator
+- **EX4DS** (`_DS_MENU.DAT`): the same hardware as Ace3DS+. The players for movies and music of its own kernel are not included.
+  **Not tested on a real card yet**, only in an emulator
 
 EZ-Flash Parallel, compared with its official kernel 1.06:
 
