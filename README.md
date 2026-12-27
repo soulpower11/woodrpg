@@ -23,6 +23,8 @@ authors of Wood. What is not included is listed in the changelog.
 | Original R4 (the first one, memory cards up to 2 GB) | `r4`, `out-r4/` | `_DS_MENU.DAT` | **No** |
 | EX4DS | `ex4ds`, `out-ex4ds/` | `_DS_MENU.DAT` | **No** |
 | Acekard 2 / 2.1 / 2i, R4iTT and other cards for BL2CK OS | `ak2`, `out-ak2/` | `_DS_MENU.DAT`, `AKMENU4.NDS` | **No** |
+| Amaze3DS | `amaze3ds`, `out-amaze3ds/` | `_DS_MENU.DAT` | **No** |
+| EDGEi | `edgei`, `out-edgei/` | `DSEDGEI.DAT` | **No** |
 | R4DSPro (r4dspro.com) | `r4dspro`, `out-r4dspro/` | `_DS_MENU.DAT` | **No** |
 
 `./build_blocksds.sh <build>` makes them. Ready zips are in the [releases](https://github.com/soulpower11/woodrpg/releases).

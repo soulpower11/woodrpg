@@ -123,14 +123,17 @@ $(B)/_picoboot.nds: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;dspico;built with BlocksDS" > /dev/null
 	@python3 pack.py $@ -
 
-# Acekard 2, R4iTT and others: not encrypted, two files with different start addresses. The first one is for the cards of today:
-# most of them take any address, r4ids.cn only 0x2000800, and r4dspro.com 0x2000450. The other one is for Acekard 2, which starts AKMENU4.NDS at 0x2000450
+# Acekard 2, R4iTT and others: not encrypted, two files with different start addresses. _DS_MENU.DAT is for the cards of today:
+# most of them take any address, r4ids.cn only 0x2000800, r4dspro.com 0x2000450 and Amaze3DS 0x2000000. AKMENU4.NDS is for Acekard 2,
+# at 0x2000450. EDGEi starts DSEDGEI.DAT. The header has to be as in other kernels for them (code ak2 of pack.py, no icon)
+START := $(if $(filter r4dspro,$(KERNEL)),0x2000450,$(if $(filter amaze3ds,$(KERNEL)),0x2000000,0x2000800))
 $(B)/ak2.done: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@echo "  PACK    $@"
 	@$(NDSTOOL) -c $(B)/AKMENU4.NDS -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;ak2;built with BlocksDS" > /dev/null
-	@cp $(B)/AKMENU4.NDS $(B)/_DS_MENU.DAT
-	@python3 pack.py $(B)/_DS_MENU.DAT - $(if $(filter r4dspro,$(KERNEL)),0x2000450,0x2000800)
-	@python3 pack.py $(B)/AKMENU4.NDS - 0x2000450
+	@$(NDSTOOL) -c $(B)/_DS_MENU.DAT -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 > /dev/null
+	@python3 pack.py $(B)/_DS_MENU.DAT ak2 $(START)
+	@python3 pack.py $(B)/AKMENU4.NDS ak2 0x2000450
+	@cp $(B)/_DS_MENU.DAT $(B)/DSEDGEI.DAT
 	@touch $@
 
 $(B)/arm9.elf: $(OBJ9)

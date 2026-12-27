@@ -7,7 +7,7 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.63: built with BlocksDS, r4i-sdhc.com cards
 - 1.64: in-game menu with save states
 - 1.64.1: DSTT and SuperCard DSONE SDHC cards
-- 1.65: EZ-Flash Parallel, DSpico, Gateway Blue, original R4, EX4DS, Acekard 2, R4iTT and R4DSPro cards
+- 1.65: EZ-Flash Parallel, DSpico, Gateway Blue, original R4, EX4DS, Acekard 2, R4iTT, Amaze3DS, EDGEi and R4DSPro cards
 
 ## 1.65, pre-release
 
@@ -22,7 +22,7 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 > | EZ-Flash Parallel | `ezp_sd.dldi` |
 > | DSpico | `dspico_sd.dldi` |
 > | Original R4 | `r4_sd.dldi` |
-> | Acekard 2, R4iTT | `ak2_sd.dldi` |
+> | Acekard 2, R4iTT, Amaze3DS, EDGEi | `ak2_sd.dldi` |
 > | R4DSPro | `ak2_sd_singlewrite.dldi` |
 
 New cards:
@@ -43,6 +43,8 @@ New cards:
   **Not tested on a real card yet**, only in an emulator. It only sends commands that are known for these cards, and does nothing if the
   id of the card is another one. The driver for homebrew is `__rpg/ak2_sd.dldi`. Never use a kernel
   for DSTT or r4i-sdhc.com on them, it can break them for good
+- **Amaze3DS** (`_DS_MENU.DAT`) and **EDGEi** (`DSEDGEI.DAT`): the same kernel as for Acekard 2 with another boot file.
+  **Not tested on a real card yet**, only in an emulator
 - **R4DSPro** (r4dspro.com, `_DS_MENU.DAT`): like Acekard 2, but writes of many sectors break the files on the memory card there. This
   build writes them one by one, its driver for homebrew is `__rpg/ak2_sd_singlewrite.dldi`. The card has the same trouble with a closed
   lid as EZ-Flash Parallel, so games get the same change for sleep. **Not tested on a real card yet**, only in an emulator

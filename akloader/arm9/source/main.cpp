@@ -51,6 +51,8 @@
 #define _MENU_NAME "/ttmenu.dat"
 #elif defined(_KERNEL_scfw)
 #define _MENU_NAME "/scfw.sc"
+#elif defined(_KERNEL_edgei)
+#define _MENU_NAME "/dsedgei.dat"
 #elif defined(_KERNEL_gateway) //Gateway Blue, hardware of Ace3DS+
 #define _MENU_NAME "/_dsmenu.dat"
 #elif defined(_STORAGE_dstt)

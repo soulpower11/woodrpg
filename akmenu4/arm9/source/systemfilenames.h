@@ -34,6 +34,8 @@
 #define SFN_KERNEL                  "fat0:/ttmenu.dat"
 #elif defined(_KERNEL_scfw)
 #define SFN_KERNEL                  "fat0:/scfw.sc"
+#elif defined(_KERNEL_edgei)
+#define SFN_KERNEL                  "fat0:/dsedgei.dat"
 #elif defined(_KERNEL_gateway) //Gateway Blue, hardware of Ace3DS+
 #define SFN_KERNEL                  "fat0:/_dsmenu.dat"
 #elif defined(_STORAGE_dstt)

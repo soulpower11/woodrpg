@@ -17,6 +17,8 @@ Download the zip for your card. **A file for another card can damage yours**, so
 | Original R4 (the first one, memory cards up to 2 GB) | `Wood_1.65_R4.zip` | **No** |
 | EX4DS | `Wood_1.65_EX4DS.zip` | **No** |
 | Acekard 2 / 2.1 / 2i, R4iTT and other cards for BL2CK OS (list below) | `Wood_1.65_Acekard2_R4iTT.zip` | **No** |
+| Amaze3DS | `Wood_1.65_Amaze3DS.zip` | **No** |
+| EDGEi | `Wood_1.65_EDGEi.zip` | **No** |
 | R4DSPro (r4dspro.com) | `Wood_1.65_R4DSPro.zip` | **No** |
 
 The ones with **No** were only tested in an emulator. Please report if they work.
@@ -29,10 +31,10 @@ Back up your saves and old kernel files first, then copy everything in the zip t
 - **DSpico**: keep the folder `_pico`. The card needs `picoLoader7.bin` and `picoLoader9.bin` in it to start (`Pico_Loader_DSPICO.zip` of [Pico Loader](https://github.com/LNH-team/pico-loader/releases))
 - **Acekard 2 and R4iTT**
   - Cards: Acekard 2, 2.1, 2i, r4ids.cn, r4i3d.com (2012 and newer), r4igold.cc 3DS, r4i-gold.me (2013 - 2015), r4isdhc.hk (before 2020, or without a year), r4isdhc.com (2013 and newer, Dual-Core), r4i-drive.com, r4infinity Dual-Core, r4isdhc.in, r4ixds, r4sdhc.com V3DSU, R4 Ultra, R4iTT
-  - **Not for** Amaze3DS, EDGEi, R4iDeluxe, R4DSPro (it has its own zip) and the original R4. On R4DSPro it would break the files on the memory card
+  - **Not for** Amaze3DS, EDGEi and R4DSPro (they have their own zips), R4iDeluxe and the original R4. On R4DSPro it would break the files on the memory card
   - The first test should be on a card you can afford to lose. **Never use a kernel for DSTT or r4i-sdhc.com on these cards**, it can break them for good
 - **R4DSPro**: only use its own zip, and make the first test with a memory card that has nothing important on it. Never use YSMenu or a kernel for DSTT on this card, it can break it for good
-- Ace3DS+, Gateway Blue, original R4, EX4DS, Acekard 2 / R4iTT and R4DSPro use the same file names: only one of them can be on a memory card. The other cards can share one with each other and with one of these
+- Ace3DS+, Gateway Blue, original R4, EX4DS, Acekard 2 / R4iTT, Amaze3DS and R4DSPro use the same file names: only one of them can be on a memory card. The other cards can share one with each other and with one of these
 
 **Updating? Do not copy `__rpg/globalsettings.ini`, it would reset your settings.**
 
@@ -51,6 +53,7 @@ Back up your saves and old kernel files first, then copy everything in the zip t
 - Original R4, with in-game menu and save states
 - EX4DS
 - Acekard 2, R4iTT and other cards for BL2CK OS
+- Amaze3DS and EDGEi
 - R4DSPro (r4dspro.com)
 - No more broken picture for a moment before "Loading", on all cards
 - Two games which do not start in 1.64 work now, on all cards: Emily the Strange - Strangerous and Puppy Palace
