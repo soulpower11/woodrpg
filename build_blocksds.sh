@@ -35,5 +35,6 @@ for f in $FILES; do cp blocksds/$BUILD/$f $OUT/; done
 cp fonts/*.pcf $OUT/__rpg/fonts/
 cp -r ui language $OUT/__rpg/
 cp dldi/${CARD}_sd/game.dldi $OUT/__rpg/
+cp license.txt third_party.txt $OUT/__rpg/
 python3 savesize/make_savesize.py $OUT/__rpg/savesize.bin
 echo "done: $OUT/"

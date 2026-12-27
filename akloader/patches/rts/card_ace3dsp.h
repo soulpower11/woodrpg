@@ -1,6 +1,6 @@
 /*
     card_ace3dsp.h - card access for save states, Ace3DS+ / R4iLS
-    Commands follow the zlib licensed Ace3DS+ driver of DS-Homebrew/DLDI, (C) 2023 lifehackerhansol.
+    Commands follow the zlib licensed Ace3DS+ driver of DS-Homebrew/DLDI, (C) 2023 lifehackerhansol, see third_party.txt.
     Each sector is a transfer of its own, nothing has to be stopped.
 
     This program is free software: you can redistribute it and/or modify
