@@ -10,6 +10,8 @@
 #include "card.h"
 #define CARD_ID 4
 #define CARD_STREAM 0 // no transfer stays open between reads of the game
+#define CARD_PACK 1 // states are compressed, a write is slow: 2.2 ms for a sector on R4 SDHC, a read 0.8 ms
+#define CARD_COMPARE 1 // what is on the card already is not written again
 
 // sector: address in bytes
 static void cardCommand(u32 id,u32 sector,u32 last)
@@ -19,17 +21,22 @@ static void cardCommand(u32 id,u32 sector,u32 last)
   CARD_CMD2=(sector>>24)|(last<<24);
 }
 
-// repeats the command until the answer is 0
-static void cardReady(void)
+// about 10 us. Other code for this card always needs some time between two commands
+static void cardPause(void) {for(u32 ii=0xc0;ii;--ii) asm volatile("");}
+
+// repeats the command until the answer is 0. With a pause before and after each command
+static void __attribute__((noinline)) cardReady(void)
 {
   u32 data;
   do
   {
+    cardPause();
     CARD_ROMCNT=0xa7586000;
     while(!(CARD_ROMCNT&0x800000)) ;
     data=CARD_DATA;
     while(CARD_ROMCNT&0x80000000) ;
   } while(data);
+  cardPause();
 }
 
 static void cardReadOpen(u32 sector)
@@ -39,10 +46,10 @@ static void cardReadOpen(u32 sector)
   cardReady();
 }
 
+// The address of cardReadOpen stays in the registers. The first R4 does not look at it here, R4 SDHC needs it
 static void cardReadData(u32* p)
 {
-  CARD_CMD=0xba;
-  CARD_CMD2=0;
+  R8(0x40001a8)=0xba;
   CARD_ROMCNT=0xa1586000;
   u32 st;
   do

@@ -58,6 +58,45 @@ static u32 Pieces(int aFile,SRtsRun* aRuns,u32& aCount,u32 aFrom,u32 aTo)
   return position;
 }
 
+// The engine and the skin are 400 KB and are nearly always there already: they are written only if something has changed.
+// Files of the skin are known by name, size and time. 0 is never a result
+static const std::string* ThemeFiles(u32& aCount)
+{
+  static std::string files[ERtsImages+2];
+  const std::string now[ERtsImages+2]={SFN_LOWER_SCREEN_BG,SFN_FOLDERUP_BUTTON,SFN_BRIGHTNESS_BUTTON,SFN_BUTTON3,SFN_BUTTON4,
+    SFN_FORM_TITLE_L,SFN_FORM_TITLE_R,SFN_SPINBUTTON_L,SFN_SPINBUTTON_R,SFN_STARTMENU_BG,SFN_PROGRESS_WND_BG,SFN_PROGRESS_BAR_BG,
+    SFN_FORM_TITLE_M,SFN_UI_SETTINGS};
+  aCount=ERtsImages+2;
+  for(u32 ii=0;ii<aCount;++ii) files[ii]=now[ii];
+  return files;
+}
+
+static void Add(u32* aSum,const void* aData,u32 aSize)
+{
+  const u8* p=(const u8*)aData;
+  while(aSize--) {aSum[0]=(aSum[0]^*p)*16777619;aSum[1]=aSum[1]*31+*p++;}
+}
+
+static void Content(u32* aSum)
+{
+  aSum[0]=0x811c9dc5;aSum[1]=1;
+  Add(aSum,rts_engine_bin,rts_engine_bin_size);
+  u32 count;
+  const std::string* files=ThemeFiles(count);
+  for(u32 ii=0;ii<count;++ii)
+  {
+    struct stat st;
+    u32 known[2]={0,0};
+    if(stat(files[ii].c_str(),&st)==0) {known[0]=st.st_size;known[1]=st.st_mtime;}
+    Add(aSum,files[ii].c_str(),files[ii].size()+1);
+    Add(aSum,known,sizeof(known));
+  }
+  if(!aSum[0]) aSum[0]=1;
+}
+
+static bool ReadIndex(int aFile) {return lseek(aFile,0,SEEK_SET)==0&&read(aFile,&gSector,512)==512;}
+static u32 gContent[2]; //goes into the index
+
 static bool WriteIndex(int aFile,u32 aSlots,u32 aSaveSectors=0)
 {
   const u32 size=aSaveSectors?RTS_SAVE_END(aSaveSectors):RTS_SLOT_SECTOR+aSlots*RTS_SLOT_SECTORS;
@@ -69,6 +108,7 @@ static bool WriteIndex(int aFile,u32 aSlots,u32 aSaveSectors=0)
   gSector.file.version=RTS_VERSION;
   gSector.file.runs=count;
   gSector.file.slots=aSlots;
+  gSector.file.content[0]=gContent[0];gSector.file.content[1]=gContent[1];
   return Write(aFile,0,&gSector,512);
 }
 
@@ -86,8 +126,8 @@ static bool WriteEngine(int aFile)
 // Bitmaps, colors and places of the skin
 static bool WriteTheme(int aFile)
 {
-  const std::string files[ERtsImages]={SFN_LOWER_SCREEN_BG,SFN_FOLDERUP_BUTTON,SFN_BRIGHTNESS_BUTTON,SFN_BUTTON3,SFN_BUTTON4,
-    SFN_FORM_TITLE_L,SFN_FORM_TITLE_R,SFN_SPINBUTTON_L,SFN_SPINBUTTON_R,SFN_STARTMENU_BG,SFN_PROGRESS_WND_BG,SFN_PROGRESS_BAR_BG};
+  u32 count;
+  const std::string* files=ThemeFiles(count); //images come first
   SRtsTheme t;
   memset(&t,0,sizeof(t));
   u32 sector=1;
@@ -339,9 +379,18 @@ static bool Prepare(const std::string& aName,const std::string& aRomPath,const s
   if(!res) return false;
   f=open(aName.c_str(),O_RDWR);
   if(f<0) return false;
-  // states in the file stay, only the first part is written each time
+  // States in the file stay, only the first part is written. A file without the right content says so until it is complete
+  u32 content[2];
+  Content(content);
+  const bool same=ReadIndex(f)&&gSector.file.magic==RTS_MAGIC&&gSector.file.version==RTS_VERSION&&gSector.file.content[0]==content[0]&&gSector.file.content[1]==content[1];
+  gContent[0]=same?content[0]:0;gContent[1]=same?content[1]:0;
   const bool saves=sectors&&WriteIndex(f,RTS_SLOTS,sectors)&&WriteSaveMap(f,aSaveName,sectors);
-  res=(saves||WriteIndex(f,RTS_SLOTS)||WriteIndex(f,RTS_QUICK_SLOT))&&WriteEngine(f)&&WriteTheme(f)&&WriteInfo(f,aRomPath,aCheatOffset,aCheatSize,saves)&&WriteCheatUndo(f,aRomPath,aCheatOffset,aCheatSize);
+  res=(saves||WriteIndex(f,RTS_SLOTS)||WriteIndex(f,RTS_QUICK_SLOT))&&(same||(WriteEngine(f)&&WriteTheme(f)))&&WriteInfo(f,aRomPath,aCheatOffset,aCheatSize,saves)&&WriteCheatUndo(f,aRomPath,aCheatOffset,aCheatSize);
+  if(res&&!same)
+  {
+    fsync(f);
+    if(ReadIndex(f)) {gSector.file.content[0]=content[0];gSector.file.content[1]=content[1];Write(f,0,&gSector,512);}
+  }
   close(f);
   return res;
 }

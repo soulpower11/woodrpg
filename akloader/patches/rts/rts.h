@@ -82,6 +82,7 @@ typedef struct
 {
   unsigned int magic,version,runs,slots;
   SRtsRun run[RTS_MAX_RUNS];
+  unsigned int content[2];    //which engine and skin are in the file, only for the menu of Wood. 0 - not known
 } SRtsFile;
 
 typedef struct

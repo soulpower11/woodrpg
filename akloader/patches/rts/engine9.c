@@ -62,7 +62,26 @@ void writeCard(u32 sector,const u32* p)
 }
 
 void readSector(u32 sector,u32* p) {readCard(cardSector(sector),p);}
+#ifdef CARD_COMPARE
+// A read before the write. After a sector which is different the next ones are most likely different too: they are not read
+static u32 changed,compare[128];
+void writeSector(u32 sector,const u32* p)
+{
+  sector=cardSector(sector);
+  if(changed) --changed;
+  else
+  {
+    readCard(sector,compare);
+    u32 ii=0;
+    while(ii<128&&compare[ii]==p[ii]) ++ii;
+    if(ii==128) return;
+    changed=3;
+  }
+  writeCard(sector,p);
+}
+#else
 void writeSector(u32 sector,const u32* p) {writeCard(cardSector(sector),p);}
+#endif
 
 static void copySectors(u32 to,u32 from,u32 count)
 {

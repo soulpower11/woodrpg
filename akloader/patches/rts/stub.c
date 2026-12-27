@@ -16,6 +16,8 @@
 #include "card_dspico.h"
 #elif defined(CARD_ak2)
 #include "card_ak2.h"
+#elif defined(CARD_r4ds)
+#include "card_r4ds.h"
 #else
 #include "card_ace3dsp.h"
 #endif
