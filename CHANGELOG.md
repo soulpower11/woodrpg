@@ -8,6 +8,49 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.64: in-game menu with save states
 - 1.64.1: DSTT and SuperCard DSONE SDHC cards
 - 1.65: EZ-Flash Parallel, DSpico, Gateway Blue, original R4, EX4DS, Acekard 2, R4iTT, Amaze3DS, EDGEi and R4DSPro cards
+- 1.65.1: R4 SDHC of r4sdhc.com and ndslr4.com
+
+## 1.65.1, pre-release
+
+New card:
+
+- **R4 SDHC** of r4sdhc.com and ndslr4.com (build `r4sdhc`, `_DS_MENU.DAT` and `_DS_MENU.INI`): games, saves, sleep, soft reset, in-game menu and
+  save states. There are three kinds of hardware with the same name, A, B and C. The boot file is for all of them, and games run on real cards of each
+  - The controller in the card takes its program from the boot file at every start. Wood has its own, written new, in `blocksds/r4sdhc`.
+    Nothing of the stock kernel is needed, and nothing is written to the card itself
+  - Memory cards bigger than 4 GB work, they must be FAT32. Tested with 32 GB
+  - Its driver for homebrew is `__rpg/r4sdhc_sd.dldi`
+
+Original R4:
+
+- Files behind the first 4 GB of the memory card are refused. The card can not reach them, and a write would have gone to another place on the
+  memory card
+- Save states are compressed, and what is on the memory card already is not written again. So saving is faster, most of all in a slot
+  which is used again
+- The part of the in-game menu that stays in the game was built with the commands of Ace3DS+, and the address was missing in one command
+- Games wait longer before the data of the card, as the menu does. These changes were only tested in an emulator on this card
+
+R4iLS:
+
+- Soft reset and the in-game menu did not work if only `_DSMENU.DAT` was on the memory card, the file this card starts. They needed
+  `_DS_MENU.DAT` too, without a message. Either file is enough now, also for exit to menu of homebrew. Confirmed on a real R4iLS
+
+Acekard 2, r4ids.cn and the clones of Acekard 2:
+
+- They have their own builds: `ak2` (`AKMENU4.NDS`), `r4ids` (`_DS_MENU.DAT`) and `ak2clone` (both files, R4iTT, r4ids.com and others). Before,
+  one build with both files was for all of them, and soft reset and the in-game menu always needed `_DS_MENU.DAT`: they did not work on an
+  Acekard 2 with only `AKMENU4.NDS`. Now each build looks for its own file, and the one for clones is content with either. In-game menu, reset
+  and save states are tested in an emulator, Acekard 2 and r4ids.cn also work on real cards
+
+All cards with save states:
+
+- Games start faster when "Save States" is on. The in-game menu and its skin were written to the memory card at every start, now only when
+  they have changed
+
+Known problem, not new:
+
+- A save state made while the game is writing its own save can hang after loading. Seen in an emulator with one game. Wait until the game has
+  finished writing before you make one
 
 ## 1.65, pre-release
 
@@ -34,7 +77,7 @@ New cards:
 - **DSpico** (`_picoboot.nds`), DS mode only: games, saves, reset, in-game menu and save states work. Tested on a real card, but only
   with very few games
 - **Gateway Blue** (`_DSMENU.DAT`), the blue DS card that came with the Gateway 3DS: the same hardware as Ace3DS+.
-  **Not tested on a real card yet**, only in an emulator
+  It was not tested on a real card in 1.65, now it is
 - **Original R4** (`_DS_MENU.DAT`), the first R4 for cards up to 2 GB: now with in-game menu and save states.
   Tested on a real card, but only with very few games
 - **EX4DS** (`_DS_MENU.DAT`): the same hardware as Ace3DS+. The players for movies and music of its own kernel are not included.
@@ -47,7 +90,7 @@ New cards:
   **Not tested on a real card yet**, only in an emulator
 - **R4DSPro** (r4dspro.com, `_DS_MENU.DAT`): like Acekard 2, but writes of many sectors break the files on the memory card there. This
   build writes them one by one, its driver for homebrew is `__rpg/ak2_sd_singlewrite.dldi`. The card has the same trouble with a closed
-  lid as EZ-Flash Parallel, so games get the same change for sleep. **Not tested on a real card yet**, only in an emulator
+  lid as EZ-Flash Parallel, so games get the same change for sleep. It was not tested on a real card in 1.65, now it is
 
 EZ-Flash Parallel, compared with its official kernel 1.06:
 
