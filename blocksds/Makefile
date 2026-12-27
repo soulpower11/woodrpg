@@ -125,7 +125,8 @@ $(B)/_picoboot.nds: $(B)/arm9.elf $(B)/arm7.elf pack.py
 
 # Acekard 2, R4iTT and others: not encrypted, two files with different start addresses. _DS_MENU.DAT is for the cards of today:
 # most of them take any address, r4ids.cn only 0x2000800, r4dspro.com 0x2000450 and Amaze3DS 0x2000000. AKMENU4.NDS is for Acekard 2,
-# at 0x2000450. The program is linked to start at 0x2001000, the card with the label r4ids.com starts there and nowhere else. EDGEi starts DSEDGEI.DAT. The header has to be as in other kernels for them (code ak2 of pack.py, no icon)
+# at 0x2000450. The program is linked to start at 0x2001000: the card with the label r4ids.com starts there and nowhere else.
+# EDGEi starts DSEDGEI.DAT. The header has to be as in other kernels for them (code ak2 of pack.py, no icon)
 START := $(if $(filter r4dspro,$(KERNEL)),0x2000450,$(if $(filter amaze3ds,$(KERNEL)),0x2000000,0x2000800))
 $(B)/ak2.done: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@echo "  PACK    $@"

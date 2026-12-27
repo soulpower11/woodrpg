@@ -33,7 +33,7 @@ authors of Wood. What is not included is listed in the changelog.
 Copy the boot file and the folder `__rpg` of your card to the root of the memory card. **A file for another card can damage yours.**
 - DSpico also needs `picoLoader7.bin` and `picoLoader9.bin` of [Pico Loader](https://github.com/LNH-team/pico-loader/releases) in the
   folder `_pico`, see [libiodspico/README.md](libiodspico/README.md)
-- Acekard 2 and R4iTT cards: r4ids.cn, r4i3d.com (2012 and newer), r4igold.cc 3DS, r4i-gold.me (2013 - 2015), r4isdhc.hk (before 2020, or without a year), r4isdhc.com (2013 and newer, Dual-Core), r4i-drive.com, r4infinity Dual-Core, r4isdhc.in, r4ixds, r4sdhc.com V3DSU, R4 Ultra, R4iTT. Not for Amaze3DS, EDGEi, R4iDeluxe, R4DSPro (it has its own build) and the original R4. On R4DSPro it would break the files on the memory card.
+- Acekard 2 and R4iTT cards: r4ids.com, r4ids.cn, r4i3d.com (2012 and newer), r4igold.cc 3DS, r4i-gold.me (2013 - 2015), r4isdhc.hk (before 2020, or without a year), r4isdhc.com (2013 and newer, Dual-Core), r4i-drive.com, r4infinity Dual-Core, r4isdhc.in, r4ixds, r4sdhc.com V3DSU, R4 Ultra, R4iTT. Not for Amaze3DS, EDGEi, R4iDeluxe, R4DSPro (it has its own build) and the original R4. On R4DSPro it would break the files on the memory card.
   Make the first test on a card you can afford to lose, and never use a kernel for DSTT or r4i-sdhc.com on them: it can break them for good
 
 Keep a copy of your old files, and of your save files. Files of an existing 1.62 `__rpg` still work. `globalsettings.ini` is the one of the official

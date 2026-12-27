@@ -40,7 +40,7 @@ New cards:
 - **EX4DS** (`_DS_MENU.DAT`): the same hardware as Ace3DS+. The players for movies and music of its own kernel are not included.
   **Not tested on a real card yet**, only in an emulator
 - **Acekard 2, R4iTT** and other cards for BL2CK OS (`_DS_MENU.DAT`, `AKMENU4.NDS`), with in-game menu and save states.
-  **Not tested on a real card yet**, only in an emulator. It only sends commands that are known for these cards, and does nothing if the
+  Starts on a real card with the label r4ids.com, the other cards are **not tested yet**, only in an emulator. It only sends commands that are known for these cards, and does nothing if the
   id of the card is another one. The driver for homebrew is `__rpg/ak2_sd.dldi`. Never use a kernel
   for DSTT or r4i-sdhc.com on them, it can break them for good
 - **Amaze3DS** (`_DS_MENU.DAT`) and **EDGEi** (`DSEDGEI.DAT`): the same kernel as for Acekard 2 with another boot file.
