@@ -819,8 +819,26 @@ static void slotLoad(u32 slot,SConfig* c)
   c->slot=slot;
 }
 
+// Time since arm7 has stopped, in 64 cycles. The stub has kept the timer of the sdk of this moment, it ends each 125 ms. This is always
+// at the start of a vblank, so the line tells how often it has ended: 65536 is a half of a picture more than 7 pictures
+#define CLOCK R16(0x4000100)
+static u32 stopped(u32 from)
+{
+  const u32 time=(CLOCK-from)&0xffff,line=R16(0x4000006);
+  u32 best=~0u,all=0;
+  for(u32 ii=0;ii<8;++ii)
+  {
+    u32 v=60*560190+(line+72)*2130-(time+(ii<<16))*64;
+    while(v>=560190) v-=560190;
+    if(v<best) {best=v;all=time+(ii<<16);}
+  }
+  return all;
+}
+
 void main9(u32 action,SConfig* c,u32* frame)
 {
+  const u32 held=c->held,wait=stopped(held);
+  c->held=0; //is a part of the state
   shift=c->shift;left=0;saved=0;
   // most of DSi enhanced games start at 0x2004000, the loader is before them
   keepReset=false;
@@ -926,6 +944,8 @@ void main9(u32 action,SConfig* c,u32* frame)
   keysApply(c);
   share.from=echoFind();
   share.size=loaded?RESUME_LOADED:sound?RESUME_SOUND:0; //sound of the state
+  share.to=(R16(0x4000102)&0x83)==0x81?wait:0; //see alarmsMove
+  share.time=(CLOCK-held)&0xffff;
   share.cmd=CMD_RESUME;
   while(share.ready) ;
   fifoGive(share.regs7.fifo,share.regs7.fifoCount);

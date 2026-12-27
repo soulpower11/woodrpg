@@ -67,6 +67,11 @@ Games which do not start in 1.64 and work now, on all cards:
 - Emily the Strange - Strangerous
 - Puppy Palace
 
+In-game menu:
+
+- Music is not distorted any more after the menu was open, for example in Emily the Strange - Strangerous. The game wrote new sound to the
+  place that was just being played, as the time went on while its alarms stood still
+
 Menu:
 
 - No more broken picture for a moment before "Loading" at the start of a game, on all cards

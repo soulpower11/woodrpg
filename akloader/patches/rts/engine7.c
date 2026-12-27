@@ -106,7 +106,7 @@ static void clock(void)
 #define COPY_SIZE 0x3000
 
 // Time since the start of the engine, in 512 cycles. That is one sample of a capture with the timer -256
-static u32 time;
+static u32 time,timeFirst;
 static u16 timeLast;
 static bool timeOn;
 static u16 timers[4][2]; //of the game, at the start of the engine
@@ -412,6 +412,77 @@ static void timersLoad(u32 count)
   }
 }
 
+/*
+A game fills the parts of a stream in turn, called by an alarm of the sdk, and counts them itself. Alarms are lost in the menu, but
+the sound goes on: later the game would write to the part which is played. So each alarm is moved to the time when the sound is at
+the place again where it was at the next alarm. Works for streams of 2, 4 or 8 parts.
+*/
+static void later(u32* p,s32 move) {*(long long __attribute__((aligned(4),may_alias))*)p+=move;}
+static bool inArm7(const u32* p) {return (u32)p>=0x37f8000&&(u32)p<0x3810000-64&&!((u32)p&3);}
+static void alarmsMove(void)
+{
+  enum {FIRE=3,BEFORE=5,AFTER=6,NODES=32}; //OSAlarm: function, argument, tag, time (2), before, after, period (2), start (2)
+  u32* list=0;
+  // The clock of the game goes on from the time when arm7 stopped. It must not end twice before the game runs: memory at the place of
+  // the engine still has to come back from the card, 125 ms are enough for this. arm9 knows the time before the engine and the exact one
+  const u32 all=timeNow()-timeFirst+(share.to>>3); //in units of 8 ticks
+  const s32 fine=(short)(share.time-all*8);
+  const u32 entry=(R16(0x4000100)-all*8-fine)&0xffff;
+  share.regs7.timer[0][0]=entry;
+  timersLoad(1);
+  R32(0x4000214)=8;
+  for(u32* p=(u32*)0x37f8000;p<(u32*)0x3810000-16;++p)
+  {
+    // sound alarm: on and number, first time (2), period (2), OSAlarm
+    const u32 period=p[3];
+    if((p[0]&0xffff00ff)!=1||p[12]!=period||(p[2]|p[4]|p[13])||period-0x100>=0xbf00||((p[6]^p[0])&0xffffff00)||(p[6]&0xff)>7) continue;
+    u32* a=p+5;
+    s32 next=(a[FIRE]-entry)&0xffff; //at the start of the menu
+    if((u32)next>period) next-=0x10000;
+    divide(all,period);
+    s32 wait=next-(s32)(rest*8)-fine;
+    while(wait<(s32)share.to) wait+=period*8; //it would be lost before that, memory comes back from the card
+    const s32 move=wait-next;
+    later(a+FIRE,move);later(a+FIRE+6,move);
+    list=a;
+  }
+  if(!list) return;
+  // the list of the sdk is in order of the time
+  for(u32 ii=0;ii<NODES&&inArm7((u32*)list[BEFORE]);++ii) list=(u32*)list[BEFORE];
+  u32* node[NODES];
+  u32 count=0;
+  for(u32* a=list;a&&count<NODES;a=(u32*)a[AFTER]) {if(!inArm7(a)) return;node[count++]=a;}
+  const u32 first=(u32)node[0],last=(u32)node[count-1];
+  for(u32 ii=1;ii<count;++ii) for(u32 jj=ii;jj;--jj)
+  {
+    u32 *a=node[jj-1],*b=node[jj];
+    if((s32)(b[FIRE]-a[FIRE])>=0) break;
+    node[jj-1]=b;node[jj]=a;
+  }
+  u32* queue=0;
+  for(u32* p=(u32*)0x37f8000;p<(u32*)0x3810000-1&&!queue;++p)
+  {
+    if(p[0]!=first||p[1]!=last) continue;
+    queue=p;
+    for(u32 ii=0;ii<count;++ii) if(p==node[ii]+BEFORE) queue=0;
+  }
+  if(queue)
+  {
+    for(u32 ii=0;ii<count;++ii)
+    {
+      node[ii][BEFORE]=ii?(u32)node[ii-1]:0;
+      node[ii][AFTER]=ii+1<count?(u32)node[ii+1]:0;
+    }
+    queue[0]=(u32)node[0];queue[1]=(u32)node[count-1];
+  }
+  if(timers[1][1]&0x80) //the sdk looks at the list then
+  {
+    R16(0x4000106)=0;
+    R16(0x4000104)=0xffff;
+    R16(0x4000106)=timers[1][1];
+  }
+}
+
 void main7(void)
 {
   SRegs7* r=&share.regs7;
@@ -423,6 +494,7 @@ void main7(void)
   for(u32 ii=0;ii<16;++ii) r->sound[ii]=R32(0x4000400+ii*16);
   for(u32 ii=0;ii<4;++ii) {r->timer[ii][0]=timers[ii][0];r->timer[ii][1]=timers[ii][1];}
   r->capture=R16(0x4000508);
+  timeFirst=time;
   timeOn=!((timers[2][1]|timers[3][1])&0x80);
   if(timeOn) timeStart();
   const u16 soundCnt=R16(0x4000500);
@@ -491,6 +563,7 @@ void main7(void)
     share.size=r->loops;
   }
   if(share.size) soundStart(all);
+  else if(timeOn&&share.to) alarmsMove();
   if(resume) for(u32 ii=0;ii<2;++ii) {R16(0x4000102+ii*4)=0;resumeData[2+ii]=r->timer[ii][0]|(r->timer[ii][1]<<16);}
   else if(timeOn||share.size) {R16(0x400010a)=0;R16(0x400010e)=0;}
   R32(0x4000214)=0x78&(share.size?~0:0);

@@ -16,10 +16,10 @@
 #define F_OPEN     0x08000000u
 #define F_ONE      0x04000000u // only one of the folder
 #define POS(v) ((v)&0x03ffffffu)
-#define ITEMS (WORK_SIZE/4)
+#define ITEMS (WORK_SIZE/4-160)
 #define ROWS 9
 
-static union {SRtsCheats c;u32 sector[128];} map;
+#define map (*(union {SRtsCheats c;u32 sector[128];}*)(WORK+ITEMS)) //only needed here
 static u32 pageSector;
 #define page (driver+128) //free in the menu, the first half is for cheatsUndo
 static u32 count;
@@ -105,12 +105,12 @@ static void draw(s32 top,s32 on)
   fill(SCREEN,2,25,252,ROWS*15,theme.formBody);
   for(s32 row=0;row<ROWS&&ii>=0;++row,ii=step(ii,1))
   {
-    static char name[64];
+    char* const name=(char*)(WORK+ITEMS+128); //64 bytes, for one row or note
     const s32 y=26+row*15,x=(WORK[ii]&F_INSIDE)?28:17;
     const u32 v=WORK[ii],color=ii==on?theme.listHigh:theme.listText;
     if(ii==on) bar(2,y-1,252,15,theme.listBar1,theme.listBar2,100);
     u32 jj=0;
-    for(;jj<sizeof(name)-1;++jj) if(!(name[jj]=byte(POS(v)+4+jj))) break;
+    for(;jj<64-1;++jj) if(!(name[jj]=byte(POS(v)+4+jj))) break;
     name[jj]=0;
     text(x+2,y+1,name,color,252);
     if(v&F_FOLDER)
@@ -164,7 +164,7 @@ void cheatsUndo(bool fromList)
 static void showNote(s32 ii)
 {
   static SButton b[]={{"\1 OK",KEY_A},{"\2 Back",KEY_B}};
-  static char s[64];
+  char* const s=(char*)(WORK+ITEMS+128);
   u32 pos=POS(WORK[ii])+4;
   s32 y=28;
   window(0,7,256,178,"Info",false);
@@ -174,7 +174,7 @@ static void showNote(s32 ii)
     {
       // words which fit into the line
       u32 length=0,fit=0;
-      while(length<sizeof(s)-1)
+      while(length<64-1)
       {
         const u32 c=byte(pos+length);
         if(!c||c=='\n') {fit=length;break;}
@@ -183,7 +183,7 @@ static void showNote(s32 ii)
         ++length;
         if(c==' ') fit=length;
       }
-      if(length==sizeof(s)-1&&!fit) fit=length;
+      if(length==64-1&&!fit) fit=length;
       s[fit]=0;
       text(9,y,s,theme.formText,252);
       y+=13;pos+=fit;

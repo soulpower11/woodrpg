@@ -65,7 +65,8 @@ static void work(u32 action,SConfig* c,u32* frame)
   // both bits are cleared while the code of the loader uses the card, 0x2000 stays there after a game used infrared.
   // Size of the last transfer is 4 bytes when a sector is ready and the game is about to read it.
   if((rom&0x80000000)||!(R16(0x40001a0)&0x6000)||(ready&&((rom>>24)&7)==7)) return;
-  for(u32 ii=48;ii;ii-=12) if((R32(0x40000ac+ii)>>27)>=0x15) return; //dma is on for card, gba slot or 3d
+  volatile u32* dma=(volatile u32*)0x40000b8;
+  for(u32 ii=4;ii;--ii,dma+=3) if((*dma>>27)>=0x15) return; //dma is on for card, gba slot or 3d
   // 3d is often busy at the start of a frame, it is ready soon
   if(R16(0x4000304)&8)
   {
@@ -79,9 +80,13 @@ static void work(u32 action,SConfig* c,u32* frame)
   volatile u16* keys=(volatile u16*)SHARED;
   *state=-20;
   *keys=0xffff;
-  c->held=0; //is a part of the state
-  for(u32 ii=0x80000;*keys==0xffff;)
+  u32 ii=0x80000;
+  do
+  {
+    c->held=R16(0x4000100); //when arm7 stops, for the engine. It clears this
     if(!--ii) {*state=-2;return;}
+  }
+  while(*keys==0xffff);
 
 #if CARD_STREAM
   if(*sdState) cardReadStop();
