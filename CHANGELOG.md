@@ -24,6 +24,10 @@ New cards:
   **Not tested on a real card yet**, only in an emulator
 - **EX4DS** (`_DS_MENU.DAT`): the same hardware as Ace3DS+. The players for movies and music of its own kernel are not included.
   **Not tested on a real card yet**, only in an emulator
+- **Acekard 2, R4iTT** and other cards for BL2CK OS (`_DS_MENU.DAT`, `AKMENU4.NDS`), with in-game menu and save states.
+  **Not tested on a real card yet**, only in an emulator. It only sends commands that are known for these cards, and does nothing if the
+  id of the card is another one. The driver for homebrew is `__rpg/ak2_sd.dldi`. Never use a kernel
+  for DSTT or r4i-sdhc.com on them, it can break them for good
 
 EZ-Flash Parallel, compared with its official kernel 1.06:
 
@@ -48,8 +52,8 @@ Games which do not start in 1.64 and work now, on all cards:
 Menu:
 
 - No more broken picture for a moment before "Loading" at the start of a game, on all cards
-- The boot file `_picoboot.nds` (DSpico) is not in the list of files, it can not be started from there.
-  "Show hidden files" in the settings shows it
+- The boot files `_picoboot.nds` (DSpico) and `AKMENU4.NDS` (Acekard 2) are not in the list of files, they can not be started from there.
+  "Show hidden files" in the settings shows them
 
 Save states:
 

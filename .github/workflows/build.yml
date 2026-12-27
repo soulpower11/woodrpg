@@ -52,6 +52,7 @@ jobs:
           ./build_blocksds.sh ezp
           ./build_blocksds.sh dspico
           ./build_blocksds.sh ex4ds
+          ./build_blocksds.sh ak2
       - name: Packages
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -66,8 +67,9 @@ jobs:
           (cd out-ezp && zip -qr "../packages/Wood_${VERSION}_EZ-Flash_Parallel.zip" .)
           (cd out-dspico && zip -qr "../packages/Wood_${VERSION}_DSpico.zip" .)
           (cd out-ex4ds && zip -qr "../packages/Wood_${VERSION}_EX4DS.zip" .)
+          (cd out-ak2 && zip -qr "../packages/Wood_${VERSION}_Acekard2_R4iTT.zip" .)
           cp .github/release.md packages/release.md
-          sha256sum packages/*.zip out/*.DAT out-gateway/*.DAT out-r4/*.DAT out-dstt/*.DAT out-ttmenu/*.DAT out-scfw/*.SC out-ezp/*.dat out-dspico/*.nds out-ex4ds/*.DAT | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum packages/*.zip out/*.DAT out-gateway/*.DAT out-r4/*.DAT out-dstt/*.DAT out-ttmenu/*.DAT out-scfw/*.SC out-ezp/*.dat out-dspico/*.nds out-ex4ds/*.DAT out-ak2/*.DAT out-ak2/*.NDS | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: Wood_${{ steps.version.outputs.version }}

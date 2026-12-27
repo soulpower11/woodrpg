@@ -12,7 +12,7 @@
 3. Install `arm-none-eabi-gcc` (tested with 13.2) with newlib for the game loader, make, and `bdftopcf` for the fonts.
    devkitARM is not required, `compat/` replaces the parts of it that the source used.
 4. Run `./build_blocksds.sh <card>`. It builds the libraries, loader, menu and folder `__rpg`. The cards are `ace3dsp` (default), `gateway`,
-   `r4`, `dstt`, `ttmenu`, `scfw`, `ezp`, `dspico` and `ex4ds`, see the table in [README.md](../README.md). The result is in `out/` for
+   `r4`, `dstt`, `ttmenu`, `scfw`, `ezp`, `dspico`, `ex4ds` and `ak2`, see the table in [README.md](../README.md). The result is in `out/` for
    `ace3dsp` and in `out-<card>/` for the others. `ttmenu` and `scfw` are `dstt` with another boot file, `gateway` and `ex4ds` are `ace3dsp`
    with another boot file.
 
@@ -23,12 +23,12 @@ BLOCKSDS and WONDERFUL_TOOLCHAIN can be set if they are installed somewhere else
 also makes a draft of a release with them. The commit can be selected, its text is `.github/release.md`.
 
 ## Single parts
-- Code that goes into games: `akloader/patches/build_card.sh ace3dsp` (or `r4ds`, `dstt`, `ezp`, `dspico`), save states:
+- Code that goes into games: `akloader/patches/build_card.sh ace3dsp` (or `r4ds`, `dstt`, `ezp`, `dspico`, `ak2`), save states:
   `akloader/patches/rts/build.sh`. Only needed after a change, the results are in the repository.
 - Loader: `make -C akloader/arm9 STORAGE=ace3dsp` and `make -C akloader/arm7 STORAGE=ace3dsp`.
 - Menu: `make -C blocksds`, it takes the result. `LOADER_DIR=folder` uses other `akloader_arm9.bin` and
   `akloader_arm7.bin`, for example the ones of an official kernel, to compare. They are not in this repository.
-- `game.dldi`: from `dldi/ace3dsp_sd` or `dldi/dstt_sd`, open source drivers of DS-Homebrew/DLDI,
+- `game.dldi`: from `dldi/ace3dsp_sd`, `dldi/dstt_sd` or `dldi/ak2_sd`, open source drivers of DS-Homebrew/DLDI,
   or from `dldi/ezp_sd`, `dldi/dspico_sd` and `dldi/r4ds_sd`, own code.
 - `savesize.bin`: from `savesize/savelist.csv`, the list of pico-loader.
 

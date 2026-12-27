@@ -14,6 +14,8 @@
 #elif defined(CARD_dspico)
 #define CARD_STUB
 #include "card_dspico.h"
+#elif defined(CARD_ak2)
+#include "card_ak2.h"
 #else
 #include "card_ace3dsp.h"
 #endif

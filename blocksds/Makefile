@@ -9,7 +9,7 @@ OBJCOPY	:= $(PREFIX)objcopy
 
 STORAGE	?= ace3dsp
 # code of the Ace3DS+ version is used for all cards, driver is different
-CARD	:= $(strip $(filter dstt ezp dspico r4ds,$(STORAGE)))
+CARD	:= $(strip $(filter dstt ezp dspico r4ds ak2,$(STORAGE)))
 TOP	:= ..
 B	?= build
 IO	:= $(TOP)/libio$(STORAGE:r4ds=r4)
@@ -22,8 +22,8 @@ M9	:= $(TOP)/akmenu4/arm9
 CPP9	:= $(filter-out %/crtsmall.cpp %/testcases.cpp,$(wildcard $(M9)/source/*.cpp $(M9)/source/ui/*.cpp $(M9)/source/font/*.cpp $(TOP)/akmenu4/share/*.cpp))
 C9	:= arm9/filesystem.c $(IO)/source/iointerface.c
 S9	:= arm9/reset.s
-ifeq ($(CARD),dstt)
-SCDS	:= $(TOP)/libiodstt/scds
+ifneq ($(filter dstt ak2,$(CARD)),)
+SCDS	:= $(if $(filter ak2,$(CARD)),$(TOP)/libioak2/rpg,$(TOP)/libiodstt/scds)
 C9	+= $(wildcard $(SCDS)/*.c)
 endif
 # loader is built from ../akloader. LOADER_DIR=folder takes akloader_arm9.bin and akloader_arm7.bin from there
@@ -64,6 +64,8 @@ else ifeq ($(CARD),ezp)
 all: $(B)/EZDS.dat
 else ifeq ($(CARD),dspico)
 all: $(B)/_picoboot.nds
+else ifeq ($(CARD),ak2)
+all: $(B)/ak2.done
 else ifeq ($(CARD),r4ds)
 all: $(B)/r4.done
 else ifeq ($(KERNEL),ttmenu)
@@ -120,6 +122,16 @@ $(B)/_picoboot.nds: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@echo "  PACK    $@"
 	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;dspico;built with BlocksDS" > /dev/null
 	@python3 pack.py $@ -
+
+# Acekard 2, R4iTT and others: not encrypted, two files with different start addresses. The first one is for the cards of today:
+# most of them take any address, r4ids.cn only 0x2000800. The other one is for Acekard 2, which starts AKMENU4.NDS at 0x2000450
+$(B)/ak2.done: $(B)/arm9.elf $(B)/arm7.elf pack.py
+	@echo "  PACK    $@"
+	@$(NDSTOOL) -c $(B)/AKMENU4.NDS -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;ak2;built with BlocksDS" > /dev/null
+	@cp $(B)/AKMENU4.NDS $(B)/_DS_MENU.DAT
+	@python3 pack.py $(B)/_DS_MENU.DAT - 0x2000800
+	@python3 pack.py $(B)/AKMENU4.NDS - 0x2000450
+	@touch $@
 
 $(B)/arm9.elf: $(OBJ9)
 	@echo "  LD      $@"

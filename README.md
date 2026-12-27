@@ -8,7 +8,7 @@ authors of Wood. What is not included is listed in the changelog.
 - [blocksds/BUILDING.md](blocksds/BUILDING.md): how to build it with BlocksDS
 - [akloader/patches/rts/README.md](akloader/patches/rts/README.md): in-game menu with save states and cheats, off by default
 - [libiodstt/README.md](libiodstt/README.md): r4i-sdhc.com, DSTT and DSONE SDHC cards. The same for
-  [EZ-Flash Parallel](libioezp/README.md) and [DSpico](libiodspico/README.md)
+  [EZ-Flash Parallel](libioezp/README.md), [DSpico](libiodspico/README.md) and [Acekard 2 / R4iTT](libioak2/README.md)
 
 ## Supported cards
 | Card | Build | Boot file | Tested on a real card |
@@ -22,6 +22,7 @@ authors of Wood. What is not included is listed in the changelog.
 | Gateway Blue (blue DS card of the Gateway 3DS) | `gateway`, `out-gateway/` | `_DSMENU.DAT` | **No** |
 | Original R4 (the first one, memory cards up to 2 GB) | `r4`, `out-r4/` | `_DS_MENU.DAT` | **No** |
 | EX4DS | `ex4ds`, `out-ex4ds/` | `_DS_MENU.DAT` | **No** |
+| Acekard 2 / 2.1 / 2i, R4iTT and other cards for BL2CK OS | `ak2`, `out-ak2/` | `_DS_MENU.DAT`, `AKMENU4.NDS` | **No** |
 
 `./build_blocksds.sh <build>` makes them. Ready zips are in the [releases](https://github.com/soulpower11/woodrpg/releases).
 
@@ -29,6 +30,8 @@ authors of Wood. What is not included is listed in the changelog.
 Copy the boot file and the folder `__rpg` of your card to the root of the memory card. **A file for another card can damage yours.**
 - DSpico also needs `picoLoader7.bin` and `picoLoader9.bin` of [Pico Loader](https://github.com/LNH-team/pico-loader/releases) in the
   folder `_pico`, see [libiodspico/README.md](libiodspico/README.md)
+- Acekard 2 and R4iTT cards: r4ids.cn, r4i3d.com (2012 and newer), r4igold.cc 3DS, r4i-gold.me (2013 - 2015), r4isdhc.hk (before 2020, or without a year), r4isdhc.com (2013 and newer, Dual-Core), r4i-drive.com, r4infinity Dual-Core, r4isdhc.in, r4ixds, r4sdhc.com V3DSU, R4 Ultra, R4iTT. Not for Amaze3DS, EDGEi, R4iDeluxe, R4DSPro (r4dspro.com) and the original R4. On R4DSPro it would break the files on the memory card.
+  Make the first test on a card you can afford to lose, and never use a kernel for DSTT or r4i-sdhc.com on them: it can break them for good
 
 Keep a copy of your old files, and of your save files. Files of an existing 1.62 `__rpg` still work. `globalsettings.ini` is the one of the official
 package and sets the skin gbatemp: do not copy it if you want to keep your settings. `backlight.ini` is
@@ -47,7 +50,7 @@ Thanks to the people whose work this is built on:
 - yellow wood goblin and the others who made Wood R.P.G. and published its source
 - [LNH team](https://github.com/LNH-team): [Pico Loader](https://github.com/LNH-team/pico-loader), and the firmware and drivers of DSpico.
   The code for EZ-Flash Parallel, DSpico and DSTT hardware follows them
-- lifehackerhansol and [DS-Homebrew/DLDI](https://github.com/DS-Homebrew/DLDI): drivers for Ace3DS+, DSTT hardware and EZ-Flash Parallel.
+- lifehackerhansol and [DS-Homebrew/DLDI](https://github.com/DS-Homebrew/DLDI): drivers for Ace3DS+, DSTT hardware, EZ-Flash Parallel and Acekard 2.
   The header for Gateway Blue is described in [flashcard-bootstrap](https://github.com/lifehackerhansol/flashcard-bootstrap)
 - Gericom: libtwl
 - Michael Chisholm (Chishm) and Dave Murphy (WinterMute): DLDI

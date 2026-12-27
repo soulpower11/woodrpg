@@ -209,6 +209,9 @@ int main(void)
 #if defined(_STORAGE_rpg)
                 static const char * sdPatch = "fat0:/__rpg/rpg_sd.dldi";
                 static const char * nandPatch = "fat0:/__rpg/rpg_nand.dldi";
+#elif defined(_STORAGE_ak2)
+                static const char * sdPatch = "fat0:/__rpg/ak2_sd.dldi";
+                static const char * nandPatch = "fat0:/__rpg/ak2_sd.dldi";
 #elif defined(_STORAGE_ace3dsp)
                 static const char * sdPatch = "fat0:/__rpg/game.dldi";
                 static const char * nandPatch = "fat0:/__rpg/game.dldi";

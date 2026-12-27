@@ -12,6 +12,8 @@
 #include "acemaps.h"
 #if defined(_STORAGE_dstt)
 extern "C" u32 SCDSSDHC_IsSDHC(void);
+#elif defined(_STORAGE_ak2)
+extern "C" bool ioRPG_IsSDHC(void);
 #endif
 #include <elm.h>
 #include <fcntl.h>
@@ -103,6 +105,8 @@ void CAceMap::Apply(u32* aStart,u32* aEnd) const
 #endif
 #if defined(_STORAGE_dstt)
     else if(0xdc0defb0==*ii) *ii=SCDSSDHC_IsSDHC()?0:9;
+#elif defined(_STORAGE_ak2)
+    else if(0xdc0defb0==*ii) *ii=ioRPG_IsSDHC()?0:9;
 #elif defined(_STORAGE_r4ds)
     else if(0xdc0defb0==*ii) *ii=9; //addresses are bytes
 #else
@@ -111,7 +115,7 @@ void CAceMap::Apply(u32* aStart,u32* aEnd) const
   }
 }
 
-#if !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp) && !defined(_STORAGE_dspico) && !defined(_STORAGE_r4ds) //kernel is not encrypted there, original R4 reads it in another way
+#if !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp) && !defined(_STORAGE_dspico) && !defined(_STORAGE_r4ds) && !defined(_STORAGE_ak2) //kernel is not encrypted there, original R4 reads it in another way
 static void aceCommand(u8* aCommand,u8 anId,u32 aValue)
 {
   aCommand[7]=anId;

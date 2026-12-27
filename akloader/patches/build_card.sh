@@ -1,9 +1,9 @@
 #!/bin/sh
-# Assembles patches for a card into ../arm9/data/<card>. usage: build_card.sh ace3dsp|dstt|ezp|dspico|r4ds
+# Assembles patches for a card into ../arm9/data/<card>. usage: build_card.sh ace3dsp|dstt|ezp|dspico|r4ds|ak2
 cd "$(dirname "$0")" || exit 1
 AS=${AS:-arm-none-eabi-as}; OBJCOPY=${OBJCOPY:-arm-none-eabi-objcopy}
 C=${1:-ace3dsp}; OUT=../arm9/data/$C; RTS="--defsym RTS=1"; TMP=$(mktemp -d); mkdir -p $OUT
-INC="-I include/$C"; case $C in ezp|r4ds) INC="$INC -I include/ace3dsp";; dspico) INC="$INC -I include/ezp -I include/ace3dsp";; esac # the rest is the same
+INC="-I include/$C"; case $C in ezp|r4ds) INC="$INC -I include/ace3dsp";; dspico) INC="$INC -I include/ezp -I include/ace3dsp";; ak2) INC="$INC -I include/dstt";; esac # the rest is the same
 for f in dma4 sd_save save_nand resetpatch9 patch7wram_sr save_typing bootstub; do
   HB=; [ $f = bootstub ] && HB="--defsym HOMEBREW=1"
   $AS -mthumb-interwork -mcpu=arm946e-s --defsym WOOD162=1 $HB $RTS $INC -I include -o $TMP/$f.elf $f.s || exit 1

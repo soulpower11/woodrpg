@@ -1,10 +1,10 @@
 #!/bin/sh
 # Usage: ./build_blocksds.sh [card]   card: ace3dsp (Ace3DS+ / R4iLS, default), gateway (Gateway Blue), r4 (original R4), dstt (r4i-sdhc.com),
 #   ttmenu (original DSTT), scfw (SuperCard DSONE SDHC, DSONEi), ezp (EZ-Flash Parallel)
-#   dspico (DSpico), ex4ds (EX4DS)
+#   dspico (DSpico), ex4ds (EX4DS) ak2 (Acekard 2, R4iTT and others with BL2CK OS)
 # Builds the game loader (arm-none-eabi-gcc, newlib), the menu (BlocksDS) and folder __rpg.
 # BLOCKSDS and WONDERFUL_TOOLCHAIN may be set. bdftopcf is needed for the fonts.
-# Result: out/ (or out-gateway/, out-r4/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/, out-ex4ds/) with the kernel files and __rpg, ready for the memory card
+# Result: out/ (or out-gateway/, out-r4/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/, out-ex4ds/, out-ak2/) with the kernel files and __rpg, ready for the memory card
 set -e
 cd "$(dirname "$0")"; P=$PWD; CARD=${1:-ace3dsp}; KERNEL=
 case $CARD in
@@ -16,10 +16,11 @@ case $CARD in
   scfw) OUT=out-scfw; BUILD=build-scfw; FILES=SCFW.SC; CARD=dstt; KERNEL=scfw;;
   ezp) OUT=out-ezp; BUILD=build-ezp; FILES=EZDS.dat;;
   ex4ds) OUT=out-ex4ds; BUILD=build-ex4ds; FILES=_DS_MENU.DAT; CARD=ace3dsp; KERNEL=ex4ds;; # hardware of Ace3DS+, other key
+  ak2) OUT=out-ak2; BUILD=build-ak2; FILES="_DS_MENU.DAT AKMENU4.NDS";;
   dspico) OUT=out-dspico; BUILD=build-dspico; FILES=_picoboot.nds;;
   *) echo "unknown card: $CARD"; exit 1;;
 esac
-export DEVKITARM=$P/compat DEVKITPRO=$P/compat LIBUNDS=$P/libunds LIBELM=$P/libelm LIBIOACE3DSP=$P/libioace3dsp LIBIODSTT=$P/libiodstt LIBIOEZP=$P/libioezp LIBIODSPICO=$P/libiodspico LIBIOR4=$P/libior4 STORAGE=$CARD KERNEL
+export DEVKITARM=$P/compat DEVKITPRO=$P/compat LIBUNDS=$P/libunds LIBELM=$P/libelm LIBIOACE3DSP=$P/libioace3dsp LIBIODSTT=$P/libiodstt LIBIOEZP=$P/libioezp LIBIODSPICO=$P/libiodspico LIBIOR4=$P/libior4 LIBIOAK2=$P/libioak2 STORAGE=$CARD KERNEL
 sh compat/setup.sh
 [ $CARD = r4ds ] && IO=r4 || IO=$CARD
 for d in libunds libelm libio$IO; do make -s -C $d; done
@@ -41,7 +42,8 @@ printf '[system]\r\nuiName = gbatemp\r\n' > $OUT/__rpg/globalsettings.ini # same
 for f in $FILES; do cp blocksds/$BUILD/$f $OUT/; done
 cp fonts/*.pcf $OUT/__rpg/fonts/
 cp -r ui language $OUT/__rpg/
-cp dldi/${CARD}_sd/game.dldi $OUT/__rpg/
+if [ $CARD = ak2 ]; then cp dldi/ak2_sd/game.dldi $OUT/__rpg/ak2_sd.dldi
+else cp dldi/${CARD}_sd/game.dldi $OUT/__rpg/; fi
 cp license.txt third_party.txt $OUT/__rpg/
 python3 savesize/make_savesize.py $OUT/__rpg/savesize.bin
 echo "done: $OUT/"
