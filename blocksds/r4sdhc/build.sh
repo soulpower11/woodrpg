@@ -1,11 +1,11 @@
 #!/bin/sh
-# Builds own_a.bin, own_b.bin and own_c.bin, the programs for the controller of the R4 SDHC. Needs sdcc (made with 4.2).
-# Only needed after a change, the results are in the repository: they are the ones that were tested on real cards
+# Builds own_*.bin, the programs for the controller of the R4 SDHC (a, b, c) and of clones of N5 (n5b, n5c). Needs sdcc (made with 4.2).
+# Only needed after a change, the results are in the repository: a, b and c are the ones that were tested on real cards
 set -e
 cd "$(dirname "$0")"; T=$(mktemp -d)
-for v in a b c; do
+for v in a b c n5b n5c; do
   X="--xram-loc 0x0c00"; D=
-  case $v in a) X="--xram-loc 0x6b00"; D=-DCARD_A;; c) D=-DCARD_C;; esac
+  case $v in a) X="--xram-loc 0x6b00"; D=-DCARD_A;; *c) D=-DCARD_C;; esac
   if [ $v = a ]; then cp bus_a.asm $T/bus.asm; else sed "/^	.area	HOME/e cat pins_$v.asm" bus.asm > $T/bus.asm; fi
   sdas8051 -losg $T/bus.rel $T/bus.asm
   sdcc -mmcs51 --model-small --opt-code-speed --std-c99 $D -c card.c -o $T/card.rel

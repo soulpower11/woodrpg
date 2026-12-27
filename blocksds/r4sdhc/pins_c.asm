@@ -1,4 +1,7 @@
 ;; hardware C: the same with other pins and another clock
+BUS	= 0x80
+BUSM	= 0xf9	; 0 - BUS drives, FF - BUS listens
+WORKP	= 0x90
 BYTE	= 0xe0+0	; bits of P1, looked at in the accumulator
 ASKED	= 0xe0+1
 CS	= 0xe0+3

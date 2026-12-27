@@ -29,6 +29,7 @@ authors of Wood. What is not included is listed in the changelog.
 | EDGEi | `edgei`, `out-edgei/` | `DSEDGEI.DAT` | **No** |
 | R4DSPro (r4dspro.com) | `r4dspro`, `out-r4dspro/` | `_DS_MENU.DAT` | Yes |
 | R4 SDHC (r4sdhc.com, ndslr4.com) | `r4sdhc`, `out-r4sdhc/` | `_DS_MENU.DAT`, `_DS_MENU.INI` | Yes, few games |
+| r4dsl.net, r4-dsl.net (N5 clones) | `r4dsl`, `out-r4dsl/` | `_DS_MENU.DAT`, `_R4__III.DAT` | Yes, one game |
 
 `./build_blocksds.sh <build>` makes them. Ready zips are in the [releases](https://github.com/soulpower11/woodrpg/releases).
 
@@ -38,6 +39,7 @@ Copy the boot file and the folder `__rpg` of your card to the root of the memory
   folder `_pico`, see [libiodspico/README.md](libiodspico/README.md)
 - R4 SDHC: copy `_DS_MENU.INI` too. The boot file has an own program for the controller of the card, see
   [blocksds/r4sdhc/README.md](blocksds/r4sdhc/README.md). Keep the old `_DS_MENU.DAT`: with it the stock kernel is back
+- r4dsl.net, r4-dsl.net: copy `_R4__III.DAT` too, nothing starts without it. It has the program for the controller of the card. Keep the old one: if the card does not start with the new one, put it back
 - Clones of Acekard 2: r4ids.com, r4i3d.com (2012 and newer), r4igold.cc 3DS, r4i-gold.me (2013 - 2015), r4isdhc.hk (before 2020, or without a year), r4isdhc.com (2013 and newer, Dual-Core), r4i-drive.com, r4infinity Dual-Core, r4isdhc.in, r4ixds, r4sdhc.com V3DSU, R4 Ultra, R4iTT. Not for Amaze3DS, EDGEi, R4iDeluxe, R4DSPro (it has its own build) and the original R4. On R4DSPro it would break the files on the memory card.
   For Acekard 2, r4ids.cn and the clones: make the first test on a card you can afford to lose, and never use a kernel for DSTT or r4i-sdhc.com on them: it can break them for good
 

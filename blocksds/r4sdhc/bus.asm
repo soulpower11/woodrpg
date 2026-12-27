@@ -1,8 +1,8 @@
-;; R4 SDHC with hardware B or C, program for the controller: everything with a wire. The pins are in pins_b.asm and pins_c.asm
-;;   P0      data, shared between the DS, the worker chip (it drives the memory card) and the selection of the path
+;; R4 SDHC with hardware B or C and clones of N5, program for the controller: everything with a wire. The pins are in pins_*.asm
+;;   BUS     data, shared between the DS, the worker chip (it drives the memory card) and the selection of the path
 ;;   BYTE    the DS clocks a data byte   ASKED  the DS clocks a byte of the command   CS  0 - the DS uses the card
-;;   WORK    clock of the worker: it takes or gives a byte on P0 for each high phase
-;; The path is taken from P0 at the moment when CS goes low:
+;;   WORK    clock of the worker: it takes or gives a byte on BUS for each high phase, looked at in WORKP
+;; The path is taken from BUS at the moment when CS goes low:
 	.module	bus
 	.globl	_start,_program
 	.globl	_boot,_receive,_say,_busy,_done,_done_bytes,_done_direct,_take,_fetch,_store
@@ -11,11 +11,10 @@
 PATH_CHIP	= 3	; this program listens and answers
 PATH_BUSY	= 4	; the DS gets FF
 PATH_DIRECT	= 7	; the DS gets the sector which the worker holds
-PATH_WORKER	= 8	; P0 belongs to the worker until it is done
+PATH_WORKER	= 8	; BUS belongs to the worker until it is done
 READY		= 0x99	; answer of the worker
 
 P1	= 0x90
-P0M	= 0xf9		; 0 - P0 drives, FF - P0 listens
 P1M	= 0xfa
 DPS	= 0x86		; bit 4: DPTR counts by itself after each movx
 FLAGS	= 0x9a		; a bit for each pin of P1, set by its edge
@@ -34,7 +33,7 @@ _req::	.ds	6		; sector (high byte first), what to do, how it follows the last on
 STACK:	.ds	1
 
 	.area	CSEG (CODE)
-;; the worker needs some time after its edge until P0 is right, and until it has taken P0
+;; the worker needs some time after its edge until BUS is right, and until it has taken BUS
 	.macro	settle
 	.rept	12
 	nop
@@ -60,17 +59,17 @@ cs_high:
 _receive::
 	acall	cs_high
 listen:
-	mov	P0,#PATH_CHIP
-	mov	P0M,#0
+	mov	BUS,#PATH_CHIP
+	mov	BUSM,#0
 	acall	cs_low
 	anl	FLAGS,#0xff-ASKED_BIT
-	mov	P0M,#0xff
+	mov	BUSM,#0xff
 	mov	r0,#_cmd
 	mov	r7,#5
 1$:	mov	a,FLAGS
 	jnb	ASKED,1$
 	anl	FLAGS,#0xff-ASKED_BIT
-	mov	@r0,P0
+	mov	@r0,BUS
 	inc	r0
 	djnz	r7,1$
 	ret
@@ -81,49 +80,49 @@ byte:	mov	a,FLAGS		; wait for the clock of the DS
 	mov	FLAGS,#0
 	ret
 _say::				; dpl, dph, b, acc
-	mov	P0,dpl
-	mov	P0M,#0
+	mov	BUS,dpl
+	mov	BUSM,#0
 	mov	FLAGS,#0
 	mov	r6,a
 	acall	byte
 	acall	byte
-	mov	P0,dph
+	mov	BUS,dph
 	acall	byte
-	mov	P0,b
+	mov	BUS,b
 	acall	byte
-	mov	P0,r6
+	mov	BUS,r6
 	ret
 
 ;; the DS gets FF from now on
 _busy::
-	mov	P0,#0xff
-	mov	P0M,#0
+	mov	BUS,#0xff
+	mov	BUSM,#0
 	acall	cs_high
-	mov	P0,#PATH_BUSY
+	mov	BUS,#PATH_BUSY
 	ret
 
 ;; the DS asks again and again: let one question end, answer the next one with 0
 _done::
 	acall	cs_low
 	acall	cs_high
-	mov	P0,#PATH_CHIP
-	mov	P0M,#0
+	mov	BUS,#PATH_CHIP
+	mov	BUSM,#0
 	acall	cs_low
 	acall	cs_high
 	acall	listen
 	clr	a
-	mov	P0,a
-	mov	P0M,a
+	mov	BUS,a
+	mov	BUSM,a
 	ret
 
 ;; ... and the data comes from the worker
 _done_direct::
 	acall	_done
 	acall	cs_high
-	mov	P0,#PATH_DIRECT
-	mov	P0M,#0
+	mov	BUS,#PATH_DIRECT
+	mov	BUSM,#0
 	acall	cs_low
-	mov	P0,#PATH_CHIP
+	mov	BUS,#PATH_CHIP
 	ajmp	cs_high
 
 ;; ... and the data comes from the buffer
@@ -134,8 +133,8 @@ _done_bytes::
 	orl	DPS,#0x10
 	mov	dptr,#BUF
 	movx	a,@dptr
-	mov	P0,a
-	mov	P0M,#0
+	mov	BUS,a
+	mov	BUSM,#0
 	mov	FLAGS,#0
 	movx	a,@dptr		; always one byte ahead
 	mov	r6,a
@@ -146,20 +145,20 @@ _done_bytes::
 2$:	mov	a,FLAGS
 	jnb	BYTE,2$
 	mov	FLAGS,#0
-	mov	P0,r6
+	mov	BUS,r6
 	movx	a,@dptr
 	mov	r6,a
 3$:	mov	a,FLAGS
 	jnb	BYTE,3$
 	mov	FLAGS,#0
-	mov	P0,r6
+	mov	BUS,r6
 	movx	a,@dptr
 	mov	r6,a
 	djnz	r7,2$
 4$:	mov	a,FLAGS
 	jnb	BYTE,4$
 	mov	FLAGS,#0
-	mov	P0,r6
+	mov	BUS,r6
 	anl	DPS,#0xef
 	ret
 
@@ -175,12 +174,12 @@ _take::
 2$:	mov	a,FLAGS
 	jnb	BYTE,2$
 	mov	FLAGS,#0
-	mov	a,P0
+	mov	a,BUS
 	movx	@dptr,a
 3$:	mov	a,FLAGS
 	jnb	BYTE,3$
 	mov	FLAGS,#0
-	mov	a,P0
+	mov	a,BUS
 	movx	@dptr,a
 	djnz	r7,2$
 	anl	DPS,#0xef
@@ -190,35 +189,35 @@ _take::
 request:
 	acall	cs_low
 	acall	cs_high
-	mov	P0,#PATH_WORKER
-	mov	P0M,#0
+	mov	BUS,#PATH_WORKER
+	mov	BUSM,#0
 	acall	cs_low
 	mov	r0,#_req
 	mov	r7,#6
-1$:	mov	a,P1
+1$:	mov	a,WORKP
 	jb	WORK,1$
-2$:	mov	a,P1
+2$:	mov	a,WORKP
 	jnb	WORK,2$
 	nop
 	nop
 	nop
 	nop
-	mov	P0,@r0
+	mov	BUS,@r0
 	inc	r0
 	djnz	r7,1$
-3$:	mov	a,P1
+3$:	mov	a,WORKP
 	jb	WORK,3$
-4$:	mov	a,P1
+4$:	mov	a,WORKP
 	jnb	WORK,4$
 	ret
 
 ;; until the worker says that it is ready
-answer:	mov	P0M,#0xff
-1$:	mov	a,P1
+answer:	mov	BUSM,#0xff
+1$:	mov	a,WORKP
 	jb	WORK,1$
-2$:	mov	a,P1
+2$:	mov	a,WORKP
 	jnb	WORK,2$
-	mov	a,P0
+	mov	a,BUS
 	cjne	a,#READY,1$
 	ret
 
@@ -232,24 +231,24 @@ _fetch::
 	orl	DPS,#0x10
 	mov	dptr,#BUF
 	mov	r7,#0
-1$:	mov	a,P1
+1$:	mov	a,WORKP
 	jb	WORK,1$
-2$:	mov	a,P1
+2$:	mov	a,WORKP
 	jnb	WORK,2$
 	settle
-	mov	a,P0
+	mov	a,BUS
 	movx	@dptr,a
-3$:	mov	a,P1
+3$:	mov	a,WORKP
 	jb	WORK,3$
-4$:	mov	a,P1
+4$:	mov	a,WORKP
 	jnb	WORK,4$
 	settle
-	mov	a,P0
+	mov	a,BUS
 	movx	@dptr,a
 	djnz	r7,1$
 	anl	DPS,#0xef
-5$:	mov	P0,#0xff
-	mov	P0M,#0
+5$:	mov	BUS,#0xff
+	mov	BUSM,#0
 	ret
 
 ;; write the buffer
@@ -257,34 +256,34 @@ _store::
 	acall	request
 	acall	answer
 	store_pins
-	mov	P0M,#0
+	mov	BUSM,#0
 	orl	DPS,#0x10
 	mov	dptr,#BUF
 	mov	r7,#0
-1$:	mov	a,P1
+1$:	mov	a,WORKP
 	jb	WORK,1$
-2$:	mov	a,P1
+2$:	mov	a,WORKP
 	jnb	WORK,2$
 	settle
 	movx	a,@dptr
-	mov	P0,a
-3$:	mov	a,P1
+	mov	BUS,a
+3$:	mov	a,WORKP
 	jb	WORK,3$
-4$:	mov	a,P1
+4$:	mov	a,WORKP
 	jnb	WORK,4$
 	settle
 	movx	a,@dptr
-	mov	P0,a
+	mov	BUS,a
 	djnz	r7,1$
 	anl	DPS,#0xef
-5$:	mov	a,P1
+5$:	mov	a,WORKP
 	jb	WORK,5$
-6$:	mov	a,P1
+6$:	mov	a,WORKP
 	jnb	WORK,6$
 	nop
 	nop
-	mov	P0,#0xff
+	mov	BUS,#0xff
 	acall	answer
-	mov	P0,#0xff
-	mov	P0M,#0
+	mov	BUS,#0xff
+	mov	BUSM,#0
 	ret

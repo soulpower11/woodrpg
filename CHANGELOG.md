@@ -10,6 +10,12 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.65: EZ-Flash Parallel, DSpico, Gateway Blue, original R4, EX4DS, Acekard 2, R4iTT, Amaze3DS, EDGEi and R4DSPro cards
 - 1.65.1: R4 SDHC of r4sdhc.com and ndslr4.com
 
+## Not released yet
+
+- **r4dsl.net and r4-dsl.net** (N5 clones, build `r4dsl`): Wood runs on real cards of both. The cards need `_R4__III.DAT` in the root of the memory card, with
+  the program for their controller. Wood has its own now, made for memory cards bigger than 4 GB too (used with 32 GB, files behind the first
+  4 GB are not tested yet)
+
 ## 1.65.1
 
 New card:

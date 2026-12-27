@@ -1,4 +1,7 @@
 ;; hardware B
+BUS	= 0x80
+BUSM	= 0xf9	; 0 - BUS drives, FF - BUS listens
+WORKP	= 0x90
 BYTE	= 0xe0+2	; bits of P1, looked at in the accumulator
 WORK	= 0xe0+3
 ASKED	= 0xe0+4
