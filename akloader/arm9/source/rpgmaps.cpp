@@ -223,7 +223,7 @@ u32 GetR4Address(const char* filename)
   u64 value;
   if(ELM_DirEntry(fd,&value))
   {
-    result=(u32)(value&0xffffffff);
+    if(!(value>>32)) result=(u32)value; //always bytes, the command has 32 bits: no kernel if its name is behind 4 GB
   }
   close(fd);
   return result;

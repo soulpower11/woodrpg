@@ -126,6 +126,15 @@ void ioR4LogicCardWrite(u32 address, u32 *source, u32 length)
   ioR4CardWaitReady(0xa7586000, command);
 }
 
+// The boot file for R4 SDHC has an own program for the card (see blocksds/r4sdhc): it answers with this number, and it wants numbers of
+// sectors. With the stock program, and on the original R4, addresses are bytes. So the shift is never taken from the build, always from the card
+u32 isSDHC(void)
+{
+  static int mode=-1;
+  if(mode<0) mode=(ioR4ReadCardInfo()==0xb56801f4);
+  return mode;
+}
+
 bool startup(void)
 {
   u32 CardInfo;
@@ -146,8 +155,11 @@ bool readSectors(u32 sector, u32 numSecs, void* buffer)
 {
   u32 *u32_buffer = (u32*)buffer, i;
 
+  const u32 shift=isSDHC()?0:9;
+  // The address of a byte has 32 bits: behind 4 GB it would be another place on the memory card
+  if(shift&&(sector>=0x800000||numSecs>0x800000-sector)) return false;
   for (i = 0; i < numSecs; i++) {
-    ioR4LogicCardRead(sector << 9, u32_buffer, 128);
+    ioR4LogicCardRead(sector << shift, u32_buffer, 128);
     sector++;
     u32_buffer += 128;
   }
@@ -158,8 +170,11 @@ bool writeSectors(u32 sector, u32 numSecs, void* buffer)
 {
   u32 *u32_buffer = (u32*)buffer, i;
 
+  const u32 shift=isSDHC()?0:9;
+  // The address of a byte has 32 bits: behind 4 GB it would be another place on the memory card
+  if(shift&&(sector>=0x800000||numSecs>0x800000-sector)) return false;
   for (i = 0; i < numSecs; i++) {
-    ioR4LogicCardWrite(sector << 9, u32_buffer, 128);
+    ioR4LogicCardWrite(sector << shift, u32_buffer, 128);
     sector++;
     u32_buffer += 128;
   }
@@ -190,11 +205,6 @@ void ioR4SendMap(u32 address)
   command[0] = 0;
 
   ioR4CardWaitReady(0xa7586000,command);
-}
-
-u32 isSDHC(void)
-{
-  return 0;
 }
 
 u32 ioVersion(void)

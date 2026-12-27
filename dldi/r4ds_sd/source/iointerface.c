@@ -1,5 +1,6 @@
 /*
-    iointerface.c - original R4, driver for homebrew. Same commands as in libior4, but it does not need libnds
+    iointerface.c - original R4, driver for homebrew. Same commands as in libior4, but it does not need libnds.
+    The R4 SDHC has its own driver, see dldi/r4sdhc_sd
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -40,7 +41,13 @@ static void ready(uint32_t id,uint32_t address)
   do command(id,address); while(answer());
 }
 
-static bool inserted(void) { command(0xb0,0);return 4==(answer()&7); }
+// An R4 SDHC with this answer takes numbers of sectors: this driver would write to wrong places, so it does not start there
+static bool inserted(void)
+{
+  command(0xb0,0);
+  const uint32_t version=answer();
+  return 4==(version&7)&&version!=0xb56801f4;
+}
 bool DLDI_Startup(void) { return inserted(); }
 bool DLDI_IsInserted(void) { return inserted(); }
 bool DLDI_ClearStatus(void) { return true; }
@@ -49,6 +56,7 @@ bool DLDI_Shutdown(void) { return true; }
 bool DLDI_ReadSectors(uint32_t sector,uint32_t count,void* buffer)
 {
   uint8_t* p=(uint8_t*)buffer;
+  if(sector>=0x800000||count>0x800000-sector) return false; // addresses are bytes, 32 bits
   for(;count;--count,++sector)
   {
     uint32_t state;
@@ -73,6 +81,7 @@ bool DLDI_ReadSectors(uint32_t sector,uint32_t count,void* buffer)
 bool DLDI_WriteSectors(uint32_t sector,uint32_t count,const void* buffer)
 {
   const uint8_t* p=(const uint8_t*)buffer;
+  if(sector>=0x800000||count>0x800000-sector) return false; // addresses are bytes, 32 bits
   for(;count;--count,++sector)
   {
     uint32_t state;

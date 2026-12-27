@@ -138,8 +138,7 @@ cardReadSector:
 	str	r2, [sp, #4]
 	mov	r0, sp
 	bl	cardWaitReady
-	mov	r1, #0xbf
-	lsl	r1, #24	@ 0xbf000000
+	ldr	r1, ReadCommand
 	lsr	r2, r4, #8
 	orr	r1, r1, r2
 	lsl	r2, r4, #24

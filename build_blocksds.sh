@@ -3,16 +3,17 @@
 #   ttmenu (original DSTT), scfw (SuperCard DSONE SDHC, DSONEi), ezp (EZ-Flash Parallel)
 #   dspico (DSpico), ex4ds (EX4DS)
 #   ak2 (Acekard 2 / 2.1 / 2i), r4ids (r4ids.cn), ak2clone (R4iTT and others with BL2CK OS)
-#   amaze3ds (Amaze3DS), edgei (EDGEi) or r4dspro (r4dspro.com)
+#   amaze3ds (Amaze3DS), edgei (EDGEi), r4dspro (r4dspro.com) or r4sdhc (r4sdhc.com, ndslr4.com)
 # Builds the game loader (arm-none-eabi-gcc, newlib), the menu (BlocksDS) and folder __rpg.
 # BLOCKSDS and WONDERFUL_TOOLCHAIN may be set. bdftopcf is needed for the fonts.
-# Result: out/ (or out-gateway/, out-r4/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/, out-ex4ds/, out-ak2/, out-r4ids/, out-ak2clone/, out-amaze3ds/, out-edgei/, out-r4dspro/) with the kernel files and __rpg, ready for the memory card
+# Result: out/ (or out-gateway/, out-r4/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/, out-ex4ds/, out-ak2/, out-r4ids/, out-ak2clone/, out-amaze3ds/, out-edgei/, out-r4dspro/, out-r4sdhc/) with the kernel files and __rpg, ready for the memory card
 set -e
 cd "$(dirname "$0")"; P=$PWD; CARD=${1:-ace3dsp}; KERNEL=
 case $CARD in
   ace3dsp) OUT=out; BUILD=build; FILES="_DS_MENU.DAT _DSMENU.DAT";;
   gateway) OUT=out-gateway; BUILD=build-gateway; FILES=_DSMENU.DAT; CARD=ace3dsp; KERNEL=gateway;; # hardware of Ace3DS+, other header
   r4) OUT=out-r4; BUILD=build-r4; FILES=_DS_MENU.DAT; CARD=r4ds;; # original R4
+  r4sdhc) OUT=out-r4sdhc; BUILD=build-r4sdhc; FILES="_DS_MENU.DAT _DS_MENU.INI"; CARD=r4ds; KERNEL=r4sdhc;; # commands of the original R4, kernel is not encrypted
   dstt) OUT=out-dstt; BUILD=build-dstt; FILES=R4.DAT;;
   ttmenu) OUT=out-ttmenu; BUILD=build-ttmenu; FILES=TTMENU.DAT; CARD=dstt; KERNEL=ttmenu;; # same hardware, other boot file
   scfw) OUT=out-scfw; BUILD=build-scfw; FILES=SCFW.SC; CARD=dstt; KERNEL=scfw;;
@@ -34,8 +35,9 @@ sh compat/setup.sh
 [ $CARD = ak2 ] && rm -rf libioak2/build libioak2/lib dldi/ak2_sd/build dldi/ak2_sd/game.dldi
 for d in libunds libelm libio$IO; do make -s -C $d; done
 # driver for homebrew: a file of it is in __rpg, the loader has its own for a card with a file for other hardware
-env -u DEVKITARM -u DEVKITPRO -u TARGET -u STORAGE make -s -C dldi/${CARD}_sd
-cp dldi/${CARD}_sd/game.dldi akloader/arm9/data/$CARD/driver.bin
+DRIVER=dldi/${CARD}_sd; [ "$KERNEL" = r4sdhc ] && DRIVER=dldi/r4sdhc_sd # the original R4 has its own
+env -u DEVKITARM -u DEVKITPRO -u TARGET -u STORAGE make -s -C $DRIVER
+cp $DRIVER/game.dldi akloader/arm9/data/$CARD/driver.bin
 export TARGET=akloader
 # dstt, ttmenu and scfw use the same folders, ace3dsp, gateway and ex4ds too
 rm -rf akloader/arm9/$CARD akloader/arm7/$CARD
@@ -51,7 +53,7 @@ printf '[system]\r\nuiName = gbatemp\r\n' > $OUT/__rpg/globalsettings.ini # same
 for f in $FILES; do cp blocksds/$BUILD/$f $OUT/; done
 cp fonts/*.pcf $OUT/__rpg/fonts/
 cp -r ui language $OUT/__rpg/
-DLDI=${CARD}_sd; [ $CARD = r4ds ] && DLDI=r4_sd; [ "$KERNEL" = r4dspro ] && DLDI=ak2_sd_singlewrite # names are in akloader/arm9/source/main.cpp
-cp dldi/${CARD}_sd/game.dldi $OUT/__rpg/$DLDI.dldi
+DLDI=${CARD}_sd; [ $CARD = r4ds ] && DLDI=r4_sd; [ "$KERNEL" = r4dspro ] && DLDI=ak2_sd_singlewrite; [ "$KERNEL" = r4sdhc ] && DLDI=r4sdhc_sd # names are in akloader/arm9/source/main.cpp
+cp $DRIVER/game.dldi $OUT/__rpg/$DLDI.dldi
 python3 savesize/make_savesize.py $OUT/__rpg/savesize.bin
 echo "done: $OUT/"

@@ -23,6 +23,8 @@ arm9LockAddr2:
 SetMap:
 	.word	0xdc0defb1	@ see acemaps.cpp
 	.word	0xdc0defb2
+ReadCommand:
+	.word	0xdc0defb3	@ 0xbf or 0xb7, the kernel is encrypted or not
 Header:	
 	.word	0x027ff100
 CARD_COMMAND_0:

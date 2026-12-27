@@ -4,7 +4,7 @@ The Wood R.P.G. 1.25 source, brought to the level of the official Wood 1.62 for 
 the cards below. Menu, game loader and the `__rpg` folder are built from source. It is not made by the
 authors of Wood. What is not included is listed in the changelog.
 
-- [CHANGELOG.md](CHANGELOG.md): 1.62 to 1.65
+- [CHANGELOG.md](CHANGELOG.md): 1.62 to 1.65.1
 - [blocksds/BUILDING.md](blocksds/BUILDING.md): how to build it with BlocksDS
 - [akloader/patches/rts/README.md](akloader/patches/rts/README.md): in-game menu with save states and cheats, off by default
 - [libiodstt/README.md](libiodstt/README.md): r4i-sdhc.com, DSTT and DSONE SDHC cards. The same for
@@ -19,15 +19,16 @@ authors of Wood. What is not included is listed in the changelog.
 | SuperCard DSONE SDHC, DSONEi (not the first DSONE without SDHC) | `scfw`, `out-scfw/` | `SCFW.SC` | Yes |
 | EZ-Flash Parallel | `ezp`, `out-ezp/` | `EZDS.dat` | Yes, a few games |
 | DSpico | `dspico`, `out-dspico/` | `_picoboot.nds` | Yes, very few games |
-| Gateway Blue (blue DS card of the Gateway 3DS) | `gateway`, `out-gateway/` | `_DSMENU.DAT` | **No** |
-| Original R4 (the first one, memory cards up to 2 GB) | `r4`, `out-r4/` | `_DS_MENU.DAT` | **No** |
+| Gateway Blue (blue DS card of the Gateway 3DS) | `gateway`, `out-gateway/` | `_DSMENU.DAT` | Yes |
+| Original R4 (the first one, memory cards up to 2 GB) | `r4`, `out-r4/` | `_DS_MENU.DAT` | Yes, very few games |
 | EX4DS | `ex4ds`, `out-ex4ds/` | `_DS_MENU.DAT` | **No** |
-| Acekard 2 / 2.1 / 2i | `ak2`, `out-ak2/` | `AKMENU4.NDS` | **No** |
-| r4ids.cn | `r4ids`, `out-r4ids/` | `_DS_MENU.DAT` | **No** |
+| Acekard 2 / 2.1 / 2i | `ak2`, `out-ak2/` | `AKMENU4.NDS` | Yes |
+| r4ids.cn | `r4ids`, `out-r4ids/` | `_DS_MENU.DAT` | Yes |
 | R4iTT and other clones of Acekard 2 | `ak2clone`, `out-ak2clone/` | `_DS_MENU.DAT`, `AKMENU4.NDS` | Only r4ids.com |
 | Amaze3DS | `amaze3ds`, `out-amaze3ds/` | `_DS_MENU.DAT` | **No** |
 | EDGEi | `edgei`, `out-edgei/` | `DSEDGEI.DAT` | **No** |
-| R4DSPro (r4dspro.com) | `r4dspro`, `out-r4dspro/` | `_DS_MENU.DAT` | **No** |
+| R4DSPro (r4dspro.com) | `r4dspro`, `out-r4dspro/` | `_DS_MENU.DAT` | Yes |
+| R4 SDHC (r4sdhc.com, ndslr4.com) | `r4sdhc`, `out-r4sdhc/` | `_DS_MENU.DAT`, `_DS_MENU.INI` | Yes, few games |
 
 `./build_blocksds.sh <build>` makes them. Ready zips are in the [releases](https://github.com/soulpower11/woodrpg/releases).
 
@@ -35,6 +36,8 @@ authors of Wood. What is not included is listed in the changelog.
 Copy the boot file and the folder `__rpg` of your card to the root of the memory card. **A file for another card can damage yours.**
 - DSpico also needs `picoLoader7.bin` and `picoLoader9.bin` of [Pico Loader](https://github.com/LNH-team/pico-loader/releases) in the
   folder `_pico`, see [libiodspico/README.md](libiodspico/README.md)
+- R4 SDHC: copy `_DS_MENU.INI` too. The boot file has an own program for the controller of the card, see
+  [blocksds/r4sdhc/README.md](blocksds/r4sdhc/README.md). Keep the old `_DS_MENU.DAT`: with it the stock kernel is back
 - Clones of Acekard 2: r4ids.com, r4i3d.com (2012 and newer), r4igold.cc 3DS, r4i-gold.me (2013 - 2015), r4isdhc.hk (before 2020, or without a year), r4isdhc.com (2013 and newer, Dual-Core), r4i-drive.com, r4infinity Dual-Core, r4isdhc.in, r4ixds, r4sdhc.com V3DSU, R4 Ultra, R4iTT. Not for Amaze3DS, EDGEi, R4iDeluxe, R4DSPro (it has its own build) and the original R4. On R4DSPro it would break the files on the memory card.
   For Acekard 2, r4ids.cn and the clones: make the first test on a card you can afford to lose, and never use a kernel for DSTT or r4i-sdhc.com on them: it can break them for good
 

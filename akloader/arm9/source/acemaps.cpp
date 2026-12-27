@@ -23,6 +23,7 @@ extern "C" bool ioRPG_IsSDHC(void);
 #include "msgdisplay.h"
 #if defined(_STORAGE_r4ds)
 #include "rpgmaps.h"
+#include <ior4.h>
 #endif
 
 CAceMap gAceMap;
@@ -33,6 +34,7 @@ bool CAceMap::Build(const char* aPath,u32 aPairs,TPieces aPieces)
   if(fd<0) return false;
 #if defined(_STORAGE_r4ds)
   iEntry=GetR4Address(aPath)&0xfffffffe;
+  if(!iEntry&&EFail==aPieces) {close(fd);return false;}
 #endif
   u32 perCluster=1,sector=0;
   ELM_SectorsPerClusterFromHandle(fd,&perCluster);
@@ -49,6 +51,16 @@ bool CAceMap::Build(const char* aPath,u32 aPairs,TPieces aPieces)
   iBase=sector-((cluster-2)<<iShift);
   while(cluster)
   {
+#if defined(_STORAGE_r4ds)
+    // The address of a byte has 32 bits: behind 4 GB it would be another place on the memory card
+    if(!isSDHC()&&iBase+((cluster-2)<<iShift)+iMask>=0x800000)
+    {
+      close(fd);
+      if(EStop!=aPieces) return false;
+      showMsg(MSGID_LOADING,MSG_ERROR_MAP_COLOR);
+      while(true) ;
+    }
+#endif
     if(cluster!=expected)
     {
       if(pos+1>=aPairs)
@@ -112,13 +124,18 @@ void CAceMap::Apply(u32* aStart,u32* aEnd) const
 #if defined(_STORAGE_r4ds) //the card finds the pieces of the kernel itself, it needs the address of the directory entry
     else if(0xdc0defb1==*ii) *ii=0xb4000000|(iEntry>>8);
     else if(0xdc0defb2==*ii) *ii=iEntry<<24;
+#if defined(_KERNEL_r4sdhc) //kernel is not encrypted there
+    else if(0xdc0defb3==*ii) *ii=0xb7000000;
+#else
+    else if(0xdc0defb3==*ii) *ii=0xbf000000;
+#endif
 #endif
 #if defined(_STORAGE_dstt)
     else if(0xdc0defb0==*ii) *ii=SCDSSDHC_IsSDHC()?0:9;
 #elif defined(_STORAGE_ak2)
     else if(0xdc0defb0==*ii) *ii=ioRPG_IsSDHC()?0:9;
 #elif defined(_STORAGE_r4ds)
-    else if(0xdc0defb0==*ii) *ii=9; //addresses are bytes
+    else if(0xdc0defb0==*ii) *ii=isSDHC()?0:9; //R4 SDHC with the changed program for the card: sectors
 #else
     else if(0xdc0defb0==*ii) *ii=0; //always addresses sectors
 #endif

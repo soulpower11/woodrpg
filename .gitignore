@@ -7,6 +7,7 @@ build/
 /akloader/arm7/r4ds/
 /akloader/arm9/r4ds/
 /dldi/r4ds_sd/game.dldi
+/dldi/r4sdhc_sd/game.dldi
 /blocksds/build-gateway/
 /blocksds/build-dstt/
 /out-ttmenu/
@@ -19,6 +20,7 @@ build/
 /out-ak2clone/
 /out-r4ids/
 /out-r4dspro/
+/out-r4sdhc/
 /out-amaze3ds/
 /out-edgei/
 /blocksds/build-ex4ds/
@@ -26,6 +28,7 @@ build/
 /blocksds/build-ak2clone/
 /blocksds/build-r4ids/
 /blocksds/build-r4dspro/
+/blocksds/build-r4sdhc/
 /blocksds/build-amaze3ds/
 /blocksds/build-edgei/
 /blocksds/build-dspico/

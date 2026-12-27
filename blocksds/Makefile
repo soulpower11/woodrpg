@@ -66,6 +66,8 @@ else ifeq ($(CARD),dspico)
 all: $(B)/_picoboot.nds
 else ifeq ($(CARD),ak2)
 all: $(B)/ak2.done
+else ifeq ($(KERNEL),r4sdhc)
+all: $(B)/r4sdhc.done
 else ifeq ($(CARD),r4ds)
 all: $(B)/r4.done
 else ifeq ($(KERNEL),ttmenu)
@@ -86,6 +88,15 @@ $(B)/r4.done: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@python3 pack.py $(B)/_DS_MENU.nds -
 	@$(R4DENC) -k 0x484a $(B)/_DS_MENU.nds $(B)/_DS_MENU.dat > /dev/null
 	@mv $(B)/_DS_MENU.dat $(B)/_DS_MENU.DAT; touch $@
+
+# R4 SDHC of r4sdhc.com and ndslr4.com: not encrypted. The program for the controller of the card is in the file too, see r4sdhc/README.md
+# The card needs the ini file
+$(B)/r4sdhc.done: $(B)/arm9.elf $(B)/arm7.elf pack.py pack_r4sdhc.py r4sdhc/own_a.bin r4sdhc/own_b.bin r4sdhc/own_c.bin
+	@echo "  PACK    $@"
+	@$(NDSTOOL) -c $(B)/wood.nds -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 > /dev/null
+	@python3 pack.py $(B)/wood.nds ak2 0x2000450
+	@python3 pack_r4sdhc.py $(B)/wood.nds $(B)/_DS_MENU.DAT
+	@printf '\000\000\000\001' > $(B)/_DS_MENU.INI; touch $@
 
 $(B)/%.DAT: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@echo "  PACK    $@"

@@ -19,7 +19,7 @@
 
 /*
 in: r0 - offset in the file (rom or save)
-out: r0 - address on the card in bytes, original R4
+out: r0 - address on the card, in bytes on the original R4
 The file can be in several pieces, fileMap has a pair for each: {first cluster of file, cluster of card}.
 The loader fills it, see MapBuilder in rpgmaps.cpp.
 */
@@ -64,5 +64,9 @@ mapSector_found:
 	sub	r3, r2
 	lsl	r3, r7
 	add	r0, r3
-	lsl	r0, #9			@ the card wants bytes
+	ldr	r1, fileMap_address
+	lsl	r0, r1
 	pop	{r1-r7, pc}
+	.align	2
+fileMap_address:			@ 9 - bytes, 0 - R4 SDHC with numbers of sectors
+	.word	0xdc0defb0

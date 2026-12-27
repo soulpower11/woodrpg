@@ -236,6 +236,9 @@ int main(void)
 #elif defined(_STORAGE_dspico)
                 static const char * sdPatch = "fat0:/__rpg/dspico_sd.dldi";
                 static const char * nandPatch = "fat0:/__rpg/dspico_sd.dldi";
+#elif defined(_KERNEL_r4sdhc) // not the name of the original R4: an older file there writes to wrong places, the addresses are not the same
+                static const char * sdPatch = "fat0:/__rpg/r4sdhc_sd.dldi";
+                static const char * nandPatch = "fat0:/__rpg/r4sdhc_sd.dldi";
 #elif defined(_STORAGE_r4ds)
                 static const char * sdPatch = "fat0:/__rpg/r4_sd.dldi";
                 static const char * nandPatch = "fat0:/__rpg/r4_sd.dldi";

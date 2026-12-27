@@ -13,7 +13,7 @@
 #define CARD_PACK 1 // states are compressed, a write is slow: 2.2 ms for a sector on R4 SDHC, a read 0.8 ms
 #define CARD_COMPARE 1 // what is on the card already is not written again
 
-// sector: address in bytes
+// sector: address in bytes, or the number of the sector (R4 SDHC with a changed program for the card)
 static void cardCommand(u32 id,u32 sector,u32 last)
 {
   sector=bswap(sector);

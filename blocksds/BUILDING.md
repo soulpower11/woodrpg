@@ -12,9 +12,10 @@
 3. Install `arm-none-eabi-gcc` (tested with 13.2) with newlib for the game loader, make, and `bdftopcf` for the fonts.
    devkitARM is not required, `compat/` replaces the parts of it that the source used.
 4. Run `./build_blocksds.sh <card>`. It builds the libraries, loader, menu and folder `__rpg`. The cards are `ace3dsp` (default), `gateway`,
-   `r4`, `dstt`, `ttmenu`, `scfw`, `ezp`, `dspico`, `ex4ds`, `ak2`, `r4ids`, `ak2clone`, `amaze3ds`, `edgei` and `r4dspro`, see the table in [README.md](../README.md). The result is in `out/` for
+   `r4`, `dstt`, `ttmenu`, `scfw`, `ezp`, `dspico`, `ex4ds`, `ak2`, `r4ids`, `ak2clone`, `amaze3ds`, `edgei`, `r4dspro` and `r4sdhc`, see the table in [README.md](../README.md). The result is in `out/` for
    `ace3dsp` and in `out-<card>/` for the others. `ttmenu` and `scfw` are `dstt` with another boot file, `gateway` and `ex4ds` are `ace3dsp`
-   with another boot file, `r4ids`, `ak2clone`, `amaze3ds` and `edgei` are `ak2` with another boot file, `r4dspro` is `ak2` with another way to write.
+   with another boot file, `r4ids`, `ak2clone`, `amaze3ds` and `edgei` are `ak2` with another boot file, `r4dspro` is `ak2` with another way to write,
+   `r4sdhc` is `r4` with the program for the controller of the card in the boot file, see [r4sdhc/README.md](r4sdhc/README.md).
 
 BLOCKSDS and WONDERFUL_TOOLCHAIN can be set if they are installed somewhere else.
 
@@ -30,7 +31,7 @@ also makes a draft of a release with them, or of a pre-release. The commit can b
 - Menu: `make -C blocksds`, it takes the result. `LOADER_DIR=folder` uses other `akloader_arm9.bin` and
   `akloader_arm7.bin`, for example the ones of an official kernel, to compare. They are not in this repository.
 - Driver for homebrew, `__rpg/<card>_sd.dldi`: `game.dldi` from `dldi/ace3dsp_sd`, `dldi/dstt_sd` or `dldi/ak2_sd`, open source drivers of DS-Homebrew/DLDI,
-  or from `dldi/ezp_sd`, `dldi/dspico_sd` and `dldi/r4ds_sd`, own code.
+  or from `dldi/ezp_sd`, `dldi/dspico_sd`, `dldi/r4ds_sd` (original R4) and `dldi/r4sdhc_sd`, own code.
 - `savesize.bin`: from `savesize/savelist.csv`, the list of pico-loader.
 
 
