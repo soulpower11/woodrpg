@@ -1,6 +1,8 @@
 build/
 /out/
 /out-dstt/
+/out-gateway/
+/blocksds/build-gateway/
 /blocksds/build-dstt/
 /out-ttmenu/
 /blocksds/build-ttmenu/

@@ -1,14 +1,15 @@
 #!/bin/sh
-# Usage: ./build_blocksds.sh [card]   card: ace3dsp (Ace3DS+ / R4iLS, default), dstt (r4i-sdhc.com),
+# Usage: ./build_blocksds.sh [card]   card: ace3dsp (Ace3DS+ / R4iLS, default), gateway (Gateway Blue), dstt (r4i-sdhc.com),
 #   ttmenu (original DSTT), scfw (SuperCard DSONE SDHC, DSONEi), ezp (EZ-Flash Parallel)
 #   dspico (DSpico)
 # Builds the game loader (arm-none-eabi-gcc, newlib), the menu (BlocksDS) and folder __rpg.
 # BLOCKSDS and WONDERFUL_TOOLCHAIN may be set. bdftopcf is needed for the fonts.
-# Result: out/ (or out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/) with the kernel files and __rpg, ready for the memory card
+# Result: out/ (or out-gateway/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/) with the kernel files and __rpg, ready for the memory card
 set -e
 cd "$(dirname "$0")"; P=$PWD; CARD=${1:-ace3dsp}; KERNEL=
 case $CARD in
   ace3dsp) OUT=out; BUILD=build; FILES="_DS_MENU.DAT _DSMENU.DAT";;
+  gateway) OUT=out-gateway; BUILD=build-gateway; FILES=_DSMENU.DAT; CARD=ace3dsp; KERNEL=gateway;; # hardware of Ace3DS+, other header
   dstt) OUT=out-dstt; BUILD=build-dstt; FILES=R4.DAT;;
   ttmenu) OUT=out-ttmenu; BUILD=build-ttmenu; FILES=TTMENU.DAT; CARD=dstt; KERNEL=ttmenu;; # same hardware, other boot file
   scfw) OUT=out-scfw; BUILD=build-scfw; FILES=SCFW.SC; CARD=dstt; KERNEL=scfw;;
@@ -23,7 +24,7 @@ for d in libunds libelm libio$CARD; do make -s -C $d; done
 env -u DEVKITARM -u DEVKITPRO -u TARGET -u STORAGE make -s -C dldi/${CARD}_sd
 cp dldi/${CARD}_sd/game.dldi akloader/arm9/data/$CARD/driver.bin
 export TARGET=akloader
-# dstt, ttmenu and scfw use the same folders
+# dstt, ttmenu and scfw use the same folders, ace3dsp and gateway too
 rm -rf akloader/arm9/$CARD akloader/arm7/$CARD
 make -s -C akloader/arm9; make -s -C akloader/arm7
 env -u DEVKITARM -u DEVKITPRO -u TARGET make -C blocksds B=$BUILD

@@ -19,6 +19,7 @@ authors of Wood. What is not included is listed in the changelog.
 | SuperCard DSONE SDHC, DSONEi (not the first DSONE without SDHC) | `scfw`, `out-scfw/` | `SCFW.SC` | Yes |
 | EZ-Flash Parallel | `ezp`, `out-ezp/` | `EZDS.dat` | Yes, a few games |
 | DSpico | `dspico`, `out-dspico/` | `_picoboot.nds` | Yes, very few games |
+| Gateway Blue (blue DS card of the Gateway 3DS) | `gateway`, `out-gateway/` | `_DSMENU.DAT` | **No** |
 
 `./build_blocksds.sh <build>` makes them. Ready zips are in the [releases](https://github.com/soulpower11/woodrpg/releases).
 
@@ -45,6 +46,7 @@ Thanks to the people whose work this is built on:
 - [LNH team](https://github.com/LNH-team): [Pico Loader](https://github.com/LNH-team/pico-loader), and the firmware and drivers of DSpico.
   The code for EZ-Flash Parallel, DSpico and DSTT hardware follows them
 - lifehackerhansol and [DS-Homebrew/DLDI](https://github.com/DS-Homebrew/DLDI): drivers for Ace3DS+, DSTT hardware and EZ-Flash Parallel.
+  The header for Gateway Blue is described in [flashcard-bootstrap](https://github.com/lifehackerhansol/flashcard-bootstrap)
 - Gericom: libtwl
 - Michael Chisholm (Chishm) and Dave Murphy (WinterMute): DLDI
 

@@ -53,7 +53,9 @@ vpath %.bin $(sort $(dir $(BIN9)))
 NDSTOOL	?= $(BLOCKSDS)/tools/ndstool/ndstool
 R4DENC	?= python3 r4denc.py
 
-ifeq ($(CARD),)
+ifeq ($(KERNEL),gateway)
+all: $(B)/_DSMENU.DAT
+else ifeq ($(CARD),)
 all: $(B)/_DS_MENU.DAT $(B)/_DSMENU.DAT
 else ifeq ($(CARD),ezp)
 all: $(B)/EZDS.dat
@@ -68,7 +70,7 @@ all: $(B)/R4.DAT
 endif
 
 $(B)/_DS_MENU.DAT: CODE := ACEP
-$(B)/_DSMENU.DAT: CODE := R4XX
+$(B)/_DSMENU.DAT: CODE := $(if $(filter gateway,$(KERNEL)),R4IT,R4XX)
 
 $(B)/%.DAT: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@echo "  PACK    $@"

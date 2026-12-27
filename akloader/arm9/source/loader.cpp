@@ -75,7 +75,11 @@ static void loadMenu(const char* filename)
 bool loadFile(const char* filename,u32& originSpeed,u32& changedSpeed,u32& sizeMask,bool& hasRSA)
 {
 #if defined(_STORAGE_r4) && !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp) && !defined(_STORAGE_dspico)
+#if defined(_KERNEL_gateway)
+  if(strstr(filename,"/_dsmenu.dat"))
+#else
   if(strstr(filename,"/_ds_menu.dat"))
+#endif
   {
     loadMenu(filename);
     return true;

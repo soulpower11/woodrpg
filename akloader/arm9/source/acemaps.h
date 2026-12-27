@@ -45,6 +45,8 @@ class CAceMap
 #define KERNEL_FILE "fat0:/ttmenu.dat"
 #elif defined(_KERNEL_scfw) //SuperCard DSONE SDHC and DSONEi, same hardware too
 #define KERNEL_FILE "fat0:/scfw.sc"
+#elif defined(_KERNEL_gateway) //Gateway Blue, hardware of Ace3DS+
+#define KERNEL_FILE "fat0:/_dsmenu.dat"
 #elif defined(_STORAGE_dstt)
 #define KERNEL_FILE "fat0:/r4.dat"
 #elif defined(_STORAGE_ezp)

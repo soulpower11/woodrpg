@@ -44,6 +44,7 @@ jobs:
       - name: Build
         run: |
           ./build_blocksds.sh ace3dsp
+          ./build_blocksds.sh gateway
           ./build_blocksds.sh dstt
           ./build_blocksds.sh ttmenu
           ./build_blocksds.sh scfw
@@ -55,13 +56,14 @@ jobs:
         run: |
           mkdir packages
           (cd out && zip -qr "../packages/Wood_${VERSION}_Ace3DS.zip" .)
+          (cd out-gateway && zip -qr "../packages/Wood_${VERSION}_Gateway_Blue.zip" .)
           (cd out-dstt && zip -qr "../packages/Wood_${VERSION}_r4i-sdhc.zip" .)
           (cd out-ttmenu && zip -qr "../packages/Wood_${VERSION}_DSTT.zip" .)
           (cd out-scfw && zip -qr "../packages/Wood_${VERSION}_DSONE_SDHC.zip" .)
           (cd out-ezp && zip -qr "../packages/Wood_${VERSION}_EZ-Flash_Parallel.zip" .)
           (cd out-dspico && zip -qr "../packages/Wood_${VERSION}_DSpico.zip" .)
           cp .github/release.md packages/release.md
-          sha256sum packages/*.zip out/*.DAT out-dstt/*.DAT out-ttmenu/*.DAT out-scfw/*.SC out-ezp/*.dat out-dspico/*.nds | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum packages/*.zip out/*.DAT out-gateway/*.DAT out-dstt/*.DAT out-ttmenu/*.DAT out-scfw/*.SC out-ezp/*.dat out-dspico/*.nds | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: Wood_${{ steps.version.outputs.version }}

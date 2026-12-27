@@ -26,7 +26,7 @@ STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_dspico -DWOOD162 
 else
 STORAGE_DEFINES	:=	-D_STORAGE_$(STORAGE)
 endif
-ifneq ($(KERNEL),) # same card with other name of the boot file: ttmenu, scfw
+ifneq ($(KERNEL),) # same card with other name of the boot file: ttmenu, scfw, gateway
 STORAGE_DEFINES	+=	-D_KERNEL_$(KERNEL)
 endif
 BUILD		:=	$(STORAGE)/build
