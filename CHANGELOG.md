@@ -70,6 +70,7 @@ Games which do not start in 1.64 and work now, on all cards:
 Menu:
 
 - No more broken picture for a moment before "Loading" at the start of a game, on all cards
+- A message is shown if the memory card can not be used, instead of an empty screen
 - The boot files `_picoboot.nds` (DSpico) and `AKMENU4.NDS` (Acekard 2) are not in the list of files, they can not be started from there.
   "Show hidden files" in the settings shows them
 

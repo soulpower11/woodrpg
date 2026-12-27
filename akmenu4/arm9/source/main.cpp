@@ -18,6 +18,8 @@
     along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
+#include <stdio.h>
+#include "version.h"
 #include <nds.h>
 #include <cstdio>
 #include <vector>
@@ -154,7 +156,16 @@ int main(void)
     //bool succ = fatInitDefault();
     bool succ = (ELM_Mount()&1)?false:true;
     if( !succ )
+    {
         dbg_printf( "init fat %d\n", succ );
+#if defined(__BLOCKSDS__) && defined(_STORAGE_ace3dsp)
+        // everything else is on the memory card, without this the screen stays empty
+        videoSetMode( MODE_0_2D ); BG_PALETTE[0] = 0; // the other screen is black
+        consoleDemoInit();
+        printf( "Wood %s.%s\n\nThe memory card can not be used.\n\nIs this kernel for your card?\nIs the format FAT16 or FAT32?\n", AKMENU_VRESION_MAIN, AKMENU_VRESION_SUB );
+        while( 1 ) swiDelay( 1000 );
+#endif
+    }
 
     //wait_press_b();
 
