@@ -15,10 +15,10 @@ build/
 /out-scfw/
 /out-ezp/
 /out-dspico/
-/out-edge/
-/out-cyclods/
 /out-ncard/
 /blocksds/build-ncard/
+/out-edge/
+/out-cyclods/
 /out-ex4ds/
 /out-ak2/
 /out-ak2clone/
@@ -75,9 +75,9 @@ __pycache__/
 /akloader/arm7/ak2/
 /akloader/arm9/ak2/
 /akloader/arm9/dspico/
-/akloader/arm9/edge/
 /akloader/arm7/ncard/
 /akloader/arm9/ncard/
 /dldi/ncard_sd/game.dldi
+/akloader/arm9/edge/
 akloader/arm9/data/*/driver.bin
 /out-loader-*/

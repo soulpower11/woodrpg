@@ -1,0 +1,29 @@
+/*
+    ncardlauncher.h - games and saves on N-Card and its clones
+
+    This program is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+*/
+
+#ifndef __NCARDLAUNCHER_H__
+#define __NCARDLAUNCHER_H__
+
+#if defined(_STORAGE_ncard)
+
+#include <string>
+#include "romlauncher.h"
+#include "savemngr.h"
+
+// The save of the last game: from the memory of the card to its file. At the start of the menu, and before the next game.
+// false: it is still only in the card, a new game would overwrite it
+bool NCardBackup(void);
+// Can the game be started, and which size has its save. Makes the save file
+TLaunchResult NCardCheck(const std::string& aRom,const std::string& aSave,SAVE_TYPE& aType);
+// Save to the card, table for the game. No file may be written after this
+TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE_TYPE aType);
+
+#endif
+
+#endif

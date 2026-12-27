@@ -124,7 +124,11 @@ bool dldiPatch( const char * dldiFilename, void * appDataMem, size_t appDataLeng
 #endif
 
     //void * dldiMem = malloc(dldiMemLength);
+#if defined(_STORAGE_ncard) //this driver is bigger than the others
+    static char dldiMem[16*1024];
+#else
     static char dldiMem[8*1024];
+#endif
 #if defined(_STORAGE_ace3dsp)
     // A file for other hardware is not used, the driver in the loader is taken then
     ssize_t readed=0;
@@ -153,6 +157,10 @@ bool dldiPatch( const char * dldiFilename, void * appDataMem, size_t appDataLeng
 
     data_t * pAH = ((data_t *)appDataMem) + patchPosition;
     data_t * pDH = (data_t *)dldiMem;
+
+#if defined(_STORAGE_ncard)
+    if(pDH[DO_driverSize]>pAH[DO_allocatedSpace]) return false; //no space for it in the program
+#endif
 
     addr_t appMemOffset = readAddr( pAH, DO_text_start );
     if( appMemOffset == 0 ) {

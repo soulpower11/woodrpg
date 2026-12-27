@@ -150,6 +150,8 @@ u8 nrio_classify_physical_block(u8 block)
             (last_marker >= 62 && last_marker != 0xff)) return 0xfe;
         if (first_marker == last_marker) {
             if (first_marker != 0xff) {
+                const u8 twin = nrio_logical_block_map[first_marker];
+                if (twin < 64) nrio_free_block_table[twin] = NRIO_BLOCK_TWIN;
                 nrio_logical_block_map[first_marker] = block;
                 return 0;
             }

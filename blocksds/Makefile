@@ -9,7 +9,7 @@ OBJCOPY	:= $(PREFIX)objcopy
 
 STORAGE	?= ace3dsp
 # code of the Ace3DS+ version is used for all cards, driver is different
-CARD	:= $(strip $(filter dstt ezp dspico r4ds ak2 edge,$(STORAGE)))
+CARD	:= $(strip $(filter dstt ezp dspico r4ds ak2 edge ncard,$(STORAGE)))
 TOP	:= ..
 B	?= build
 IO	:= $(TOP)/libio$(STORAGE:r4ds=r4)
@@ -19,12 +19,15 @@ COMMON	:= -Iinclude -I$(NDS)/include -MMD -MP -ffunction-sections -fdata-section
 
 # ---- arm9
 M9	:= $(TOP)/akmenu4/arm9
-CPP9	:= $(filter-out %/crtsmall.cpp %/testcases.cpp,$(wildcard $(M9)/source/*.cpp $(M9)/source/ui/*.cpp $(M9)/source/font/*.cpp $(TOP)/akmenu4/share/*.cpp))
+CPP9	:= $(filter-out %/crtsmall.cpp %/testcases.cpp $(if $(filter ncard,$(STORAGE)),,%/ncardlauncher.cpp),$(wildcard $(M9)/source/*.cpp $(M9)/source/ui/*.cpp $(M9)/source/font/*.cpp $(TOP)/akmenu4/share/*.cpp))
 C9	:= arm9/filesystem.c $(IO)/source/iointerface.c
 S9	:= arm9/reset.s
 ifneq ($(filter dstt ak2,$(CARD)),)
 SCDS	:= $(if $(filter ak2,$(CARD)),$(TOP)/libioak2/rpg,$(TOP)/libiodstt/scds)
 C9	+= $(wildcard $(SCDS)/*.c)
+endif
+ifeq ($(CARD),ncard)
+C9	+= $(IO)/source/ncard.c $(wildcard $(IO)/nrio/*/*.c)
 endif
 # loader is built from ../akloader. LOADER_DIR=folder takes akloader_arm9.bin and akloader_arm7.bin from there
 ifeq ($(LOADER_DIR),)
@@ -62,6 +65,8 @@ else ifeq ($(CARD),)
 all: $(B)/_DS_MENU.DAT $(B)/_DSMENU.DAT
 else ifeq ($(CARD),ezp)
 all: $(B)/EZDS.dat
+else ifeq ($(CARD),ncard)
+all: $(B)/xmenu.dat
 else ifeq ($(CARD),dspico)
 all: $(B)/_picoboot.nds
 else ifeq ($(CARD),edge)
@@ -145,6 +150,12 @@ $(B)/EZDS.dat: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@echo "  PACK    $@"
 	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;ez-flash parallel;built with BlocksDS" > /dev/null
 	@python3 pack.py $@ ezp
+
+# N-Card and clones: uDisk in the card starts a normal .nds file with this name
+$(B)/xmenu.dat: $(B)/arm9.elf $(B)/arm7.elf pack.py
+	@echo "  PACK    $@"
+	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;n-card;built with BlocksDS" > /dev/null
+	@python3 pack.py $@ -
 
 # DSpico: the bootloader of the card starts it like other homebrew
 $(B)/_picoboot.nds: $(B)/arm9.elf $(B)/arm7.elf pack.py

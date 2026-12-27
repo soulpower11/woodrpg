@@ -27,6 +27,8 @@ else ifeq ($(STORAGE),edge) # the same
 STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_edge -DWOOD162 -Wno-narrowing
 else ifeq ($(STORAGE),ak2) # the same
 STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_ak2 -DWOOD162 -Wno-narrowing
+else ifeq ($(STORAGE),ncard) # the same
+STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_ncard -DWOOD162 -Wno-narrowing
 else ifeq ($(STORAGE),r4ds) # original R4, the same
 STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_r4ds -DWOOD162 -Wno-narrowing
 else

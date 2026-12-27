@@ -27,6 +27,8 @@ else ifeq ($(STORAGE),edge) # the same
 STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_edge -DWOOD162 -Wno-narrowing
 else ifeq ($(STORAGE),ak2) # the same
 STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_ak2 -DWOOD162 -Wno-narrowing
+else ifeq ($(STORAGE),ncard) # the same
+STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_ncard -DWOOD162 -Wno-narrowing
 else ifeq ($(STORAGE),r4ds) # original R4, the same
 STORAGE_DEFINES	:=	-D_STORAGE_r4 -D_STORAGE_ace3dsp -D_STORAGE_r4ds -DWOOD162 -Wno-narrowing
 else
@@ -48,6 +50,9 @@ BUILD		:=	$(STORAGE)/build
 SOURCES		:=	source
 INCLUDES	:=	include $(BUILD)
 DATA		:=	$(if $(filter cyclods,$(KERNEL)),data/cyclods) $(if $(PLAIN),data/r4-dsl) data/$(STORAGE) data # files of the cart replace common ones
+ifeq ($(STORAGE),ncard) # games of this card need no code for the memory card, the files are only there to have the same loader
+DATA		:=	data/ncard data/ace3dsp data
+endif
 
 #---------------------------------------------------------------------------------
 # options for code generation
@@ -70,7 +75,7 @@ LDFLAGS	=	-specs=../../specs/ds_arm9.specs -g $(ARCH) -B$(DEVKITARM)/lib/ -Wl,-M
 #---------------------------------------------------------------------------------
 # any extra libraries we wish to link with the project
 #---------------------------------------------------------------------------------
-ifneq ($(filter ace3dsp dstt ezp dspico r4ds ak2 edge,$(STORAGE)),)
+ifneq ($(filter ace3dsp dstt ezp dspico r4ds ak2 edge ncard,$(STORAGE)),)
 COMPAT_OBJS	:= $(wildcard $(DEVKITARM)/lib/sysbase.o $(DEVKITARM)/lib/build_argv.o)
 endif
 export COMPAT_OBJS
@@ -92,6 +97,9 @@ LIBDIRS	+=	$(LIBIODSTT)
 endif
 ifeq ($(STORAGE),ezp)
 LIBDIRS	+=	$(LIBIOEZP)
+endif
+ifeq ($(STORAGE),ncard)
+LIBDIRS	+=	$(LIBIONCARD)
 endif
 ifeq ($(STORAGE),dspico)
 LIBDIRS	+=	$(LIBIODSPICO)

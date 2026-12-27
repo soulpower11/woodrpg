@@ -26,8 +26,11 @@
 #include "dbgtool.h"
 #include <fcntl.h>
 #include <unistd.h>
+#if defined(_STORAGE_ncard)
+#include <ncard.h>
+#endif
 
-#if defined(_STORAGE_r4) && !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp) && !defined(_STORAGE_dspico) && !defined(_STORAGE_edge) && !defined(_STORAGE_ak2) //kernel is not encrypted there
+#if defined(_STORAGE_r4) && !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp) && !defined(_STORAGE_dspico) && !defined(_STORAGE_edge) && !defined(_STORAGE_ak2) && !defined(_STORAGE_ncard) //kernel is not encrypted there
 #include <ior4.h>
 #include "rpgmaps.h"
 #include "../../share/kernelfile.h"
@@ -75,7 +78,7 @@ static void loadMenu(const char* filename)
 
 bool loadFile(const char* filename,u32& originSpeed,u32& changedSpeed,u32& sizeMask,bool& hasRSA)
 {
-#if defined(_STORAGE_r4) && !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp) && !defined(_STORAGE_dspico) && !defined(_STORAGE_edge) && !defined(_STORAGE_ak2)
+#if defined(_STORAGE_r4) && !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp) && !defined(_STORAGE_dspico) && !defined(_STORAGE_edge) && !defined(_STORAGE_ak2) && !defined(_STORAGE_ncard)
 #if defined(_KERNEL_gateway)
   if(strstr(filename,"/_dsmenu.dat")
 #if defined(KERNEL_ID)
@@ -197,6 +200,8 @@ bool loadFile(const char* filename,u32& originSpeed,u32& changedSpeed,u32& sizeM
   // keeping origin header can get better compatibility and make most download play program to run
 #if defined(_STORAGE_dstt)
   __NDSHeader->cardControl13=0x00180000; //card does not encrypt data
+#elif defined(_STORAGE_ncard)
+  if(__NDSHeader->arm7destination<0x037F8000) __NDSHeader->cardControl13=KNCardTimingGame; //games read through the table with it
 #elif defined(CARD_PLAIN)
   __NDSHeader->cardControl13=(__NDSHeader->cardControl13&~0x7f2000)|0x180000; //the next one, and commands are not encrypted
 #elif defined(_KERNEL_r4sdhc)

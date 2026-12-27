@@ -56,6 +56,9 @@ u8 nrio_allocate_free_block(void)
 {
     u8 block = nrio_zone_free_cursor[nrio_current_zone];
 
+    for (unsigned twin = 0; twin < 64; ++twin)
+        if (nrio_free_block_table[twin] == NRIO_BLOCK_TWIN) nrio_release_block(twin);
+
     do {
         if (nrio_free_block_table[block] == 0xff) {
             nrio_select_physical_page(block, 0);

@@ -62,6 +62,8 @@
 #define _MENU_NAME "/r4.dat"
 #elif defined(_STORAGE_ezp)
 #define _MENU_NAME "/ezds.dat"
+#elif defined(_STORAGE_ncard)
+#define _MENU_NAME "/xmenu.dat"
 #elif defined(_STORAGE_edge)
 #define _MENU_NAME "/wood.nds"
 #elif defined(_STORAGE_dspico)
@@ -73,6 +75,9 @@
 #endif
 #if defined(_STORAGE_ace3dsp)
 #include "acemaps.h"
+#endif
+#if defined(_STORAGE_ncard)
+#include <ncard.h>
 #endif
 #include "../../share/kernelfile.h"
 #include "pico.h"
@@ -238,6 +243,12 @@ int main(void)
     patchParams[0]&=~PATCH_PROTECTION;
     // download play: only used if loadFile() changed the card control of a game that sends itself, see below
     patchParams[0]|=(PATCH_DMA|PATCH_SD_SAVE|PATCH_DOWNLOAD_PLAY);
+#if defined(_STORAGE_ncard)
+    // The card reads games by itself, and saves are in its own memory. Everything which needs files while a game runs is off
+    patchParams[0]&=~(PATCH_DMA|PATCH_SD_SAVE|PATCH_SOFT_RESET|PATCH_RTS);
+    const u32 slot=*(u32*)KNCardParamSlot;
+    const TNCardSave slotSave=*(TNCardSave*)KNCardParamSave;
+#endif
 #elif defined(_STORAGE_ak2i)
     patchParams[0]|=PATCH_SD_SAVE;
 #endif
@@ -289,6 +300,9 @@ int main(void)
 #elif defined(_STORAGE_ezp)
                 static const char * sdPatch = "fat0:/__rpg/ezp_sd.dldi";
                 static const char * nandPatch = "fat0:/__rpg/ezp_sd.dldi";
+#elif defined(_STORAGE_ncard)
+                static const char * sdPatch = "fat0:/__rpg/ncard_sd.dldi";
+                static const char * nandPatch = "fat0:/__rpg/ncard_sd.dldi";
 #elif defined(_KERNEL_cyclods)
                 static const char * sdPatch = "fat0:/__rpg/cyclods_sd.dldi";
                 static const char * nandPatch = "fat0:/__rpg/cyclods_sd.dldi";
@@ -350,7 +364,9 @@ int main(void)
                   __system_argv->length+=picoArguments(__system_argv->commandLine+__system_argv->length);
 #endif
                 }
-#if defined(_STORAGE_ace3dsp)
+#if defined(_STORAGE_ncard)
+                //no way back to the menu: the code for it has no space for this driver
+#elif defined(_STORAGE_ace3dsp)
                 patchHBExit(patchParams[0]);
 #else
                 if(patchParams[0]&PATCH_SOFT_RESET) patchHB();
@@ -395,6 +411,19 @@ int main(void)
             // build some reading mappings
 #if defined(_STORAGE_rpg)
             rpgBuildMaps((char*)filename,((patchParams[0]&PATCH_PROTECTION)?true:false));
+#elif defined(_STORAGE_ncard)
+            // The last access to the card. The game is there now, and no files
+            bool ready=ncardActivate(slot,slotSave);
+            if(ready)
+            {
+                ALIGN(4) u32 header[128];
+                ready=ncardReadGame(0,header)&&header[3]==*(u32*)__NDSHeader->gameCode&&header[8]==__NDSHeader->arm9romOffset&&header[12]==__NDSHeader->arm7romOffset;
+            }
+            if(!ready)
+            {
+                showMsg( MSGID_FAT_ERROR, MSG_COLOR );
+                while(true) swiWaitForVBlank();
+            }
 #elif defined(_STORAGE_ace3dsp)
             //maps are built by the patcher
 #elif defined(_STORAGE_r4)

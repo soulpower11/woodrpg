@@ -58,6 +58,10 @@
 #include "statefile.h"
 #include "romlauncher.h"
 #include "plainskin.h"
+#if defined(_STORAGE_ncard)
+#include <ncard.h>
+#include "ncardlauncher.h"
+#endif
 #include "unicode.h"
 #include <fcntl.h>
 #include <unistd.h>
@@ -241,6 +245,9 @@ int main(int argc,char** argv)
     //wait_press_b();
     // init fat
     //bool succ = fatInitDefault();
+#if defined(_STORAGE_ncard)
+    ncardInit();
+#endif
     bool succ = (ELM_Mount()&1)?false:true;
     if( !succ )
     {
@@ -354,6 +361,9 @@ int main(int argc,char** argv)
       }
 #elif defined(_STORAGE_r4) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
       if(!gs().autorunWithLastRom) saveManager().clearLastInfo();
+#if defined(_STORAGE_ncard) && !defined(NCARD_READONLY)
+      NCardBackup();
+#endif
 #endif
       //backup gba sram save date to flash.
       if(gs().gbaAutoSave&&expansion().IsValid())

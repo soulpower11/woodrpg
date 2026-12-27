@@ -6,7 +6,12 @@
     the Free Software Foundation, either version 3 of the License, or
     (at your option) any later version.
 */
-#if defined(_STORAGE_ace3dsp)
+#if defined(_STORAGE_ncard) //no files while a game runs
+#include "statefile.h"
+bool PrepareStateFile(const std::string& aRomPath,const std::string& aSaveName,u32 aCheatOffset,u32 aCheatSize) {return false;}
+u32 StateFileNew(const std::string& aRomPath,u32 aSaveSize) {return 0;}
+bool StateFileRestart(void) {return false;}
+#elif defined(_STORAGE_ace3dsp)
 #include "plainskin.h"
 #include "statefile.h"
 #include "savefiles.h"

@@ -34,6 +34,9 @@
 #include "savefiles.h"
 #include "../../../akloader/patches/rts/rts.h"
 #endif
+#if defined(_STORAGE_ncard)
+#include "ncardlauncher.h"
+#endif
 #include <fcntl.h>
 #include <unistd.h>
 #endif
@@ -198,6 +201,9 @@ static bool DsiOnly(const std::string& aPath)
 
 static bool StatesOn(const std::string& aPath,DSRomInfo& aRomInfo)
 {
+#if defined(_STORAGE_ncard)
+  return false; //no files while a game runs
+#endif
   return aRomInfo.saveInfo().isStates()&&aRomInfo.saveInfo().isSoftReset()&&!DsiOnly(aPath);
 }
 #endif
@@ -213,6 +219,9 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
   long cheatOffset=0; size_t cheatSize=0;
 #if defined(_STORAGE_r4) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
   std::string saveName;
+#endif
+#if defined(_STORAGE_ncard)
+  SAVE_TYPE ncardSave=ST_NOSAVE;
 #endif
   if(!aRomInfo.isHomebrew())
   {
@@ -294,6 +303,15 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
     if(StatesOn(aFullPath,aRomInfo)) WriteStateBackup(aFullPath,saveName); //before the save gets the date of today
     if(cSaveManager::TooManyPieces(saveName)) ReplaceFile(saveName,saveName); //the copy comes in one piece
 #endif
+#if defined(_STORAGE_ncard)
+    // the save is in the memory of the card while the game runs, not in the file
+    if(isBigSave) return ELaunchBigSave;
+    ncardSave=PrefillGame(gameCode);
+    if(ST_UNKNOWN==ncardSave) ncardSave=(SAVE_TYPE)aRomInfo.saveInfo().saveType;
+    const TLaunchResult check=NCardCheck(aFullPath,saveName,ncardSave);
+    if(ELaunchRomOk!=check) return check;
+    saveManager().saveLastInfo(aFullPath);
+#else
     if(isBigSave)
     {
       isBigSave=cSaveManager::initializeSaveFile(aFullPath,aRomInfo.saveInfo().getSlot(),bigSaveSize);
@@ -393,6 +411,7 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
     }
     if(badGame&&ID_YES!=akui::messageBox(NULL,"Fragmented file","This game is in too many pieces on the card and may not start. To fix it, move it to a PC and copy it back.\nStart anyway?",MB_YES|MB_NO)) return ELaunchCancelled;
 #endif
+#endif //_STORAGE_ncard
     __NDSHeader->cardControl13=0x00406000|speed;
     //3in1 support
     if(gameCode==0x4a524255||gameCode==0x50524255)
@@ -467,6 +486,13 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
 #if defined(_STORAGE_rpg)
   loadRom(aFullPath,flags,cheatOffset,cheatSize);
 #elif defined(_STORAGE_r4) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
+#if defined(_STORAGE_ncard)
+  if(!aRomInfo.isHomebrew())
+  {
+    const TLaunchResult ready=NCardPrepare(aFullPath,saveName,ncardSave);
+    if(ELaunchRomOk!=ready) return ready;
+  }
+#endif
   loadRom(aFullPath,saveName,flags,cheatOffset,cheatSize);
 #endif
   return ELaunchRomOk;

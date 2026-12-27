@@ -630,6 +630,28 @@ void cMainWnd::launchSelected()
         }
         break;
 #endif
+#if defined(_STORAGE_ncard)
+      case ELaunchTooBig:
+        title="N-Card";
+        text="This game is bigger than 256 MB. Such games do not work yet.";
+        break;
+      case ELaunchBigSave:
+        title="N-Card";
+        text="This game needs a save of 4 Mbit or more. Such games do not work yet.";
+        break;
+      case ELaunchNotAligned:
+        title="N-Card";
+        text="The card can not read this file. Format the card with uDisk and copy the game again.";
+        break;
+      case ELaunchRestoreFail:
+        title="N-Card";
+        text="Could not copy the save to the card. The save file was not changed.";
+        break;
+      case ELaunchCardError:
+        title="N-Card";
+        text="Could not prepare the card for this game. Please restart and try again.";
+        break;
+#endif
       case ELaunchNoFreeSpace:
         title=LANG("no free space","title");
         text=LANG("no free space","text");
@@ -776,7 +798,7 @@ void cMainWnd::setParam(void)
 
   //page 4: patches
   settingWnd.addSettingTab(LANG("setting window","patches"));
-#if defined(_STORAGE_ace3dsp)
+#if defined(_STORAGE_ace3dsp) && !defined(_STORAGE_ncard)
   _values.clear();
   _values.push_back(LANG("hotkeys","l-r-a-b-\xe2\x86\x93"));
   _values.push_back(LANG("hotkeys","l-r-b-y-\xe2\x86\x93"));
@@ -789,9 +811,11 @@ void cMainWnd::setParam(void)
   _values.push_back(LANG("switches","Disable"));
   _values.push_back(LANG("switches","Enable"));
   settingWnd.addSettingItem(LANG("patches","cheating system"),_values,gs().cheats);
+#if !defined(_STORAGE_ncard)
   settingWnd.addSettingItem(LANG("patches","reset in game"),_values,gs().softreset);
   settingWnd.addSettingItem(LANG("patches","homebrew reset"),_values,gs().homebrewreset);
-#if defined(_STORAGE_ace3dsp)
+#endif
+#if defined(_STORAGE_ace3dsp) && !defined(_STORAGE_ncard)
   settingWnd.addSettingItem(LANG("patches","rts"),_values,gs().saveStates);
   settingWnd.setNeeds(3,4,3,2);
   settingWnd.addSettingItem(LANG("patches","dma"),_values,gs().dma);
@@ -868,7 +892,9 @@ void cMainWnd::setParam(void)
   gs().askFavorites=0==settingWnd.getItemSelection(2,5);
 
   //page 4: patches
-#if defined(_STORAGE_ace3dsp)
+#if defined(_STORAGE_ncard)
+  gs().cheats=settingWnd.getItemSelection(3,0);
+#elif defined(_STORAGE_ace3dsp)
   gs().resetHotkey=settingWnd.getItemSelection(3,0);
   gs().cheats=settingWnd.getItemSelection(3,1);
   gs().softreset=settingWnd.getItemSelection(3,2);
@@ -1082,7 +1108,11 @@ void cMainWnd::onFolderChanged()
     else
 #endif
     if( dirShowName.substr( 0, 5 ) == SD_ROOT_0 )
+#if defined(_STORAGE_ncard)
+        dirShowName.replace( 0, 4, "Flash" );
+#else
         dirShowName.replace( 0, 4, "SD" );
+#endif
     else if( "favorites:/" != dirShowName && "slot2:/" == _mainList->getSelectedFullPath() )
     {
       u8 chk = 0;

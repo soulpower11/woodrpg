@@ -65,6 +65,27 @@ bool ncardFault(void)
   return nrio_bus_fault!=0;
 }
 
+bool ncardFlush(void)
+{
+#if !defined(NCARD_READONLY)
+  if(!nrio_sector_capacity) return false;
+  const u16 zones[4]={nrio_current_zone,0,nrio_first_cached_zone,nrio_second_cached_zone}; //all of them are in memory
+  for(u32 ii=0;ii<4;++ii)
+  {
+    if(zones[ii]>=nrio_zone_count) continue;
+    if(zones[ii]!=nrio_current_zone)
+    {
+      nrio_current_zone=zones[ii];
+      nrio_load_zone();
+      if(!nrio_sector_capacity) return false;
+    }
+    if(nrio_pending_logical_block!=0xff&&nrio_flush_block()) return false;
+  }
+  nrio_cached_logical_page=~0u;
+#endif
+  return !nrio_bus_fault;
+}
+
 //---- table
 
 static bool readPage(u32 anAddress,u32* aData,u32* aSpare)

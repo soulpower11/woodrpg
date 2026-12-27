@@ -210,10 +210,17 @@ bool cMainList::enterDir( const std::string & dirName )
             else
 #endif
             if( _topuSD == i ) {
+#if defined(_STORAGE_ncard) //no microSD card, the files are in the card itself. The same names as for the Acekard R.P.G.
+                a_row.push_back( LANG("mainlist","flash memory") );
+                a_row.push_back( "" );
+                a_row.push_back( SD_ROOT );
+                rominfo.setBanner("nand",nand_banner_bin);
+#else
                 a_row.push_back( LANG("mainlist","microsd card") );
                 a_row.push_back( "" );
                 a_row.push_back( SD_ROOT );
                 rominfo.setBanner("usd",microsd_banner_bin);
+#endif
             } else if( _topSlot2 == i ) {
                 a_row.push_back( LANG("mainlist","slot2 card") );
                 a_row.push_back( "" );

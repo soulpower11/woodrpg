@@ -35,7 +35,9 @@ typedef enum
 } TNCardSave;
 
 bool ncardInit(void);  //once at the start of the menu, before the first access to files
-bool ncardFault(void); //the card did not answer. Only a restart helps
+bool ncardFault(void);
+// Completes every open block. Before that the new data is there, but a part of the old block is still used too
+bool ncardFlush(void); //the card did not answer. Only a restart helps
 
 // The table. All files have to be written before this, a write can move the parts of the game
 bool ncardAddress(u32 aSector,u32* anAddress); //place in the chip of 16 KB from this sector on. false: not in one piece
