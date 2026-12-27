@@ -3,7 +3,8 @@
 usage: pack.py menu.nds code
 Without code only the start address is changed, for cards which start a normal .nds file (TTMENU.DAT of DSTT, SCFW.SC of DSONE SDHC).
 With an address after it the program is loaded and started there. Code - changes the timing of the card too, but not the name (EZDS.dat of EZ-Flash Parallel).
-Code ak2: header as in all kernels which are known to work on Acekard 2, R4iTT and their relatives."""
+Code ak2: header as in all kernels which are known to work on Acekard 2, R4iTT and their relatives. The card with the label
+r4ids.com clears the first 16 bytes of the arm7 program before it runs (seen in a test on the card), so there is empty space in front of it."""
 import struct,sys
 def crc(data):
     c=0xffff
@@ -21,10 +22,12 @@ def main():
       # there is place for a jump, and the program can be moved in the file if it has to be loaded to a higher address
       if start<base:
           # lower address: empty space in front of the program, everything behind it moves
-          front=base-start;assert not front&3 and struct.unpack_from('<I',d,0x68)[0]==0
+          front=base-start;assert not front&3
           more=(front+0x1ff)&~0x1ff
           d[offset:offset+size]=bytes(front)+d[offset:offset+size]+bytes(more-front)
-          for at in (0x30,0x40,0x48,0x80): struct.pack_into('<I',d,at,struct.unpack_from('<I',d,at)[0]+more)
+          for at in (0x30,0x40,0x48,0x68,0x80):
+              v=struct.unpack_from('<I',d,at)[0]
+              if v: struct.pack_into('<I',d,at,v+more)
           base=start;size+=front
       move=start-base
       assert 0<=move<=real-base and not any(d[offset:offset+move])
@@ -33,13 +36,19 @@ def main():
       struct.pack_into('<2I',d,0x28,base,size)
       assert start==real or d[offset:offset+4]==b'\0\0\0\0'
       if start!=real: struct.pack_into('<I',d,offset,0xea000000|(((real-start-8)>>2)&0xffffff))
-      struct.pack_into('<I',d,0x24,start)
+      if code!='ak2' or start!=0x2000800: struct.pack_into('<I',d,0x24,start) # r4ids.com starts at 0x2001000, whatever is here
   elif entry!=base:
       # start address is equal to load address in the original kernel, put a jump there
       assert d[offset:offset+4]==b'\0\0\0\0'
       struct.pack_into('<I',d,offset,0xea000000|(((entry-base-8)>>2)&0xffffff))
       struct.pack_into('<I',d,0x24,base)
   if code=='ak2':
+      # zeros are no operation for the processor, and the program does not depend on its address
+      at,run,load,length=struct.unpack_from('<4I',d,0x30);assert run==load
+      d[at:at+length]=bytes(0x40)+d[at:at+length]+bytes(0x1c0);struct.pack_into('<I',d,0x3c,length+0x40)
+      for i in (0x40,0x48,0x68,0x80):
+          v=struct.unpack_from('<I',d,i)[0]
+          if v: struct.pack_into('<I',d,i,v+0x200)
       d[0:12]=bytes.fromhex('2e0000ea0000000000000000');d[0xac:0xb0]=b'PASS'
       struct.pack_into('<2I',d,0x60,0x00586000,0x001808f8);struct.pack_into('<2H',d,0x6c,0,0)
   elif code:

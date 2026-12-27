@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 
 MEMORY {
-	ewram	: ORIGIN = 0x02000450, LENGTH = 4M - 512k - 0x450
+	ewram	: ORIGIN = DEFINED(wood_start) ? wood_start : 0x02000450, LENGTH = 4M - 512k - 0x800
 	dtcm	: ORIGIN = 0x02ff4000, LENGTH = 16K
 
 	/* There's a gap between ITCM and main RAM on purpose so that we can catch

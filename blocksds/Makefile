@@ -125,7 +125,7 @@ $(B)/_picoboot.nds: $(B)/arm9.elf $(B)/arm7.elf pack.py
 
 # Acekard 2, R4iTT and others: not encrypted, two files with different start addresses. _DS_MENU.DAT is for the cards of today:
 # most of them take any address, r4ids.cn only 0x2000800, r4dspro.com 0x2000450 and Amaze3DS 0x2000000. AKMENU4.NDS is for Acekard 2,
-# at 0x2000450. EDGEi starts DSEDGEI.DAT. The header has to be as in other kernels for them (code ak2 of pack.py, no icon)
+# at 0x2000450. The program is linked to start at 0x2001000, the card with the label r4ids.com starts there and nowhere else. EDGEi starts DSEDGEI.DAT. The header has to be as in other kernels for them (code ak2 of pack.py, no icon)
 START := $(if $(filter r4dspro,$(KERNEL)),0x2000450,$(if $(filter amaze3ds,$(KERNEL)),0x2000000,0x2000800))
 $(B)/ak2.done: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@echo "  PACK    $@"
@@ -136,9 +136,10 @@ $(B)/ak2.done: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@cp $(B)/_DS_MENU.DAT $(B)/DSEDGEI.DAT
 	@touch $@
 
+comma := ,
 $(B)/arm9.elf: $(OBJ9)
 	@echo "  LD      $@"
-	@$(CXX) $(ARCH9) -specs=specs/wood_arm9.specs -o $@ $(OBJ9) $(WRAPS) -Wl,--defsym,__dldi_size=512 -Wl,-Map,$(B)/arm9.map -L$(NDS)/lib -Wl,--start-group -lnds9 -lstdc++ -lc -Wl,--end-group
+	@$(CXX) $(ARCH9) -specs=specs/wood_arm9.specs $(if $(filter ak2,$(CARD)),-Wl$(comma)--defsym$(comma)wood_start=0x2000800) -o $@ $(OBJ9) $(WRAPS) -Wl,--defsym,__dldi_size=512 -Wl,-Map,$(B)/arm9.map -L$(NDS)/lib -Wl,--start-group -lnds9 -lstdc++ -lc -Wl,--end-group
 
 $(B)/arm7.elf: $(OBJ7)
 	@echo "  LD      $@"
