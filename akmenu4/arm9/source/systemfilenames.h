@@ -46,6 +46,9 @@
 #define SFN_KERNEL                  "fat0:/_picoboot.nds"
 #elif defined(_STORAGE_r4)
 #define SFN_KERNEL                  "fat0:/_ds_menu.dat"
+#if defined(_STORAGE_ace3dsp) && !defined(_STORAGE_r4ds) && !defined(_STORAGE_ak2) && !defined(_KERNEL_ex4ds)
+#define SFN_KERNEL_2                "fat0:/_dsmenu.dat" //R4iLS starts this one, the other can be missing there
+#endif
 #endif
 #if defined(_STORAGE_r4)
 #define SFN_BACKLIGHT               SFN_SYSTEM_DIR"backlight.ini"

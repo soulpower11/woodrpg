@@ -147,7 +147,7 @@ u32 CPatcher::Hotkey(u32 aFlags)
 
 void CPatcher::InstallReset(u32 anISR,s32 anISRAddress,u32 aDestination)
 {
-  if(!gAceMap.Build(KERNEL_FILE,CAceMap::KPairsReset,CAceMap::EFail)) return; //only reset does not work
+  if(!gAceMap.BuildKernel()) return; //only reset does not work
   PatchMem(KArm9,anISRAddress,aDestination);
   memcpy((void*)aDestination,resetpatch9_bin,resetpatch9_bin_size);
   u32* end=(u32*)(aDestination+resetpatch9_bin_size);

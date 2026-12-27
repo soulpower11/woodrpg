@@ -66,6 +66,16 @@
 #elif defined(_STORAGE_r4idsn)
 #define _MENU_NAME "/_dsmenu.dat"
 #endif
+#if defined(_STORAGE_ace3dsp)
+#include "acemaps.h"
+#endif
+static bool isKernel(const char* filename)
+{
+#if defined(KERNEL_FILE_2)
+    if(NULL!=strstr(filename,"/_dsmenu.dat")) return true;
+#endif
+    return NULL!=strstr(filename,_MENU_NAME);
+}
 static void resetToSlot2()
 {
     // make arm9 loop code
@@ -200,13 +210,13 @@ int main(void)
     if( loadSucc ) {
         dbg_printf("%08x\n", __NDSHeader->cardControl13 );
 #if defined(_KERNEL_scfw)
-        const bool isMenu = NULL != strstr( (char *)filename, _MENU_NAME ); // game code is ENG0, but it is not a game
+        const bool isMenu = isKernel( (char *)filename ); // game code is ENG0, but it is not a game
 #else
         const bool isMenu = false;
 #endif
         if( isMenu || (__NDSHeader->arm7destination >= 0x037F8000 || 0x23232323 == gamecode(__NDSHeader->gameCode)) ) { // 0x23232323 = "####", homebrew programs
 #ifndef NDS_BOOT
-            if( NULL == strstr((char *)filename,_MENU_NAME) ) {
+            if( !isKernel((char *)filename) ) {
                 // DLDI patch
 #if defined(_STORAGE_rpg)
                 static const char * sdPatch = "fat0:/__rpg/rpg_sd.dldi";

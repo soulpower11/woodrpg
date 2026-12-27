@@ -78,7 +78,11 @@ bool loadFile(const char* filename,u32& originSpeed,u32& changedSpeed,u32& sizeM
 #if defined(_KERNEL_gateway)
   if(strstr(filename,"/_dsmenu.dat"))
 #else
-  if(strstr(filename,"/_ds_menu.dat"))
+  if(strstr(filename,"/_ds_menu.dat")
+#if defined(KERNEL_FILE_2)
+    ||strstr(filename,"/_dsmenu.dat")
+#endif
+  )
 #endif
   {
     loadMenu(filename);

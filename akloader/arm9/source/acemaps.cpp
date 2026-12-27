@@ -74,6 +74,16 @@ bool CAceMap::Build(const char* aPath,u32 aPairs,TPieces aPieces)
   return true;
 }
 
+bool CAceMap::BuildKernel(void)
+{
+  if(Build(KERNEL_FILE,KPairsReset,EFail)) return true;
+#if defined(KERNEL_FILE_2)
+  return Build(KERNEL_FILE_2,KPairsReset,EFail);
+#else
+  return false;
+#endif
+}
+
 u32 CAceMap::Sector(u32 anOffset) const
 {
   const u32 sector=anOffset>>9,cluster=sector>>iShift;

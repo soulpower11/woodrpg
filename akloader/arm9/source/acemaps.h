@@ -31,6 +31,7 @@ class CAceMap
       EFail      //too many pieces: return false
     };
     bool Build(const char* aPath,u32 aPairs=KPairs,TPieces aPieces=EStop);
+    bool BuildKernel(void); //false: no kernel, or too many pieces
     u32 Sector(u32 anOffset) const;
     void Apply(u32* aStart,u32* aEnd) const; //replaces markers in the code
     void Read(u32 anOffset,void* aBuffer) const; //512 bytes, decrypted by the card
@@ -60,6 +61,9 @@ class CAceMap
 #define KERNEL_FILE "fat0:/_picoboot.nds"
 #else
 #define KERNEL_FILE "fat0:/_ds_menu.dat"
+#if !defined(_STORAGE_r4ds) && !defined(_STORAGE_ak2) && !defined(_KERNEL_ex4ds)
+#define KERNEL_FILE_2 "fat0:/_dsmenu.dat" //R4iLS starts this one, the other can be missing there
+#endif
 #endif
 
 extern CAceMap gAceMap;

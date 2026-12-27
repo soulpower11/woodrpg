@@ -50,9 +50,21 @@
 #endif
 
 #include <sys/iosupport.h>
+#include <sys/stat.h>
 #include <elm.h>
 
 using namespace akui;
+
+#if defined(_STORAGE_r4)
+static const char* KernelFile(void)
+{
+#if defined(SFN_KERNEL_2)
+  struct stat st;
+  if(stat(SFN_KERNEL,&st)!=0) return SFN_KERNEL_2;
+#endif
+  return SFN_KERNEL;
+}
+#endif
 
 cMainWnd::cMainWnd( s32 x, s32 y, u32 w, u32 h, cWindow * parent, const std::string & text ):
 cForm( x, y, w, h, parent, text ),_mainList(NULL),_startMenu(NULL),_startButton(NULL),
@@ -773,7 +785,7 @@ void cMainWnd::setParam(void)
 #if defined(_STORAGE_rpg)
           loadRom( "fat0:/akmenu4.nds", 0, 0, 0 );
 #elif defined(_STORAGE_r4)
-          loadRom( SFN_KERNEL, "", 0, 0, 0 );
+          loadRom( KernelFile(), "", 0, 0, 0 );
 #elif defined(_STORAGE_ak2i)
           loadRom( "fat0:/akmenu4.nds", "", 0, 0, 0 );
 #elif defined(_STORAGE_r4idsn)
@@ -796,7 +808,7 @@ void cMainWnd::setParam(void)
 #if defined(_STORAGE_rpg)
           loadRom( "fat0:/akmenu4.nds", 0, 0, 0 );
 #elif defined(_STORAGE_r4)
-          loadRom( SFN_KERNEL, "", 0, 0, 0 );
+          loadRom( KernelFile(), "", 0, 0, 0 );
 #elif defined(_STORAGE_ak2i)
           loadRom( "fat0:/akmenu4.nds", "", 0, 0, 0 );
 #elif defined(_STORAGE_r4idsn)
