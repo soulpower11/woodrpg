@@ -1,5 +1,3 @@
-**This is a pre-release for testing. 1.64.1 is the newest normal version.**
-
 Wood is a menu and game loader for DS flashcards. This version is built from source with BlocksDS. Unofficial, not made by the authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn.
 
 ## Supported cards

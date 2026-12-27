@@ -10,7 +10,7 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.65: EZ-Flash Parallel, DSpico, Gateway Blue, original R4, EX4DS, Acekard 2, R4iTT, Amaze3DS, EDGEi and R4DSPro cards
 - 1.65.1: R4 SDHC of r4sdhc.com and ndslr4.com
 
-## 1.65.1, pre-release
+## 1.65.1
 
 New card:
 
