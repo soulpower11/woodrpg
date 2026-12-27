@@ -1,4 +1,4 @@
-/* R4 SDHC, program for the controller: commands of the DS, and the way to the boot file on the memory card
+/* R4 SDHC, N5 and clones, program for the controller: commands of the DS, and the way to the boot file on the memory card
    B0 card info   B8 chip id   B9 + BA read a sector   BB + BC write a sector   B4 file for B6, address of its directory entry
    in bytes   B5 the same as sector*16+number, for all places   B6 + B7 read 512 bytes of the file */
 typedef unsigned char u8; typedef unsigned int u16; typedef unsigned long u32;
@@ -6,6 +6,8 @@ typedef unsigned char u8; typedef unsigned int u16; typedef unsigned long u32;
 /* own program, answer if the last byte of the question is 57: number of the version, hardware (0: B). For A it is in bus_a.asm */
 #if defined(CARD_C)
 #define VERSION 0x574f040c
+#elif defined(CARD_D) /* N5, this program drives the memory card */
+#define VERSION 0x574f0451
 #else
 #define VERSION 0x574f0400
 #endif
@@ -24,7 +26,13 @@ __xdata __at(0x6f98) u8 reply[5];
 __xdata __at(0x6fc0) u32 from[PIECES];          /* pieces of the file: number of its first sector, and where it is */
 __xdata __at(0x7470) u32 where[PIECES];
 #else
-extern void boot(void),receive(void),busy(void),done(void),done_bytes(void),done_direct(void),take(void),fetch(void),store(void);
+extern void boot(void),receive(void),busy(void),done(void),done_bytes(void),take(void),fetch(void),store(void);
+#ifdef CARD_D
+#define done_direct done_bytes                  /* the sector is always in the buffer */
+__xdata __at(0x0001) u8 kind;                   /* from the start program, 1: the memory card takes numbers of sectors, otherwise bytes */
+#else
+extern void done_direct(void);
+#endif
 #define PIECES 500
 __xdata __at(0x0800) u8 buf[512];
 __xdata __at(0x0e04) u8 first[5];               /* the start program leaves the command here that it could not answer */
@@ -95,6 +103,9 @@ static void store(void)
   GO|=0x02; while(!(CARD&0x10)) ;
   GO&=0xfd; STATE|=0x04;
 }
+#elif defined(CARD_D)
+static void address(u32 s) {if(kind!=1) s<<=9;req[0]=s>>24;req[1]=s>>16;req[2]=s>>8;req[3]=s;}
+static void get(u32 s,u8 how) {how;address(s);fetch();}
 #else
 static void address(u32 s) {req[0]=s>>24;req[1]=s>>16;req[2]=s>>8;req[3]=s;}
 static void get(u32 s,u8 how) /* 3: for the DS, 4: to the buffer */
@@ -113,6 +124,8 @@ static void put(u32 s)
 #ifdef CARD_A
   if(last!=2||s!=next) do {stop();address(s);last=2;} while(!command(25));
   next=s+1; store();
+#elif defined(CARD_D)
+  address(s); store();
 #else
   address(s); req[4]=0;
   if(last!=2) {req[5]=0;next=0xffffffff;} else {req[5]=s==next?1:2;next=s+1;}

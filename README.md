@@ -4,11 +4,12 @@ The Wood R.P.G. 1.25 source, brought to the level of the official Wood 1.62 for 
 the cards below. Menu, game loader and the `__rpg` folder are built from source. It is not made by the
 authors of Wood. What is not included is listed in the changelog.
 
-- [CHANGELOG.md](CHANGELOG.md): 1.62 to 1.65.1
+- [CHANGELOG.md](CHANGELOG.md): 1.62 to 1.65.2
 - [blocksds/BUILDING.md](blocksds/BUILDING.md): how to build it with BlocksDS
 - [akloader/patches/rts/README.md](akloader/patches/rts/README.md): in-game menu with save states and cheats, off by default
 - [libiodstt/README.md](libiodstt/README.md): r4i-sdhc.com, DSTT and DSONE SDHC cards. The same for
   [EZ-Flash Parallel](libioezp/README.md), [DSpico](libiodspico/README.md) and [Acekard 2 and its clones](libioak2/README.md)
+- [blocksds/r4sdhc/README.md](blocksds/r4sdhc/README.md): program for the controller of R4 SDHC, N5, r4dsl.net and r4-dsl.net
 
 ## Supported cards
 | Card | Build | Boot file | Tested on a real card |
@@ -29,23 +30,28 @@ authors of Wood. What is not included is listed in the changelog.
 | EDGEi | `edgei`, `out-edgei/` | `DSEDGEI.DAT` | **No** |
 | R4DSPro (r4dspro.com) | `r4dspro`, `out-r4dspro/` | `_DS_MENU.DAT` | Yes |
 | R4 SDHC (r4sdhc.com, ndslr4.com) | `r4sdhc`, `out-r4sdhc/` | `_DS_MENU.DAT`, `_DS_MENU.INI` | Yes, few games |
+| N5 (dsn5.com) | `n5`, `out-n5/` | `_DS_MENU.DAT`, `_DS_MENU.INI`, `_AX_MENU.DAT` | Yes, few games |
 | r4dsl.net, r4-dsl.net (N5 clones) | `r4dsl`, `out-r4dsl/` | `_DS_MENU.DAT`, `_R4__III.DAT` | Yes, one game |
 
 `./build_blocksds.sh <build>` makes them. Ready zips are in the [releases](https://github.com/soulpower11/woodrpg/releases).
 
 ## Install
-Copy the boot file and the folder `__rpg` of your card to the root of the memory card. **A file for another card can damage yours.**
-- DSpico also needs `picoLoader7.bin` and `picoLoader9.bin` of [Pico Loader](https://github.com/LNH-team/pico-loader/releases) in the
-  folder `_pico`, see [libiodspico/README.md](libiodspico/README.md)
-- R4 SDHC: copy `_DS_MENU.INI` too. The boot file has an own program for the controller of the card, see
-  [blocksds/r4sdhc/README.md](blocksds/r4sdhc/README.md). Keep the old `_DS_MENU.DAT`: with it the stock kernel is back
-- r4dsl.net, r4-dsl.net: copy `_R4__III.DAT` too, nothing starts without it. It has the program for the controller of the card. Keep the old one: if the card does not start with the new one, put it back
-- Clones of Acekard 2: r4ids.com, r4i3d.com (2012 and newer), r4igold.cc 3DS, r4i-gold.me (2013 - 2015), r4isdhc.hk (before 2020, or without a year), r4isdhc.com (2013 and newer, Dual-Core), r4i-drive.com, r4infinity Dual-Core, r4isdhc.in, r4ixds, r4sdhc.com V3DSU, R4 Ultra, R4iTT. Not for Amaze3DS, EDGEi, R4iDeluxe, R4DSPro (it has its own build) and the original R4. On R4DSPro it would break the files on the memory card.
-  For Acekard 2, r4ids.cn and the clones: make the first test on a card you can afford to lose, and never use a kernel for DSTT or r4i-sdhc.com on them: it can break them for good
+Back up your save files and old kernel files. Then copy the boot files from the table and the folder `__rpg` to the root of the memory card.
+**A file for another card can damage yours.**
 
-Keep a copy of your old files, and of your save files. Files of an existing 1.62 `__rpg` still work. `globalsettings.ini` is the one of the official
-package and sets the skin gbatemp: do not copy it if you want to keep your settings. `backlight.ini` is
-not included, the menu writes it.
+- **DSpico**: the folder `_pico` also needs `picoLoader7.bin` and `picoLoader9.bin` of
+  [Pico Loader](https://github.com/LNH-team/pico-loader/releases), see [libiodspico/README.md](libiodspico/README.md)
+- **R4 SDHC, N5, r4dsl.net, r4-dsl.net**: copy all boot files of the table, also over the stock ones. With the old files the stock kernel is back.
+  Some N5 cards stop at "Loading..." with a memory card of 32 GB, with every kernel: use a smaller one there, 2 GB and 4 GB work
+- **Acekard 2, r4ids.cn and clones of Acekard 2**: make the first test on a card you can afford to lose. Never use a kernel for DSTT or
+  r4i-sdhc.com on them, it can break them for good
+  - Clones: r4ids.com, r4i3d.com (2012 and newer), r4igold.cc 3DS, r4i-gold.me (2013 - 2015), r4isdhc.hk (before 2020, or without a year),
+    r4isdhc.com (2013 and newer, Dual-Core), r4i-drive.com, r4infinity Dual-Core, r4isdhc.in, r4ixds, r4sdhc.com V3DSU, R4 Ultra, R4iTT
+  - Not for Amaze3DS, EDGEi and R4DSPro, which have their own builds, and not for R4iDeluxe and the original R4. On R4DSPro it would break the
+    files on the memory card
+
+Files of an existing 1.62 `__rpg` still work. `globalsettings.ini` is the one of the official package and sets the skin gbatemp: do not copy it
+if you want to keep your settings. `backlight.ini` is not included, the menu writes it.
 
 Other cards (`rpg`, `ak2i`, `r4idsn`) are not tested with these changes.
 

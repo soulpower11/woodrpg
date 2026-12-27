@@ -3,10 +3,10 @@
 #   ttmenu (original DSTT), scfw (SuperCard DSONE SDHC, DSONEi), ezp (EZ-Flash Parallel)
 #   dspico (DSpico), ex4ds (EX4DS)
 #   ak2 (Acekard 2 / 2.1 / 2i), r4ids (r4ids.cn), ak2clone (R4iTT and others with BL2CK OS)
-#   amaze3ds (Amaze3DS), edgei (EDGEi), r4dspro (r4dspro.com), r4sdhc (r4sdhc.com, ndslr4.com) or r4dsl (r4dsl.net, r4-dsl.net)
+#   amaze3ds (Amaze3DS), edgei (EDGEi), r4dspro (r4dspro.com), r4sdhc (r4sdhc.com, ndslr4.com), r4dsl (r4dsl.net, r4-dsl.net) or n5 (dsn5.com)
 # Builds the game loader (arm-none-eabi-gcc, newlib), the menu (BlocksDS) and folder __rpg.
 # BLOCKSDS and WONDERFUL_TOOLCHAIN may be set. bdftopcf is needed for the fonts.
-# Result: out/ (or out-gateway/, out-r4/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/, out-ex4ds/, out-ak2/, out-r4ids/, out-ak2clone/, out-amaze3ds/, out-edgei/, out-r4dspro/, out-r4sdhc/, out-r4dsl/) with the kernel files and __rpg, ready for the memory card
+# Result: out/ (or out-gateway/, out-r4/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/, out-ex4ds/, out-ak2/, out-r4ids/, out-ak2clone/, out-amaze3ds/, out-edgei/, out-r4dspro/, out-r4sdhc/, out-r4dsl/, out-n5/) with the kernel files and __rpg, ready for the memory card
 set -e
 cd "$(dirname "$0")"; P=$PWD; CARD=${1:-ace3dsp}; KERNEL=
 case $CARD in
@@ -15,6 +15,7 @@ case $CARD in
   r4) OUT=out-r4; BUILD=build-r4; FILES=_DS_MENU.DAT; CARD=r4ds;; # original R4
   r4sdhc) OUT=out-r4sdhc; BUILD=build-r4sdhc; FILES="_DS_MENU.DAT _DS_MENU.INI"; CARD=r4ds; KERNEL=r4sdhc;; # commands of the original R4, kernel is not encrypted
   r4dsl) OUT=out-r4dsl; BUILD=build-r4dsl; FILES="_DS_MENU.DAT _R4__III.DAT"; CARD=r4ds; KERNEL=r4sdhc;; # like r4sdhc, program for the controller is in an own file
+  n5) OUT=out-n5; BUILD=build-n5; FILES="_DS_MENU.DAT _DS_MENU.INI _AX_MENU.DAT"; CARD=r4ds; KERNEL=r4sdhc;; # the same
   dstt) OUT=out-dstt; BUILD=build-dstt; FILES=R4.DAT;;
   ttmenu) OUT=out-ttmenu; BUILD=build-ttmenu; FILES=TTMENU.DAT; CARD=dstt; KERNEL=ttmenu;; # same hardware, other boot file
   scfw) OUT=out-scfw; BUILD=build-scfw; FILES=SCFW.SC; CARD=dstt; KERNEL=scfw;;

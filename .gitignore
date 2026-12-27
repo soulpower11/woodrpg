@@ -22,6 +22,7 @@ build/
 /out-r4dspro/
 /out-r4sdhc/
 /out-r4dsl/
+/out-n5/
 /out-amaze3ds/
 /out-edgei/
 /blocksds/build-ex4ds/
@@ -31,6 +32,7 @@ build/
 /blocksds/build-r4dspro/
 /blocksds/build-r4sdhc/
 /blocksds/build-r4dsl/
+/blocksds/build-n5/
 /blocksds/build-amaze3ds/
 /blocksds/build-edgei/
 /blocksds/build-dspico/

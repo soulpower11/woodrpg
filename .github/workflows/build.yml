@@ -64,6 +64,7 @@ jobs:
           ./build_blocksds.sh r4dspro
           ./build_blocksds.sh r4sdhc
           ./build_blocksds.sh r4dsl
+          ./build_blocksds.sh n5
       - name: Packages
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -86,8 +87,9 @@ jobs:
           (cd out-r4dspro && zip -qr "../packages/Wood_${VERSION}_R4DSPro.zip" .)
           (cd out-r4sdhc && zip -qr "../packages/Wood_${VERSION}_R4SDHC.zip" .)
           (cd out-r4dsl && zip -qr "../packages/Wood_${VERSION}_r4dsl.net.zip" .)
+          (cd out-n5 && zip -qr "../packages/Wood_${VERSION}_N5.zip" .)
           cp .github/release.md packages/release.md
-          sha256sum packages/*.zip out/*.DAT out-gateway/*.DAT out-r4/*.DAT out-dstt/*.DAT out-ttmenu/*.DAT out-scfw/*.SC out-ezp/*.dat out-dspico/*.nds out-ex4ds/*.DAT out-ak2/*.NDS out-r4ids/*.DAT out-ak2clone/*.DAT out-ak2clone/*.NDS out-amaze3ds/*.DAT out-edgei/*.DAT out-r4dspro/*.DAT out-r4sdhc/*.DAT out-r4dsl/*.DAT | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum packages/*.zip out/*.DAT out-gateway/*.DAT out-r4/*.DAT out-dstt/*.DAT out-ttmenu/*.DAT out-scfw/*.SC out-ezp/*.dat out-dspico/*.nds out-ex4ds/*.DAT out-ak2/*.NDS out-r4ids/*.DAT out-ak2clone/*.DAT out-ak2clone/*.NDS out-amaze3ds/*.DAT out-edgei/*.DAT out-r4dspro/*.DAT out-r4sdhc/*.DAT out-r4dsl/*.DAT out-n5/*.DAT | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: Wood_${{ steps.version.outputs.version }}
