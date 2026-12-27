@@ -1,4 +1,4 @@
-Card driver for DSpico, for the menu and the loader. `game.dldi` for homebrew uses the same `include/dspico.h`, see `dldi/dspico_sd`.
+Card driver for DSpico, for the menu and the loader. `__rpg/dspico_sd.dldi` for homebrew uses the same `include/dspico.h`, see `dldi/dspico_sd`.
 
 **Tested on one real card with very few games: menu, saves, reset, save states.** It was made from the zlib licensed sources of [LNH team](https://github.com/LNH-team) (firmware, `dspico-dldi`,
 `pico-loader`) and tested in an emulator with a copy of the command logic of the firmware.

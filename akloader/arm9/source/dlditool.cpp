@@ -126,7 +126,7 @@ bool dldiPatch( const char * dldiFilename, void * appDataMem, size_t appDataLeng
     //void * dldiMem = malloc(dldiMemLength);
     static char dldiMem[8*1024];
 #if defined(_STORAGE_ace3dsp)
-    // The memory card can be used in other cards as well, all of them look for the same file. A wrong one is not used
+    // A file for other hardware is not used, the driver in the loader is taken then
     ssize_t readed=0;
     if(dldiMemLength>=0x80&&dldiMemLength<=(off_t)sizeof(dldiMem))
     {

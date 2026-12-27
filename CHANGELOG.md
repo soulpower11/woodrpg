@@ -11,6 +11,20 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 
 ## 1.65, pre-release
 
+> **Notice: the driver for homebrew has a new name.** It was `__rpg/game.dldi` for all cards, now each card has its own, as in the
+> official Wood. Copy the new `__rpg` folder together with the new boot file. `game.dldi` is not used any more and can be deleted,
+> unless an older kernel is on the memory card too. Games, saves and save states are not affected.
+>
+> | Card | File in `__rpg` |
+> |---|---|
+> | Ace3DS+, R4iLS, Gateway Blue, EX4DS | `ace3dsp_sd.dldi` |
+> | r4i-sdhc.com, DSTT, DSONE SDHC | `dstt_sd.dldi` |
+> | EZ-Flash Parallel | `ezp_sd.dldi` |
+> | DSpico | `dspico_sd.dldi` |
+> | Original R4 | `r4_sd.dldi` |
+> | Acekard 2, R4iTT | `ak2_sd.dldi` |
+> | R4DSPro | `ak2_sd_singlewrite.dldi` |
+
 New cards:
 
 - **EZ-Flash Parallel** (`EZDS.dat`): games, saves, sleep, reset, in-game menu and save states work. Tested on a real card with

@@ -36,6 +36,9 @@ Back up your saves and old kernel files first, then copy everything in the zip t
 
 **Updating? Do not copy `__rpg/globalsettings.ini`, it would reset your settings.**
 
+> [!IMPORTANT]
+> **The driver for homebrew has a new name.** It was `__rpg/game.dldi` for all cards, now each card has its own, such as `ace3dsp_sd.dldi` or `dstt_sd.dldi`. Copy the new `__rpg` folder together with the new boot file. The old `game.dldi` is not used any more and can be deleted, unless an older kernel is on the memory card too. Games, saves and save states are not affected.
+
 ## New in 1.65
 - EZ-Flash Parallel. Compared with the official kernel 1.06:
   - Faster menu and loading of games. **Reading inside a game is not faster**, games that stutter because of it can still do so

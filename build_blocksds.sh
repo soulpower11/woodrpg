@@ -46,9 +46,8 @@ printf '[system]\r\nuiName = gbatemp\r\n' > $OUT/__rpg/globalsettings.ini # same
 for f in $FILES; do cp blocksds/$BUILD/$f $OUT/; done
 cp fonts/*.pcf $OUT/__rpg/fonts/
 cp -r ui language $OUT/__rpg/
-if [ "$KERNEL" = r4dspro ]; then cp dldi/ak2_sd/game.dldi $OUT/__rpg/ak2_sd_singlewrite.dldi
-elif [ $CARD = ak2 ]; then cp dldi/ak2_sd/game.dldi $OUT/__rpg/ak2_sd.dldi
-else cp dldi/${CARD}_sd/game.dldi $OUT/__rpg/; fi
+DLDI=${CARD}_sd; [ $CARD = r4ds ] && DLDI=r4_sd; [ "$KERNEL" = r4dspro ] && DLDI=ak2_sd_singlewrite # names are in akloader/arm9/source/main.cpp
+cp dldi/${CARD}_sd/game.dldi $OUT/__rpg/$DLDI.dldi
 cp license.txt third_party.txt $OUT/__rpg/
 python3 savesize/make_savesize.py $OUT/__rpg/savesize.bin
 echo "done: $OUT/"

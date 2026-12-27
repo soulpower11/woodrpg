@@ -215,9 +215,21 @@ int main(void)
 #elif defined(_STORAGE_ak2)
                 static const char * sdPatch = "fat0:/__rpg/ak2_sd.dldi";
                 static const char * nandPatch = "fat0:/__rpg/ak2_sd.dldi";
+#elif defined(_STORAGE_dstt)
+                static const char * sdPatch = "fat0:/__rpg/dstt_sd.dldi";
+                static const char * nandPatch = "fat0:/__rpg/dstt_sd.dldi";
+#elif defined(_STORAGE_ezp)
+                static const char * sdPatch = "fat0:/__rpg/ezp_sd.dldi";
+                static const char * nandPatch = "fat0:/__rpg/ezp_sd.dldi";
+#elif defined(_STORAGE_dspico)
+                static const char * sdPatch = "fat0:/__rpg/dspico_sd.dldi";
+                static const char * nandPatch = "fat0:/__rpg/dspico_sd.dldi";
+#elif defined(_STORAGE_r4ds)
+                static const char * sdPatch = "fat0:/__rpg/r4_sd.dldi";
+                static const char * nandPatch = "fat0:/__rpg/r4_sd.dldi";
 #elif defined(_STORAGE_ace3dsp)
-                static const char * sdPatch = "fat0:/__rpg/game.dldi";
-                static const char * nandPatch = "fat0:/__rpg/game.dldi";
+                static const char * sdPatch = "fat0:/__rpg/ace3dsp_sd.dldi";
+                static const char * nandPatch = "fat0:/__rpg/ace3dsp_sd.dldi";
 #elif defined(_STORAGE_r4)
                 static const char * sdPatch = "fat0:/__rpg/r4_sd.dldi";
                 static const char * nandPatch = "fat0:/__rpg/r4_sd.dldi";

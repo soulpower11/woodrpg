@@ -1,4 +1,4 @@
-Card driver for EZ-Flash Parallel, for the menu and the loader. `game.dldi` for homebrew uses the same `include/ezp.h`, see `dldi/ezp_sd`.
+Card driver for EZ-Flash Parallel, for the menu and the loader. `__rpg/ezp_sd.dldi` for homebrew uses the same `include/ezp.h`, see `dldi/ezp_sd`.
 
 The kernel file is `EZDS.dat`, a normal `.nds` file.
 

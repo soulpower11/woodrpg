@@ -28,7 +28,7 @@ also makes a draft of a release with them, or of a pre-release. The commit can b
 - Loader: `make -C akloader/arm9 STORAGE=ace3dsp` and `make -C akloader/arm7 STORAGE=ace3dsp`.
 - Menu: `make -C blocksds`, it takes the result. `LOADER_DIR=folder` uses other `akloader_arm9.bin` and
   `akloader_arm7.bin`, for example the ones of an official kernel, to compare. They are not in this repository.
-- `game.dldi`: from `dldi/ace3dsp_sd`, `dldi/dstt_sd` or `dldi/ak2_sd`, open source drivers of DS-Homebrew/DLDI,
+- Driver for homebrew, `__rpg/<card>_sd.dldi`: `game.dldi` from `dldi/ace3dsp_sd`, `dldi/dstt_sd` or `dldi/ak2_sd`, open source drivers of DS-Homebrew/DLDI,
   or from `dldi/ezp_sd`, `dldi/dspico_sd` and `dldi/r4ds_sd`, own code.
 - `savesize.bin`: from `savesize/savelist.csv`, the list of pico-loader.
 
