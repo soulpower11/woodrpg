@@ -9,6 +9,10 @@ on:
         description: Commit to release, empty for the newest one
         required: false
         default: ''
+      prerelease:
+        description: Pre-release, not shown as the newest version
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -95,6 +99,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           VERSION: ${{ needs.build.outputs.version }}
           COMMIT: ${{ needs.build.outputs.commit }}
+          PRERELEASE: ${{ inputs.prerelease }}
         run: |
-          gh release create "v$VERSION" packages/*.zip --draft --target "$COMMIT" \
+          gh release create "v$VERSION" packages/*.zip --draft "--prerelease=$PRERELEASE" --target "$COMMIT" \
             --title "Wood $VERSION" --notes-file packages/release.md

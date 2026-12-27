@@ -1,21 +1,61 @@
-Wood 1.64.1 for Ace3DS+ / R4iLS, r4i-sdhc.com, DSTT and SuperCard DSONE SDHC cards, built from source with BlocksDS. Unofficial, not made by the authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn.
+**This is a pre-release for testing. 1.64.1 is the newest normal version.**
 
-**Tested on real cards, but not with every game. Back up your saves and old kernel files first.**
+Wood is a menu and game loader for DS flashcards. This version is built from source with BlocksDS. Unofficial, not made by the authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn.
+
+## Supported cards
+Download the zip for your card. **A file for another card can damage yours**, so look at the name on the card first.
+
+| Card | File | Tested on a real card |
+|---|---|---|
+| Ace3DS+, R4iLS | `Wood_1.65_Ace3DS.zip` | Yes |
+| r4i-sdhc.com | `Wood_1.65_r4i-sdhc.zip` | Yes |
+| DSTT | `Wood_1.65_DSTT.zip` | Yes |
+| SuperCard DSONE SDHC, DSONEi | `Wood_1.65_DSONE_SDHC.zip` | Yes |
+| EZ-Flash Parallel | `Wood_1.65_EZ-Flash_Parallel.zip` | Yes, a few games |
+| DSpico | `Wood_1.65_DSpico.zip` | Yes, very few games |
+| Gateway Blue (blue DS card of the Gateway 3DS) | `Wood_1.65_Gateway_Blue.zip` | **No** |
+| Original R4 (the first one, memory cards up to 2 GB) | `Wood_1.65_R4.zip` | **No** |
+| EX4DS | `Wood_1.65_EX4DS.zip` | **No** |
+| Acekard 2 / 2.1 / 2i, R4iTT and other cards for BL2CK OS (list below) | `Wood_1.65_Acekard2_R4iTT.zip` | **No** |
+| R4DSPro (r4dspro.com) | `Wood_1.65_R4DSPro.zip` | **No** |
+
+The ones with **No** were only tested in an emulator. Please report if they work.
 
 ## Install
-Copy everything in the zip for your card to the root of your memory card.
-- Ace3DS+ / R4iLS: `Wood_1.64.1_Ace3DS.zip`
-- r4i-sdhc.com (DSTT hardware with SDHC): `Wood_1.64.1_r4i-sdhc.zip`
-- DSTT: `Wood_1.64.1_DSTT.zip`. Some clones start another file name: add a copy of `TTMENU.DAT` with that name and keep `TTMENU.DAT`
-- SuperCard DSONE SDHC and DSONEi: `Wood_1.64.1_DSONE_SDHC.zip`. **Not for the first DSONE without SDHC**
+Back up your saves and old kernel files first, then copy everything in the zip to the root of your memory card.
 
-All of them can be on the same memory card.
+- **DSTT**: some clones start another file name. Add a copy of `TTMENU.DAT` with that name and keep `TTMENU.DAT`
+- **SuperCard DSONE**: not for the first DSONE without SDHC
+- **DSpico**: keep the folder `_pico`. The card needs `picoLoader7.bin` and `picoLoader9.bin` in it to start (`Pico_Loader_DSPICO.zip` of [Pico Loader](https://github.com/LNH-team/pico-loader/releases))
+- **Acekard 2 and R4iTT**
+  - Cards: Acekard 2, 2.1, 2i, r4ids.cn, r4i3d.com (2012 and newer), r4igold.cc 3DS, r4i-gold.me (2013 - 2015), r4isdhc.hk (before 2020, or without a year), r4isdhc.com (2013 and newer, Dual-Core), r4i-drive.com, r4infinity Dual-Core, r4isdhc.in, r4ixds, r4sdhc.com V3DSU, R4 Ultra, R4iTT
+  - **Not for** Amaze3DS, EDGEi, R4iDeluxe, R4DSPro (it has its own zip) and the original R4. On R4DSPro it would break the files on the memory card
+  - The first test should be on a card you can afford to lose. **Never use a kernel for DSTT or r4i-sdhc.com on these cards**, it can break them for good
+- **R4DSPro**: only use its own zip, and make the first test with a memory card that has nothing important on it. Never use YSMenu or a kernel for DSTT on this card, it can break it for good
+- Ace3DS+, Gateway Blue, original R4, EX4DS, Acekard 2 / R4iTT and R4DSPro use the same file names: only one of them can be on a memory card. The other cards can share one with each other and with one of these
 
 **Updating? Do not copy `__rpg/globalsettings.ini`, it would reset your settings.**
 
+## New in 1.65
+- EZ-Flash Parallel. Compared with the official kernel 1.06:
+  - Faster menu and loading of games. **Reading inside a game is not faster**, games that stutter because of it can still do so
+  - Sleep works with a closed lid
+  - Games can not write to the chip that starts the card any more, which could break it
+  - Written save files are checked, and written again if needed
+  - In-game menu, save states, cheats in the game. Making a save state is slow on this card: about 25 seconds the first time in a slot, about 5 seconds when the slot is used again
+- DSpico, DS mode only
+- Gateway Blue
+- Original R4, with in-game menu and save states
+- EX4DS
+- Acekard 2, R4iTT and other cards for BL2CK OS
+- R4DSPro (r4dspro.com)
+- No more broken picture for a moment before "Loading", on all cards
+- Two games which do not start in 1.64 work now, on all cards: Emily the Strange - Strangerous and Puppy Palace
+- States made on EZ-Flash Parallel can be loaded on every card with 1.65, but not with 1.64 or 1.64.1
+- Only small changes for the other cards
+
 ## New in 1.64.1
 - DSTT (`TTMENU.DAT`) and SuperCard DSONE SDHC / DSONEi (`SCFW.SC`)
-- Nothing else has changed for Ace3DS+ and r4i-sdhc.com, no need to update from 1.64
 
 ## New in 1.64
 - In-game menu: L+R+Select. **It is off by default, turn on "Save States" in the settings**, or for one game with Y on the game, Y again, second page
@@ -28,10 +68,13 @@ All of them can be on the same memory card.
 ## Since 1.62
 1.63 has added r4i-sdhc.com cards and bug fixes, they are included too: [1.63](https://github.com/soulpower11/woodrpg/releases/tag/v1.63)
 
-Full list: [CHANGELOG.md](https://github.com/soulpower11/woodrpg/blob/v1.64.1/CHANGELOG.md)
+Full list: [CHANGELOG.md](https://github.com/soulpower11/woodrpg/blob/v1.65/CHANGELOG.md)
+
+## Credits
+yellow wood goblin and the others who made Wood R.P.G., LNH team, lifehackerhansol, DS-Homebrew, Gericom, Chishm and WinterMute. Details: [README](https://github.com/soulpower11/woodrpg/blob/v1.65/README.md#credits)
 
 ## AI notice
 Most of the changes since Wood R.P.G. 1.25 were written by an AI (Claude by Anthropic), directed and tested by soulpower11. There can be mistakes, so please report problems.
 
 ## License and source
-GPL3, see [license.txt](https://github.com/soulpower11/woodrpg/blob/v1.64.1/license.txt). The source code is in [this repo](https://github.com/soulpower11/woodrpg/tree/v1.64.1).
+GPL3, see [license.txt](https://github.com/soulpower11/woodrpg/blob/v1.65/license.txt). The source code is in [this repo](https://github.com/soulpower11/woodrpg/tree/v1.65).

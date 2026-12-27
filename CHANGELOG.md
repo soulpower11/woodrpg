@@ -7,8 +7,9 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.63: built with BlocksDS, r4i-sdhc.com cards
 - 1.64: in-game menu with save states
 - 1.64.1: DSTT and SuperCard DSONE SDHC cards
+- 1.65: EZ-Flash Parallel, DSpico, Gateway Blue, original R4, EX4DS, Acekard 2, R4iTT and R4DSPro cards
 
-## 1.65
+## 1.65, pre-release
 
 New cards:
 

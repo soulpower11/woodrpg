@@ -4,7 +4,7 @@ The Wood R.P.G. 1.25 source, brought to the level of the official Wood 1.62 for 
 the cards below. Menu, game loader and the `__rpg` folder are built from source. It is not made by the
 authors of Wood. What is not included is listed in the changelog.
 
-- [CHANGELOG.md](CHANGELOG.md): 1.62 to 1.64.1, and the changes after it
+- [CHANGELOG.md](CHANGELOG.md): 1.62 to 1.65
 - [blocksds/BUILDING.md](blocksds/BUILDING.md): how to build it with BlocksDS
 - [akloader/patches/rts/README.md](akloader/patches/rts/README.md): in-game menu with save states and cheats, off by default
 - [libiodstt/README.md](libiodstt/README.md): r4i-sdhc.com, DSTT and DSONE SDHC cards. The same for
