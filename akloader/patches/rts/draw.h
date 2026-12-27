@@ -14,8 +14,13 @@
 #define PACK_HASH (THUMBS)          // 2K
 #define PACK_IN   (THUMBS+0x400)    // 8K
 #define PACK_OUT  (THUMBS+0x1400)   // 8K
+#if defined(CARD_ezp)
+#define WORK   ((u32*)(RTS_X+0xda00)) //the card needs a larger buffer, see card_ezp.h
+#define WORK_SIZE 0x2600
+#else
 #define WORK   ((u32*)(RTS_X+0xd000))
 #define WORK_SIZE 0x3000
+#endif
 
 typedef struct
 {

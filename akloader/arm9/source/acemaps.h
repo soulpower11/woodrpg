@@ -47,6 +47,8 @@ class CAceMap
 #define KERNEL_FILE "fat0:/scfw.sc"
 #elif defined(_STORAGE_dstt)
 #define KERNEL_FILE "fat0:/r4.dat"
+#elif defined(_STORAGE_ezp)
+#define KERNEL_FILE "fat0:/ezds.dat"
 #else
 #define KERNEL_FILE "fat0:/_ds_menu.dat"
 #endif

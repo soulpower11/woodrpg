@@ -1560,3 +1560,53 @@ void CPatcher::PatchSDSave_UnusedFunc(u32* aCall,u32 aFunc11,u32 aFunc12,u32 aFu
   patchEntry=aCall+aFunc15; //15
   PatchMem(KArm7,s32(patchEntry),0xe1a00000); // nop
 }
+
+#if defined(_STORAGE_ezp)
+// EZ-Flash Parallel has the chip it starts from where other cards have the chip for the save file. A game that writes there
+// breaks the card. So arm7 of a game never gets the register for data of this chip, also when the save patch does not know the
+// game or when it has no save file. It writes to an address without a register, and reads 0: "ready".
+void CPatcher::PatchCard7(void)
+{
+  u32* top=(u32*)__NDSHeader->arm7destination;
+  u32* bottom=(u32*)(__NDSHeader->arm7destination+(__NDSHeader->arm7binarySize&~3));
+  bool found=false;
+  for(u32* ii=top;ii<bottom;++ii)
+  {
+    if(0x040001a2==*ii)
+    {
+      PatchMem(KArm7,s32(ii),0x04000112); //the state is read from 2 bytes before
+      found=true;
+    }
+    // Sleep: signals of the card wake the console, this card sends them all the time.
+    // if(state&PM_TRIGGER_CARD) OS_EnableIrqMask(OS_IE_CARD_IREQ);
+    //beq     ...
+    //mov     r0, #0x100000
+    //bl      ...
+    else if(ii>top+1&&ii<bottom-1&&0xe3a00601==*ii&&0x0a000001==*(ii-1)&&8==(*(ii-2)&0xfff)&&0xeb000000==(*(ii+1)&0xff000000))
+    {
+      PatchMem(KArm7,s32(ii),0xe3a00000); //mov r0, #0
+    }
+    // The same signal means for games that the card was pulled out, and they stop. It can still wait when the lid is opened.
+    // if(reg_OS_IF&OS_IE_CARD_IREQ) {pulledOut=TRUE;return FALSE;}
+    else if(ii<bottom-2&&(0xe2111601==*ii||0xe3110601==*ii)&&(0x13a00000==*(ii+1)||0x13a00000==*(ii+2)))
+    {
+      PatchMem(KArm7,s32(ii),*ii&~0xfff); //ands r1, r1, #0 / tst r1, #0
+    }
+  }
+  // Games with an infrared port in their card (code I***) talk to it from arm9, on the same lines. One of its commands is the one
+  // which allows writes to the chip. Only the main program is changed: some of them have this code in an overlay
+  if('I'==(GameCode()&0xff))
+  {
+    NeedUncompressed();
+    top=(u32*)__NDSHeader->arm9destination;
+    bottom=(u32*)(__NDSHeader->arm9destination+(iUncompressedSize&~3));
+    for(u32* ii=top;ii<bottom;++ii) if(0x040001a2==*ii) PatchMem(KArm9,s32(ii),0x04000112);
+  }
+  // The driver for the save file can be in the place of all code for the chip, then nothing is left to change
+  if(!found&&!iSDSaveStart&&!iRtsDriver) //unknown code: do not start it
+  {
+    showMsg(MSGID_LOADING,MSG_ERROR_MAP_COLOR);
+    while(true) swiWaitForVBlank();
+  }
+}
+#endif

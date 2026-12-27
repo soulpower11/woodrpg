@@ -53,6 +53,8 @@
 #define _MENU_NAME "/scfw.sc"
 #elif defined(_STORAGE_dstt)
 #define _MENU_NAME "/r4.dat"
+#elif defined(_STORAGE_ezp)
+#define _MENU_NAME "/ezds.dat"
 #elif defined(_STORAGE_r4)
 #define _MENU_NAME "/_ds_menu.dat"
 #elif defined(_STORAGE_r4idsn)
@@ -280,6 +282,11 @@ int main(void)
 #endif
                 }
                 break;
+#if defined(_STORAGE_ezp)
+              default: //only for DSi. Not patched, so it could write to the chip of the card, see PatchCard7()
+                showMsg( MSGID_LOADING, MSG_ERROR_MAP_COLOR );
+                while(true) swiWaitForVBlank();
+#endif
             }
             // this must be put in the end of all disk operations
             // build some reading mappings

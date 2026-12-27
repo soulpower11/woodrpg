@@ -9,7 +9,7 @@ OBJCOPY	:= $(PREFIX)objcopy
 
 STORAGE	?= ace3dsp
 # code of the Ace3DS+ version is used for all cards, driver is different
-CARD	:= $(strip $(filter dstt,$(STORAGE)))
+CARD	:= $(strip $(filter dstt ezp,$(STORAGE)))
 TOP	:= ..
 B	?= build
 NDS	:= $(BLOCKSDS)/libs/libnds
@@ -55,6 +55,8 @@ R4DENC	?= python3 r4denc.py
 
 ifeq ($(CARD),)
 all: $(B)/_DS_MENU.DAT $(B)/_DSMENU.DAT
+else ifeq ($(CARD),ezp)
+all: $(B)/EZDS.dat
 else ifeq ($(KERNEL),ttmenu)
 all: $(B)/TTMENU.DAT
 else ifeq ($(KERNEL),scfw)
@@ -89,6 +91,12 @@ $(B)/SCFW.SC: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@echo "  PACK    $@"
 	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -g ENG0 -b $(TOP)/akmenu4/akmenu4.bmp "wood;dsone sdhc;built with BlocksDS" > /dev/null
 	@python3 pack.py $@
+
+# EZ-Flash Parallel: not encrypted either
+$(B)/EZDS.dat: $(B)/arm9.elf $(B)/arm7.elf pack.py
+	@echo "  PACK    $@"
+	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;ez-flash parallel;built with BlocksDS" > /dev/null
+	@python3 pack.py $@ -
 
 $(B)/arm9.elf: $(OBJ9)
 	@echo "  LD      $@"

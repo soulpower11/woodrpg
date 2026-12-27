@@ -1,10 +1,12 @@
 #!/bin/sh
-# Assembles patches for a card into ../arm9/data/<card>. usage: build_card.sh ace3dsp|dstt
+# Assembles patches for a card into ../arm9/data/<card>. usage: build_card.sh ace3dsp|dstt|ezp
 cd "$(dirname "$0")" || exit 1
 AS=${AS:-arm-none-eabi-as}; OBJCOPY=${OBJCOPY:-arm-none-eabi-objcopy}
 C=${1:-ace3dsp}; OUT=../arm9/data/$C; RTS="--defsym RTS=1"; TMP=$(mktemp -d); mkdir -p $OUT
+INC="-I include/$C"; case $C in ezp) INC="$INC -I include/ace3dsp";; esac # the rest is the same
 for f in dma4 sd_save save_nand resetpatch9 patch7wram_sr save_typing bootstub; do
-  $AS -mthumb-interwork -mcpu=arm946e-s --defsym WOOD162=1 $RTS -I include/$C -I include -o $TMP/$f.elf $f.s || exit 1
+  HB=; [ $f = bootstub ] && HB="--defsym HOMEBREW=1"
+  $AS -mthumb-interwork -mcpu=arm946e-s --defsym WOOD162=1 $HB $RTS $INC -I include -o $TMP/$f.elf $f.s || exit 1
   $OBJCOPY -O binary $TMP/$f.elf $OUT/$f.bin || exit 1
 done
 # place for the reset of games, and the part which it copies, see reset_extra
@@ -13,5 +15,9 @@ S=$(wc -c < $OUT/resetpatch9.bin); X=$((0x$(${AS%as}nm $TMP/resetpatch9.elf | aw
 # place for the reset in old homebrew ends there, see patches_hb.cpp
 [ $((0x$(${AS%as}nm $TMP/bootstub.elf | awk '$3=="loader"{print $1}'))) -le 960 ] || { echo "bootstub is too big"; exit 1; }
 # size of the program for arm7 is in the code
-$AS -mthumb-interwork -mcpu=arm946e-s -I include/$C -I include -o $TMP/hb_reset.elf hb_reset.s && $OBJCOPY -O binary $TMP/hb_reset.elf $OUT/hb_reset.bin || exit 1
+$AS -mthumb-interwork -mcpu=arm946e-s --defsym HOMEBREW=1 $INC -I include -o $TMP/hb_reset.elf hb_reset.s && $OBJCOPY -O binary $TMP/hb_reset.elf $OUT/hb_reset.bin || exit 1
+if [ $C = ezp ]; then
+  $AS -mthumb-interwork -mcpu=arm946e-s --defsym EZP=1 -o $TMP/u.elf unprot_014.s && $OBJCOPY -O binary $TMP/u.elf $OUT/unprot_014.bin || exit 1
+  [ $(wc -c < $OUT/unprot_014.bin) -le 128 ] || { echo "unprot_014 is too big"; exit 1; } # KMemProtMeAA to KMemDma
+fi
 rm -r "$TMP"

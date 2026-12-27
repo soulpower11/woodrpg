@@ -45,6 +45,7 @@ ioRpgSendCommand_init_fill:
 	pop	{r1-r3}
 	bx	lr	@ decrease stack usage
 
+.ifndef NO_SEND
 	.thumb_func
 ioRpgSendCommand:
 	push	{r0-r6, lr}
@@ -87,6 +88,7 @@ ioRpgSendCommand_skip:
 	mov	r5, #0xc0
 	strb	r5, [r6, #1]
 	pop	{r0-r6, pc}
+.endif
 
 /*
 r0 - command

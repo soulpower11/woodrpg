@@ -5,6 +5,8 @@ build/
 /out-ttmenu/
 /blocksds/build-ttmenu/
 /out-scfw/
+/out-ezp/
+/blocksds/build-ezp/
 /blocksds/build-scfw/
 __pycache__/
 /compat/lib/
@@ -22,6 +24,9 @@ __pycache__/
 /fonts/*.pcf
 /dldi/ace3dsp_sd/game.dldi
 /dldi/dstt_sd/game.dldi
+/dldi/ezp_sd/game.dldi
 /akloader/arm7/dstt/
 /akloader/arm9/dstt/
+/akloader/arm7/ezp/
+/akloader/arm9/ezp/
 akloader/arm9/data/*/driver.bin

@@ -8,8 +8,14 @@
 */
 #if defined(CARD_dstt)
 #include "card_dstt.h"
+#elif defined(CARD_ezp)
+#define CARD_STUB
+#include "card_ezp.h"
 #else
 #include "card_ace3dsp.h"
+#endif
+#ifndef CARD_READY
+#define CARD_READY 0x27586001
 #endif
 #include "rts.h"
 #include "config.h"
@@ -22,6 +28,9 @@ typedef void (*TEngine)(u32 anAction,SConfig* aConfig,u32* aFrame,u32 aFinish);
 static void read(u32 sector,u32 count,u32 shift)
 {
   u32* p=(u32*)RTS_X;
+#ifdef CARD_BLOCK // sectors come after each other there, shift is always 0. Up to 3 sectors more at the end do no harm
+  for(;(s32)count>0;count-=4,sector+=4,p+=512) cardRead4(sector,MOVE_READ,p,4);
+#else
   cardReadOpen(sector<<shift);
   while(1)
   {
@@ -31,6 +40,7 @@ static void read(u32 sector,u32 count,u32 shift)
     cardReadNext(sector<<shift);
   }
   cardReadStop();
+#endif
 }
 
 static void work(u32 action,SConfig* c,u32* frame)
@@ -45,7 +55,7 @@ static void work(u32 action,SConfig* c,u32* frame)
 #else
   // The driver leaves this value when the command to read a sector is there, see setupTransfer. The game writes its own
   // with the start of the transfer. The command itself (0x40001a8) can not be read in melonDS, maybe on consoles as well
-  const u32 ready=(rom==0x27586001);
+  const u32 ready=(rom==CARD_READY);
 #endif
   // both bits are cleared while the code of the loader uses the card, 0x2000 stays there after a game used infrared.
   // Size of the last transfer is 4 bytes when a sector is ready and the game is about to read it.
@@ -75,9 +85,13 @@ static void work(u32 action,SConfig* c,u32* frame)
   flushAll();
   const u32* p=(const u32*)RTS_X;
   u32 sector=c->start+RTS_SWAP_SECTOR;
+#ifdef CARD_BLOCK
+  for(u32 ii=RTS_SWAP_SECTORS/4;ii;--ii,p+=512,sector+=4) cardWrite4(sector,(u32*)p,4);
+#else
   cardWriteOpen(sector<<c->shift);
   for(u32 ii=RTS_SWAP_SECTORS;ii;--ii,p+=128,++sector) cardWriteData(sector<<c->shift,p);
   cardWriteStop();
+#endif
   read(c->start+RTS_ENGINE_SECTOR,RTS_ENGINE_SECTORS,c->shift);
   flushAll();
   // After a load all memory and the stack are of the time of the save, nothing from above can be used.

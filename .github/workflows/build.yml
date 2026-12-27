@@ -47,6 +47,7 @@ jobs:
           ./build_blocksds.sh dstt
           ./build_blocksds.sh ttmenu
           ./build_blocksds.sh scfw
+          ./build_blocksds.sh ezp
       - name: Packages
         env:
           VERSION: ${{ steps.version.outputs.version }}
@@ -56,8 +57,9 @@ jobs:
           (cd out-dstt && zip -qr "../packages/Wood_${VERSION}_r4i-sdhc.zip" .)
           (cd out-ttmenu && zip -qr "../packages/Wood_${VERSION}_DSTT.zip" .)
           (cd out-scfw && zip -qr "../packages/Wood_${VERSION}_DSONE_SDHC.zip" .)
+          (cd out-ezp && zip -qr "../packages/Wood_${VERSION}_EZ-Flash_Parallel.zip" .)
           cp .github/release.md packages/release.md
-          sha256sum packages/*.zip out/*.DAT out-dstt/*.DAT out-ttmenu/*.DAT out-scfw/*.SC | tee -a "$GITHUB_STEP_SUMMARY"
+          sha256sum packages/*.zip out/*.DAT out-dstt/*.DAT out-ttmenu/*.DAT out-scfw/*.SC out-ezp/*.dat | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: Wood_${{ steps.version.outputs.version }}
@@ -83,4 +85,4 @@ jobs:
           COMMIT: ${{ needs.build.outputs.commit }}
         run: |
           gh release create "v$VERSION" packages/*.zip --draft --target "$COMMIT" \
-            --title "Wood $VERSION for Ace3DS+, r4i-sdhc.com, DSTT and DSONE SDHC" --notes-file packages/release.md
+            --title "Wood $VERSION" --notes-file packages/release.md

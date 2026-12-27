@@ -28,10 +28,31 @@
 	str	r2, [r1]
 	mcr	p15, 0, r1, c7, c14, 1
 exit:
+.ifdef EZP
+	@ infrared code of the game talks to the chip the card starts from, see PatchCard7. Code is still in the cache only,
+	@ the game writes it to the memory after this
+	ldmib	r5, {r0, r1}
+	ldr	r2, spiData
+	sub	r3, r2, #0x90	@ 0x4000112
+	add	lr, r0, r1
+	bic	lr, lr, #3
+infrared:
+	cmp	r0, lr
+	bhs	infrared_end
+	ldr	r1, [r0], #4
+	cmp	r1, r2
+	streq	r3, [r0, #-4]
+	b	infrared
+infrared_end:
+.endif
 	ldmfd	sp!, {r0-r3, pc}
 data:
 	.word	0xefc0de01	@ overlay
 	.word	0xefc0de02	@ address
 	.word	0x47702001	@ mov r0, #1|bx lr
+.ifdef EZP
+spiData:
+	.word	0x040001a2
+.endif
 
 .end

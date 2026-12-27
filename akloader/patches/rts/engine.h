@@ -1,5 +1,7 @@
 #if defined(CARD_dstt)
 #include "card_dstt.h"
+#elif defined(CARD_ezp)
+#include "card_ezp.h"
 #else
 #include "card_ace3dsp.h"
 #endif

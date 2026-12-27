@@ -283,6 +283,9 @@ void CDsPatcher::Patch(void)
   {
     PatchSDSave();
   }
+#if defined(_STORAGE_ezp)
+  PatchCard7();
+#endif
   if(IsDMA())
   {
     PatchDMA4();
@@ -359,6 +362,9 @@ void CDsiPatcher::Patch(void)
   {
     PatchSDSave();
   }
+#if defined(_STORAGE_ezp)
+  PatchCard7();
+#endif
   if(IsDMA())
   {
     PatchDMA4();

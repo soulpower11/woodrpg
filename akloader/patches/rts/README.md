@@ -1,6 +1,6 @@
 # Save states (real time save)
 
-In-game menu with four slots for each game and one for quick keys, cards r4i-sdhc.com (`dstt`) and Ace3DS+ (`ace3dsp`),
+In-game menu with four slots for each game and one for quick keys, cards r4i-sdhc.com (`dstt`), Ace3DS+ (`ace3dsp`) and EZ-Flash Parallel (`ezp`),
 also in DSi enhanced games (Pokemon Black 2 works on real cards).
 
 - Settings, page Patches: "Save States" on. "Reset in Game" must be on too.
@@ -67,14 +67,17 @@ long enough for all of it, and it has to be off before memory comes back. Sounds
 Not in a state, because the hardware can not read it: scroll and windows of sub engine, a part of 3D
 settings (viewport, toon and edge colors). Games write most of them again soon.
 
-`build.sh dstt` and `build.sh ace3dsp` build both parts. `card_*.h` has the commands of a card. The list of registers and the order of the steps follow
+A write takes long on EZ-Flash Parallel, so states are compressed there (`pack.c`, version 4 in the header of a slot): pieces of 8 KB,
+and groups of four of them have a fixed place. So what has not changed stays where it is, and is not written again. All cards can load both kinds.
+
+`build.sh <card>` builds both parts. `card_*.h` has the commands of a card. The list of registers and the order of the steps follow
 [DSInGameMenu](https://github.com/juanpernett1299/DSInGameMenu) by Juan David Pernett (zlib license).
 
 A state has code of the loader in the memory of the game: the driver for the save file with the place of this file on the
 memory card, and addresses of the loader, and timing of the card in code, header and variables. A state has the list of changes, so
 `session.c` can put the values of the running game back after a load, also in code which the game has moved. The id of the card is changed too, games with DSi
 features compare it all the time. So a `.rts` file
-can be copied to other memory cards and between r4i-sdhc.com and Ace3DS+, and the save file may be moved.
+can be copied to other memory cards and between all of these cards, and the save file may be moved.
 Cheats use an interrupt of arm7, its address is in a state as well. `hooksKeep` finds such addresses, the ones of now stay.
 
 ## Known limits

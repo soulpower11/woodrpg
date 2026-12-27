@@ -7,7 +7,8 @@ authors of Wood. What is not included is listed in the changelog.
 - [CHANGELOG.md](CHANGELOG.md): 1.62 to 1.64.1, and the changes after it
 - [blocksds/BUILDING.md](blocksds/BUILDING.md): how to build it with BlocksDS
 - [akloader/patches/rts/README.md](akloader/patches/rts/README.md): in-game menu with save states and cheats, off by default
-- [libiodstt/README.md](libiodstt/README.md): r4i-sdhc.com, DSTT and DSONE SDHC cards
+- [libiodstt/README.md](libiodstt/README.md): r4i-sdhc.com, DSTT and DSONE SDHC cards. The same for
+  [EZ-Flash Parallel](libioezp/README.md)
 
 ## Supported cards
 | Card | Build | Boot file | Tested on a real card |
@@ -16,6 +17,7 @@ authors of Wood. What is not included is listed in the changelog.
 | r4i-sdhc.com | `dstt`, `out-dstt/` | `R4.DAT` | Yes |
 | DSTT | `ttmenu`, `out-ttmenu/` | `TTMENU.DAT` | Yes |
 | SuperCard DSONE SDHC, DSONEi (not the first DSONE without SDHC) | `scfw`, `out-scfw/` | `SCFW.SC` | Yes |
+| EZ-Flash Parallel | `ezp`, `out-ezp/` | `EZDS.dat` | Yes, a few games |
 
 `./build_blocksds.sh <build>` makes them. Ready zips are in the [releases](https://github.com/soulpower11/woodrpg/releases).
 
@@ -38,8 +40,8 @@ report problems.
 Thanks to the people whose work this is built on:
 - yellow wood goblin and the others who made Wood R.P.G. and published its source
 - [LNH team](https://github.com/LNH-team): [Pico Loader](https://github.com/LNH-team/pico-loader).
-  The code for DSTT hardware follows it
-- lifehackerhansol and [DS-Homebrew/DLDI](https://github.com/DS-Homebrew/DLDI): drivers for Ace3DS+ and DSTT hardware.
+  The code for EZ-Flash Parallel and DSTT hardware follows them
+- lifehackerhansol and [DS-Homebrew/DLDI](https://github.com/DS-Homebrew/DLDI): drivers for Ace3DS+, DSTT hardware and EZ-Flash Parallel.
 - Gericom: libtwl
 - Michael Chisholm (Chishm) and Dave Murphy (WinterMute): DLDI
 

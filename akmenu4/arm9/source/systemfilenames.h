@@ -36,6 +36,8 @@
 #define SFN_KERNEL                  "fat0:/scfw.sc"
 #elif defined(_STORAGE_dstt)
 #define SFN_KERNEL                  "fat0:/r4.dat"
+#elif defined(_STORAGE_ezp)
+#define SFN_KERNEL                  "fat0:/ezds.dat"
 #elif defined(_STORAGE_r4)
 #define SFN_KERNEL                  "fat0:/_ds_menu.dat"
 #endif

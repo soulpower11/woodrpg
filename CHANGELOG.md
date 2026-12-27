@@ -10,6 +10,28 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 
 ## 1.65
 
+New cards:
+
+- **EZ-Flash Parallel** (`EZDS.dat`): games, saves, sleep, reset, in-game menu and save states work. Tested on a real card with
+  kernel 1.06 in a DS Lite, with a few games
+  - Making a save state is slow on this card: about 25 seconds the first time in a slot, about 5 seconds when the slot is used again.
+    Loading one is faster
+
+EZ-Flash Parallel, compared with its official kernel 1.06:
+
+- Faster menu and loading of games: four sectors are read at once, 1.06 reads them one by one. On the card this is 2.1 MB/s instead
+  of 0.85 MB/s. In an emulator with the timing of the card, "Loading" of one game takes 1.3 seconds instead of 2.3
+- **Not faster: reading inside a game.** Games ask for one sector at a time, as with 1.06. A game which stutters because of that,
+  in videos or music, can still do it
+- Sleep: the console stays asleep with a closed lid. Players report a flickering or running console with the official kernel. The card
+  sends signals all the time which wake it, games do not get them any more
+- The chip which starts the card is protected from games: a game that writes its save file there can break the card. No game can
+  reach this chip now, also when the game is not known. Homebrew is not changed: do not start programs that write to the save
+  chip of a game card, such as Aging Card NTR
+- Save files: everything that is written is read back, and written again if the card has lost it
+- New: in-game menu, save states, cheats which can be turned on and off in the game
+- The folder is `__rpg` and not `__ezds`: settings of 1.06 are not taken over
+
 Games which do not start in 1.64 and work now, on all cards:
 
 - Emily the Strange - Strangerous
@@ -21,6 +43,7 @@ Menu:
 
 Save states:
 
+- States made on EZ-Flash Parallel are smaller. Every card can load them with 1.65, but 1.64 and 1.64.1 can not
 - A game that needs very many patches can not break other things in memory any more
 
 ## 1.64.1
