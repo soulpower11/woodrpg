@@ -33,10 +33,17 @@ bool DLDI_ReadSectors(uint32_t sector, uint32_t num_sectors, void* buffer) {
 // Writes 512 byte sectors from a buffer that may be unaligned. Returns true on
 // success.
 bool DLDI_WriteSectors(uint32_t sector, uint32_t num_sectors, const void* buffer) {
+#ifdef _KERNEL_r4dspro // from ak2_cmd24: writes of many sectors break the file system on this card
+    for (u32 i = 0; i < num_sectors; i++) {
+        ioRPG_SDWriteSingleSector((sector + i), buffer);
+        buffer = (u8*)buffer + 0x200;
+    }
+#else
     if (num_sectors == 1)
         ioRPG_SDWriteSingleSector(sector, buffer);
     else
         ioRPG_SDWriteMultiSector(sector, num_sectors, buffer);
+#endif
     return true;
 }
 

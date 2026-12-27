@@ -124,12 +124,12 @@ $(B)/_picoboot.nds: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@python3 pack.py $@ -
 
 # Acekard 2, R4iTT and others: not encrypted, two files with different start addresses. The first one is for the cards of today:
-# most of them take any address, r4ids.cn only 0x2000800. The other one is for Acekard 2, which starts AKMENU4.NDS at 0x2000450
+# most of them take any address, r4ids.cn only 0x2000800, and r4dspro.com 0x2000450. The other one is for Acekard 2, which starts AKMENU4.NDS at 0x2000450
 $(B)/ak2.done: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@echo "  PACK    $@"
 	@$(NDSTOOL) -c $(B)/AKMENU4.NDS -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;ak2;built with BlocksDS" > /dev/null
 	@cp $(B)/AKMENU4.NDS $(B)/_DS_MENU.DAT
-	@python3 pack.py $(B)/_DS_MENU.DAT - 0x2000800
+	@python3 pack.py $(B)/_DS_MENU.DAT - $(if $(filter r4dspro,$(KERNEL)),0x2000450,0x2000800)
 	@python3 pack.py $(B)/AKMENU4.NDS - 0x2000450
 	@touch $@
 

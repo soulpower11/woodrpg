@@ -1561,7 +1561,8 @@ void CPatcher::PatchSDSave_UnusedFunc(u32* aCall,u32 aFunc11,u32 aFunc12,u32 aFu
   PatchMem(KArm7,s32(patchEntry),0xe1a00000); // nop
 }
 
-#if defined(_STORAGE_ezp)
+#if defined(_STORAGE_ezp) || defined(_KERNEL_r4dspro)
+// R4DSPro only needs the changes for sleep in here.
 // EZ-Flash Parallel has the chip it starts from where other cards have the chip for the save file. A game that writes there
 // breaks the card. So arm7 of a game never gets the register for data of this chip, also when the save patch does not know the
 // game or when it has no save file. It writes to an address without a register, and reads 0: "ready".
@@ -1569,20 +1570,25 @@ void CPatcher::PatchCard7(void)
 {
   u32* top=(u32*)__NDSHeader->arm7destination;
   u32* bottom=(u32*)(__NDSHeader->arm7destination+(__NDSHeader->arm7binarySize&~3));
+#if defined(_STORAGE_ezp)
   bool found=false;
+#endif
   for(u32* ii=top;ii<bottom;++ii)
   {
+#if defined(_STORAGE_ezp)
     if(0x040001a2==*ii)
     {
       PatchMem(KArm7,s32(ii),0x04000112); //the state is read from 2 bytes before
       found=true;
+      continue;
     }
+#endif
     // Sleep: signals of the card wake the console, this card sends them all the time.
     // if(state&PM_TRIGGER_CARD) OS_EnableIrqMask(OS_IE_CARD_IREQ);
     //beq     ...
     //mov     r0, #0x100000
     //bl      ...
-    else if(ii>top+1&&ii<bottom-1&&0xe3a00601==*ii&&0x0a000001==*(ii-1)&&8==(*(ii-2)&0xfff)&&0xeb000000==(*(ii+1)&0xff000000))
+    if(ii>top+1&&ii<bottom-1&&0xe3a00601==*ii&&0x0a000001==*(ii-1)&&8==(*(ii-2)&0xfff)&&0xeb000000==(*(ii+1)&0xff000000))
     {
       PatchMem(KArm7,s32(ii),0xe3a00000); //mov r0, #0
     }
@@ -1593,6 +1599,7 @@ void CPatcher::PatchCard7(void)
       PatchMem(KArm7,s32(ii),*ii&~0xfff); //ands r1, r1, #0 / tst r1, #0
     }
   }
+#if defined(_STORAGE_ezp)
   // Games with an infrared port in their card (code I***) talk to it from arm9, on the same lines. One of its commands is the one
   // which allows writes to the chip. Only the main program is changed: some of them have this code in an overlay
   if('I'==(GameCode()&0xff))
@@ -1608,5 +1615,6 @@ void CPatcher::PatchCard7(void)
     showMsg(MSGID_LOADING,MSG_ERROR_MAP_COLOR);
     while(true) swiWaitForVBlank();
   }
+#endif
 }
 #endif

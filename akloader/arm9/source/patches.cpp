@@ -283,7 +283,7 @@ void CDsPatcher::Patch(void)
   {
     PatchSDSave();
   }
-#if defined(_STORAGE_ezp)
+#if defined(_STORAGE_ezp) || defined(_KERNEL_r4dspro)
   PatchCard7();
 #endif
   if(IsDMA())
@@ -362,7 +362,7 @@ void CDsiPatcher::Patch(void)
   {
     PatchSDSave();
   }
-#if defined(_STORAGE_ezp)
+#if defined(_STORAGE_ezp) || defined(_KERNEL_r4dspro)
   PatchCard7();
 #endif
   if(IsDMA())

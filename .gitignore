@@ -16,8 +16,10 @@ build/
 /out-dspico/
 /out-ex4ds/
 /out-ak2/
+/out-r4dspro/
 /blocksds/build-ex4ds/
 /blocksds/build-ak2/
+/blocksds/build-r4dspro/
 /blocksds/build-dspico/
 /blocksds/build-ezp/
 /blocksds/build-scfw/

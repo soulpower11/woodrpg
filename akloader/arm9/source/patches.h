@@ -80,7 +80,7 @@ class CPatcher
 #endif
   protected: //arm7 hook
     void SearchArm7(void);
-#if defined(_STORAGE_ezp)
+#if defined(_STORAGE_ezp) || defined(_KERNEL_r4dspro)
     void PatchCard7(void);
 #endif
     void PatchSoftReset7(u32 anArm7Address2);

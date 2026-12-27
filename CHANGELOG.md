@@ -28,6 +28,9 @@ New cards:
   **Not tested on a real card yet**, only in an emulator. It only sends commands that are known for these cards, and does nothing if the
   id of the card is another one. The driver for homebrew is `__rpg/ak2_sd.dldi`. Never use a kernel
   for DSTT or r4i-sdhc.com on them, it can break them for good
+- **R4DSPro** (r4dspro.com, `_DS_MENU.DAT`): like Acekard 2, but writes of many sectors break the files on the memory card there. This
+  build writes them one by one, its driver for homebrew is `__rpg/ak2_sd_singlewrite.dldi`. The card has the same trouble with a closed
+  lid as EZ-Flash Parallel, so games get the same change for sleep. **Not tested on a real card yet**, only in an emulator
 
 EZ-Flash Parallel, compared with its official kernel 1.06:
 

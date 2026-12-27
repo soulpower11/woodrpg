@@ -33,7 +33,7 @@ CFLAGS	:=	-g -Wall -Os\
 		$(ARCH)
 
 # bool of libunds has 8 bits only, tests of single bits in the driver need the real one
-CFLAGS	+=	$(INCLUDE) -DARM9 -include nds/ndstypes.h -include stdbool.h -fno-dwarf2-cfi-asm -fno-strict-aliasing
+CFLAGS	+=	$(INCLUDE) -DARM9 -include nds/ndstypes.h -include stdbool.h -fno-dwarf2-cfi-asm -fno-strict-aliasing $(if $(KERNEL),-D_KERNEL_$(KERNEL))
 CXXFLAGS	:= $(CFLAGS) -fno-rtti -fno-exceptions
 
 ASFLAGS	:=	-g $(ARCH) -march=armv5te -mtune=arm946e-s

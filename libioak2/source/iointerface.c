@@ -33,8 +33,12 @@ bool readSectors(u32 sector,u32 numSecs,void* buffer)
 // Writes of many sectors break the file system on r4dspro.com
 bool writeSectors(u32 sector,u32 numSecs,void* buffer)
 {
+#ifdef _KERNEL_r4dspro
+  for(u8* from=(u8*)buffer;numSecs;--numSecs,++sector,from+=512) ioRPG_SDWriteSingleSector(sector,from);
+#else
   if(1==numSecs) ioRPG_SDWriteSingleSector(sector,buffer);
   else if(numSecs) ioRPG_SDWriteMultiSector(sector,numSecs,buffer);
+#endif
   return true;
 }
 

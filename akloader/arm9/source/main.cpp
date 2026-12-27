@@ -209,6 +209,9 @@ int main(void)
 #if defined(_STORAGE_rpg)
                 static const char * sdPatch = "fat0:/__rpg/rpg_sd.dldi";
                 static const char * nandPatch = "fat0:/__rpg/rpg_nand.dldi";
+#elif defined(_KERNEL_r4dspro) // not the file of ak2: it has the wrong way to write for this card
+                static const char * sdPatch = "fat0:/__rpg/ak2_sd_singlewrite.dldi";
+                static const char * nandPatch = "fat0:/__rpg/ak2_sd_singlewrite.dldi";
 #elif defined(_STORAGE_ak2)
                 static const char * sdPatch = "fat0:/__rpg/ak2_sd.dldi";
                 static const char * nandPatch = "fat0:/__rpg/ak2_sd.dldi";
