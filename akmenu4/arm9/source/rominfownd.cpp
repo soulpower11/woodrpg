@@ -42,7 +42,8 @@ _buttonFlash(0,0,46,18,this,"\x03 to NOR"),
 _buttonCopy(0,0,46,18,this,"\x05 to RAM"),
 _buttonCheats(0,0,46,18,this,"\x03 Cheats"),
 _settingWnd(NULL),
-_saves(NULL)
+_saves(NULL),
+_cheatRow(0)
 {
     s16 buttonY = size().y - _buttonOK.size().y - 4;
 
@@ -309,7 +310,8 @@ void cRomInfoWnd::setRomInfo( const DSRomInfo & romInfo )
         else _saveTypeText = "";
         addCode();
         _buttonSaveType.show();
-        if(gs().cheatDB) _buttonCheats.show();
+        _cheatRow=(gs().cheatDB&&cCheatWnd::hasCheats(_fullName))?1:0;
+        if(_cheatRow) _buttonCheats.show();
     }
     else if(_romInfo.isGbaRom())
     {
@@ -350,32 +352,32 @@ void cRomInfoWnd::onShow()
 #define ITEM_RUMBLE       0,5
 
 #define ITEM_CHEATS       1,0
-#define ITEM_SOFTRESET    1,1
-#define ITEM_SDSAVE       1,2
-#define ITEM_SAVESLOT     1,3
-#define ITEM_ICON         1,4
-#define ITEM_LANGUAGE     1,5
+#define ITEM_SOFTRESET    1,_cheatRow+0
+#define ITEM_SDSAVE       1,_cheatRow+1
+#define ITEM_SAVESLOT     1,_cheatRow+2
+#define ITEM_ICON         1,_cheatRow+3
+#define ITEM_LANGUAGE     1,_cheatRow+4
 #elif defined(_STORAGE_ace3dsp)
 #define ITEM_SAVETYPE     0,0
 #define ITEM_LINKAGE      0,1
 #define ITEM_RUMBLE       0,2
 
 #define ITEM_CHEATS       1,0
-#define ITEM_SOFTRESET    1,1
-#define ITEM_STATES       1,2
-#define ITEM_SAVESLOT     1,3
-#define ITEM_ICON         1,4
-#define ITEM_LANGUAGE     1,5
+#define ITEM_SOFTRESET    1,_cheatRow+0
+#define ITEM_STATES       1,_cheatRow+1
+#define ITEM_SAVESLOT     1,_cheatRow+2
+#define ITEM_ICON         1,_cheatRow+3
+#define ITEM_LANGUAGE     1,_cheatRow+4
 #elif defined(_STORAGE_r4) || defined(_STORAGE_r4idsn)
 #define ITEM_SAVETYPE     0,0
 #define ITEM_LINKAGE      0,1
 #define ITEM_RUMBLE       0,2
 
 #define ITEM_CHEATS       1,0
-#define ITEM_SOFTRESET    1,1
-#define ITEM_SAVESLOT     1,2
-#define ITEM_ICON         1,3
-#define ITEM_LANGUAGE     1,4
+#define ITEM_SOFTRESET    1,_cheatRow+0
+#define ITEM_SAVESLOT     1,_cheatRow+1
+#define ITEM_ICON         1,_cheatRow+2
+#define ITEM_LANGUAGE     1,_cheatRow+3
 #elif defined(_STORAGE_ak2i)
 #define ITEM_SAVETYPE     0,0
 #define ITEM_DOWNLOADPLAY 0,1
@@ -385,10 +387,10 @@ void cRomInfoWnd::onShow()
 #define ITEM_RUMBLE       0,5
 
 #define ITEM_CHEATS       1,0
-#define ITEM_SOFTRESET    1,1
-#define ITEM_SAVESLOT     1,2
-#define ITEM_ICON         1,3
-#define ITEM_LANGUAGE     1,4
+#define ITEM_SOFTRESET    1,_cheatRow+0
+#define ITEM_SAVESLOT     1,_cheatRow+1
+#define ITEM_ICON         1,_cheatRow+2
+#define ITEM_LANGUAGE     1,_cheatRow+3
 #endif
 
 void cRomInfoWnd::pressSaveType(void)
@@ -441,11 +443,14 @@ void cRomInfoWnd::pressSaveType(void)
 
     settingWnd.addSettingTab(LANG("save type","tab2"));
 
-    _values.clear();
-    _values.push_back( LANG("switches", "Disable" ) );
-    _values.push_back( LANG("switches", "Enable" ) );
-    _values.push_back(formatString(LANG("switches","Global").c_str(),gs().cheats?LANG("switches","Enable").c_str():LANG("switches","Disable").c_str()));
-    settingWnd.addSettingItem( LANG("patches", "cheating system" ), _values, _romInfo.saveInfo().getCheat() );
+    if(_cheatRow)
+    {
+      _values.clear();
+      _values.push_back( LANG("switches", "Disable" ) );
+      _values.push_back( LANG("switches", "Enable" ) );
+      _values.push_back(formatString(LANG("switches","Global").c_str(),gs().cheats?LANG("switches","Enable").c_str():LANG("switches","Disable").c_str()));
+      settingWnd.addSettingItem( LANG("patches", "cheating system" ), _values, _romInfo.saveInfo().getCheat() );
+    }
 
     _values.clear();
     _values.push_back( LANG("switches", "Disable" ) );
@@ -521,7 +526,7 @@ void cRomInfoWnd::pressSaveType(void)
       0,
 #endif
       settingWnd.getItemSelection(ITEM_SOFTRESET),
-      settingWnd.getItemSelection(ITEM_CHEATS),
+      _cheatRow?settingWnd.getItemSelection(ITEM_CHEATS):_romInfo.saveInfo().getCheat(),
       settingWnd.getItemSelection(ITEM_SAVESLOT),
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)
       settingWnd.getItemSelection(ITEM_DMA),

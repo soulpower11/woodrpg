@@ -369,6 +369,18 @@ bool cCheatWnd::parse(const std::string& aFileName)
   return res;
 }
 
+bool cCheatWnd::hasCheats(const std::string& aFileName)
+{
+  u32 crc,code;
+  if(!romData(aFileName,code,crc)) return false;
+  FILE* dat=fopen(SFN_CHEATS,"rb");
+  if(!dat) return false;
+  long offset; size_t size;
+  const bool res=searchCheatData(dat,code,crc,offset,size);
+  fclose(dat);
+  return res;
+}
+
 bool cCheatWnd::romData(const std::string& aFileName,u32& aGameCode,u32& aCrc32)
 {
   bool res=false;

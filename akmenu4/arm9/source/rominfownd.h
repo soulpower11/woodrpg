@@ -110,6 +110,8 @@ protected:
     cSettingWnd* _settingWnd;
 
     const std::vector<std::string>* _saves;
+
+    int _cheatRow; // 1 if there are cheats for the game: the setting has a row then
 };
 
 
