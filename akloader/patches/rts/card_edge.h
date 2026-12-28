@@ -140,7 +140,7 @@ static inline void cardWriteAll(u32 sector,u32* p,u32 count,u32 shift)
   {
     cardMove(EC_GIVE,0xe1406000,p);
     cardRunSd(cmd,address);
-    if(CARD_ONE(shift)) {cardStatus(shift,p);address+=512;} //what was at p is written
+    if(CARD_ONE(shift)) {cardStatus(shift,p);address+=1<<CARD_SHIFT(shift);} //what was at p is written. SDHC counts sectors, others bytes
     else {cmd=0x0700|EC_SD;address=0;}
     p+=128;
   } while(--count);
