@@ -57,7 +57,10 @@ New cards:
 - r4dsl.net and r4-dsl.net, clones of N5
 
 Faster:
-- R4 SDHC, N5, r4dsl.net and r4-dsl.net: the first save state in a slot. Nothing else has changed since 1.65.1
+- R4 SDHC, N5, r4dsl.net and r4-dsl.net: the first save state in a slot
+- The same cards: the driver for homebrew can not read from a wrong place any more after one wrong answer of the card
+
+Nothing else has changed since 1.65.1.
 
 ## New in 1.65.1
 New card:
