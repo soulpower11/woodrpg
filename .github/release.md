@@ -51,8 +51,6 @@ Back up your saves and old kernel files first, then copy everything in the zip t
 - **R4DSPro**: only use its own zip, and make the first test with a memory card that has nothing important on it. Never use YSMenu or a kernel for DSTT on this card, it can break it for good
 - Ace3DS+, Gateway Blue, original R4, R4 SDHC, N5, r4dsl.net, r4-dsl.net, EX4DS, r4ids.cn, clones of Acekard 2, Amaze3DS and R4DSPro use the same file names: only one of them can be on a memory card. The other cards can share one with each other and with one of these, but not Acekard 2 with its clones
 
-**Updating?** Copy everything over the old files, your settings stay. The zips have no `__rpg/globalsettings.ini` any more, so nothing can reset them. A new installation starts with the skin "zelda", others can be selected in the settings.
-
 > [!IMPORTANT]
 > **The driver for homebrew has a new name.** It was `__rpg/game.dldi` for all cards, now each card has its own, such as `ace3dsp_sd.dldi` or `dstt_sd.dldi`. Copy the new `__rpg` folder together with the new boot file. The old `game.dldi` is not used any more and can be deleted, unless an older kernel is on the memory card too. Games, saves and save states are not affected.
 
