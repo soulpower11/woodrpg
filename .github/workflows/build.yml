@@ -1,10 +1,17 @@
 # Builds the kernels for all cards. "Run workflow" also makes a draft of a release: check it, then publish it on GitHub.
+# Wood Loader, the loader for other menus, has its own releases and versions. "Run workflow" builds one of them or both.
+# A version which is published already gets no new draft.
 name: Build
 on:
   push:
     branches: [main]
   workflow_dispatch:
     inputs:
+      what:
+        description: What to build
+        type: choice
+        options: [Both, Wood, Wood Loader]
+        default: Both
       commit:
         description: Commit to release, empty for the newest one
         required: false
@@ -28,7 +35,7 @@ jobs:
   version:
     runs-on: ubuntu-24.04
     outputs:
-      version: ${{ steps.version.outputs.version }}
+      list: ${{ steps.version.outputs.list }}
       commit: ${{ steps.version.outputs.commit }}
     steps:
       - uses: actions/checkout@v4
@@ -36,40 +43,47 @@ jobs:
           ref: ${{ inputs.commit }}
       - name: Version
         id: version
+        env:
+          WHAT: ${{ inputs.what || 'Both' }}
         run: |
           part() { sed -n "s/^#define AKMENU_VRESION_$1 \"\(.*\)\".*/\1/p" akmenu4/arm9/source/version.h; }
-          echo "version=$(part MAIN).$(part SUB)" >> "$GITHUB_OUTPUT"
+          item() { echo "{\"what\": \"$1\", \"version\": \"$3\", \"name\": \"$2_$3\"}"; } # what, name of the files, version
+          WOOD=$(item Wood Wood "$(part MAIN).$(part SUB)")
+          LOADER=$(item "Wood Loader" woodLoader "$(cat woodloader/version.txt)")
+          case $WHAT in Wood) L=$WOOD;; "Wood Loader") L=$LOADER;; *) L="$WOOD, $LOADER";; esac
+          echo "list=[$L]" | tee -a "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   # each card on its own machine, all at the same time
   card:
     needs: version
-    name: ${{ matrix.card }}
+    name: ${{ matrix.out.what }}, ${{ matrix.card.id }}
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - {card: ace3dsp, zip: Ace3DS}
-          - {card: gateway, zip: Gateway_Blue}
-          - {card: r4, zip: R4}
-          - {card: dstt, zip: r4i-sdhc}
-          - {card: ttmenu, zip: DSTT}
-          - {card: scfw, zip: DSONE_SDHC}
-          - {card: ezp, zip: EZ-Flash_Parallel}
-          - {card: dspico, zip: DSpico}
-          - {card: edge, zip: EDGE}
-          - {card: cyclods, zip: CycloDS_Evolution}
-          - {card: ex4ds, zip: EX4DS}
-          - {card: ak2, zip: Acekard2}
-          - {card: r4ids, zip: r4ids.cn}
-          - {card: ak2clone, zip: Acekard2_Clones}
-          - {card: amaze3ds, zip: Amaze3DS}
-          - {card: edgei, zip: EDGEi}
-          - {card: r4dspro, zip: R4DSPro}
-          - {card: r4sdhc, zip: R4SDHC}
-          - {card: r4dsl, zip: r4dsl.net}
-          - {card: n5, zip: N5}
+        out: ${{ fromJSON(needs.version.outputs.list) }}
+        card:
+          - {id: ace3dsp, zip: Ace3DS}
+          - {id: gateway, zip: Gateway_Blue}
+          - {id: r4, zip: R4}
+          - {id: dstt, zip: r4i-sdhc}
+          - {id: ttmenu, zip: DSTT}
+          - {id: scfw, zip: DSONE_SDHC}
+          - {id: ezp, zip: EZ-Flash_Parallel}
+          - {id: dspico, zip: DSpico}
+          - {id: edge, zip: EDGE}
+          - {id: cyclods, zip: CycloDS_Evolution}
+          - {id: ex4ds, zip: EX4DS}
+          - {id: ak2, zip: Acekard2}
+          - {id: r4ids, zip: r4ids.cn}
+          - {id: ak2clone, zip: Acekard2_Clones}
+          - {id: amaze3ds, zip: Amaze3DS}
+          - {id: edgei, zip: EDGEi}
+          - {id: r4dspro, zip: R4DSPro}
+          - {id: r4sdhc, zip: R4SDHC}
+          - {id: r4dsl, zip: r4dsl.net}
+          - {id: n5, zip: N5}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -84,67 +98,88 @@ jobs:
           sudo docker cp blocksds:/opt/wonderful /opt/wonderful
           sudo ln -s /opt/wonderful/thirdparty/blocksds /opt/blocksds
       - name: Build
-        run: ./build_blocksds.sh ${{ matrix.card }}
+        run: ./build_blocksds.sh ${{ matrix.card.id }} ${{ matrix.out.what == 'Wood Loader' && 'loader' || '' }}
       - name: Package
         shell: bash # stops at an error in front of "|" too
         env:
-          CARD: ${{ matrix.card }}
-          PACKAGE: Wood_${{ needs.version.outputs.version }}_${{ matrix.zip }}.zip
+          WHAT: ${{ matrix.out.what }}
+          CARD: ${{ matrix.card.id }}
+          PACKAGE: ${{ matrix.out.name }}_${{ matrix.card.zip }}.zip
         run: |
           mkdir packages
           [ "$CARD" = ace3dsp ] && OUT=out || OUT=out-$CARD
+          [ "$WHAT" = Wood ] || { OUT=out-loader-$CARD; cp woodloader/README.md woodloader/use_woodloader.py license.txt "$OUT"; }
           (cd "$OUT" && zip -qr "../packages/$PACKAGE" .)
           find "packages/$PACKAGE" "$OUT" -maxdepth 1 -type f -exec sha256sum {} + | tee "packages/$CARD.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: card-${{ matrix.card }}
+          name: card-${{ matrix.out.name }}-${{ matrix.card.id }}
           path: packages/
           if-no-files-found: error
           retention-days: 1
 
   build:
     needs: [version, card]
+    name: ${{ matrix.out.what }}, packages
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        out: ${{ fromJSON(needs.version.outputs.list) }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.version.outputs.commit }}
       - uses: actions/download-artifact@v4
         with:
-          pattern: card-*
+          pattern: card-${{ matrix.out.name }}-*
           path: packages
           merge-multiple: true
       - name: Packages
+        env:
+          WHAT: ${{ matrix.out.what }}
         run: |
           for f in packages/*.sha256; do grep -q " packages/.*\.zip$" "$f"; done
           grep -h " packages/" packages/*.sha256 | sha256sum -c
           cat packages/*.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
           rm packages/*.sha256
-          cp .github/release.md packages/release.md
+          [ "$WHAT" = Wood ] && N=.github/release.md || N=woodloader/release.md
+          cp $N packages/release.md
       - uses: actions/upload-artifact@v4
         with:
-          name: Wood_${{ needs.version.outputs.version }}
+          name: ${{ matrix.out.name }}
           path: packages/
           if-no-files-found: error
 
   release:
     if: github.event_name == 'workflow_dispatch' && inputs.draft
     needs: [version, build]
+    name: ${{ matrix.out.what }}, draft
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        out: ${{ fromJSON(needs.version.outputs.list) }}
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Wood_${{ needs.version.outputs.version }}
+          name: ${{ matrix.out.name }}
           path: packages
       - name: Draft of the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.version.outputs.version }}
+          WHAT: ${{ matrix.out.what }}
+          VERSION: ${{ matrix.out.version }}
           COMMIT: ${{ needs.version.outputs.commit }}
           PRERELEASE: ${{ inputs.prerelease }}
         run: |
-          gh release create "v$VERSION" packages/*.zip --draft "--prerelease=$PRERELEASE" --target "$COMMIT" \
-            --title "Wood $VERSION" --notes-file packages/release.md
+          # "Latest" on GitHub stays the one of Wood
+          [ "$WHAT" = Wood ] && TAG=v$VERSION || { TAG=woodLoader-$VERSION; set -- --latest=false; }
+          if gh api "repos/$GH_REPO/releases/tags/$TAG" --silent 2>/dev/null; then # finds only published ones
+            echo "::notice::$WHAT $VERSION is published already, no draft"; exit 0
+          fi
+          gh release create "$TAG" packages/*.zip --draft "--prerelease=$PRERELEASE" "$@" --target "$COMMIT" \
+            --title "$WHAT $VERSION" --notes-file packages/release.md
