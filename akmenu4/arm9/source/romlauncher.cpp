@@ -31,6 +31,7 @@
 #include <elm.h>
 #if defined(_STORAGE_ace3dsp)
 #include "statefile.h"
+#include "../../../akloader/patches/rts/rts.h"
 #endif
 #include <fcntl.h>
 #include <unistd.h>
@@ -411,7 +412,8 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
 #if defined(_STORAGE_ace3dsp)
     if(StatesOn(aFullPath,aRomInfo))
     {
-      const bool states=PrepareStateFile(aFullPath,(flags&PATCH_SD_SAVE)?saveName:"",cheatOffset,(flags&PATCH_CHEATS)?cheatSize:0);
+      const bool cheats=flags&PATCH_CHEATS; //without them the in-game menu tells if they are only turned off
+      const bool states=PrepareStateFile(aFullPath,(flags&PATCH_SD_SAVE)?saveName:"",cheats?cheatOffset:(!aRomInfo.saveInfo().isCheat()&&cCheatWnd::hasCheats(aFullPath))?RTS_CHEATS_OFF:0,cheats?cheatSize:0);
       if(progressWnd().isVisible()) progressWnd().hide();
       if(states) flags|=PATCH_RTS;
       else akui::messageBox(NULL,"Save states","Could not make the file for save states, it needs 30 MB of free space in few pieces. The game will start without save states.",MB_OK);

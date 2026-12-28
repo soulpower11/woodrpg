@@ -251,6 +251,7 @@ static bool makeTable(const SConfig* c)
 u32 cheatsOpen(SConfig* c)
 {
   static SButton b[]={{"\5 Deselect all",KEY_L,true},{"\4 Info",KEY_Y},{"\3 OK",KEY_X},{"\2 Cancel",KEY_B}};
+  if(!info.cheatSize&&info.cheatStart==RTS_CHEATS_OFF) return 2;
   if(!info.cheatSize||!c->cheats) return 1;
   readSector(RTS_CHEAT_SECTOR,map.sector);
   if(!map.c.runs) return 1;

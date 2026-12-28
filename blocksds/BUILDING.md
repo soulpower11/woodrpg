@@ -28,7 +28,7 @@ A new card needs a line in the list `include` there.
 ## Single parts
 - Code that goes into games: `akloader/patches/build_card.sh ace3dsp` (or `r4ds`, `dstt`, `ezp`, `dspico`, `ak2`, `edge`, `cyclods`), save states:
   `akloader/patches/rts/build.sh`. Only needed after a change, the results are in the repository.
-  `build.sh ezp` takes the compiler of BlocksDS by itself: the menu for the EZ-Flash Parallel is too big with the other one.
+  `build.sh` needs the compiler of BlocksDS for the in-game menu, and `arm-none-eabi-gcc` of the system for its loader on most cards.
 - Loader: `make -C akloader/arm9 STORAGE=ace3dsp` and `make -C akloader/arm7 STORAGE=ace3dsp`.
 - Menu: `make -C blocksds`, it takes the result. `LOADER_DIR=folder` uses other `akloader_arm9.bin` and
   `akloader_arm7.bin`, for example the ones of an official kernel, to compare. They are not in this repository.

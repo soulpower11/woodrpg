@@ -612,7 +612,8 @@ u32 menu(SConfig* c)
       if(item>=0) home();
       if(item==0)
       {
-        if(cheatsOpen(c)) {message("Cheats","No cheats for this game.");waitFrames(70);}
+        const u32 no=cheatsOpen(c);
+        if(no) {message("Cheats",no==2?"Cheats are turned off.":"No cheats for this game.");waitFrames(70);}
       }
       else if(item==1) settingsWindow();
       else if(item==2)

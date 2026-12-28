@@ -83,6 +83,6 @@ void message(const char* title,const char* text);
 void keysApply(SConfig* c);
 
 // cheats.c
-u32 cheatsOpen(SConfig* c); //not 0 - game has no cheats
+u32 cheatsOpen(SConfig* c); //1 - game has no cheats, 2 - they are turned off
 void cheatsUndo(bool fromList);
 #endif

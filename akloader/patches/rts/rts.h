@@ -25,6 +25,7 @@
 #define RTS_THEME_SECTOR   1472 // SRtsTheme, then bitmaps
 #define RTS_THEME_SECTORS  512
 #define RTS_INFO_SECTOR    1984 // SRtsInfo
+#define RTS_CHEATS_OFF     1
 #define RTS_CHEAT_SECTOR   1985 // SRtsCheats
 #define RTS_UNDO_SECTOR    1986 // SRtsUndoHeader, then SRtsUndo: what cheats write over
 #define RTS_UNDO_MAGIC     0x31444e55 // UND1
@@ -88,7 +89,7 @@ typedef struct
 typedef struct
 {
   unsigned int settingsCard;  //sector of rts/settings.bin on the card
-  unsigned int cheatStart;    //offset of the game in usrcheat.dat, size is 0 without cheats
+  unsigned int cheatStart;    //offset of the game in usrcheat.dat. size is 0 without cheats, here is RTS_CHEATS_OFF if there are some and they are turned off
   unsigned int cheatSize;
   char name[256];             //of the game, utf-8
   unsigned int saves;         //1 - SRtsSaveMap is there

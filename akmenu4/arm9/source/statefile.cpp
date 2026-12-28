@@ -211,7 +211,8 @@ static bool WriteInfo(int aFile,const std::string& aRomPath,u32 aCheatOffset,u32
   if(name.npos!=dot) name.resize(dot);
   strncpy(info.name,name.c_str(),sizeof(info.name)-1);
   memset(&gSector,0,sizeof(gSector));
-  if(aCheatSize)
+  if(!aCheatSize) info.cheatStart=aCheatOffset;
+  else
   {
     int f=open(SFN_CHEATS,O_RDONLY);
     if(f>=0)
