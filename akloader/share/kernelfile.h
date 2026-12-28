@@ -78,6 +78,14 @@ static inline bool readWoodPath(char* aName)
   return res;
 }
 
+// Can this be a boot file: extension, and no games, the largest boot file has 7 MB
+static inline bool isWoodName(const char* aName,const struct stat* aStat)
+{
+  const char* extension=strrchr(aName,'.');
+  if((aStat->st_mode&S_IFDIR)||aStat->st_size>=0x800000||!extension) return false;
+  return !strcasecmp(extension,".nds")||!strcasecmp(extension,".dat")||!strcasecmp(extension,".sc");
+}
+
 // The path in globalsettings.ini comes first, then the usual names, wood.nds and the other files in the root.
 // NULL: no file has the label
 static inline const char* findWoodFile(const char* aFirst,const char* aSecond)
@@ -96,10 +104,7 @@ static inline const char* findWoodFile(const char* aFirst,const char* aSecond)
   struct stat st;
   while(!found&&dirnext(dir,name+6,&st)==0)
   {
-    const char* extension=strrchr(name,'.');
-    if((st.st_mode&S_IFDIR)||st.st_size>0x800000||!extension) continue; //no games: the largest boot file has 7 MB
-    if(strcasecmp(extension,".nds")&&strcasecmp(extension,".dat")&&strcasecmp(extension,".sc")) continue;
-    found=isWoodFile(name);
+    found=isWoodName(name,&st)&&isWoodFile(name);
   }
   dirclose(dir);
   return found?name:NULL;

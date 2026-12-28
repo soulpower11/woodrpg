@@ -115,20 +115,54 @@ static void drawScreens(void)
 }
 
 #if defined(KERNEL_ID)
+static void saveWoodPath(const std::string& name)
+{
+  CIniFile ini(SFN_GLOBAL_SETTINGS);
+  ini.SetString("system",woodPathKey(),name);
+  ini.SaveIniFile(SFN_GLOBAL_SETTINGS);
+}
+
+// Menus of many cards do not tell where Wood is. If it is not in the root, reset and the menu in the game do not work until it is
+// found: up to 200 folders are searched, the ones near the root first
+static void searchWoodFile(void)
+{
+  if(findWoodFile(SFN_KERNEL,SFN_KERNEL_SECOND)) return;
+  std::vector<std::string> folders(1,"fat0:/");
+  static char name[KERNEL_NAME_SIZE];
+  for(size_t ii=0;ii<folders.size();++ii)
+  {
+    const std::string folder=folders[ii];
+    DIR_ITER* dir=diropen(folder.c_str());
+    if(!dir) continue;
+    std::string found;
+    struct stat st;
+    while(found.empty()&&0==dirnext(dir,name,&st))
+    {
+      if(st.st_mode&S_IFDIR)
+      {
+        if('.'!=name[0]&&strcasecmp(name,"__rpg")&&folders.size()<200) folders.push_back(folder+name+"/");
+      }
+      else if(folder.length()+strlen(name)<KERNEL_NAME_SIZE&&isWoodName(name,&st)&&isWoodFile((folder+name).c_str())) found=folder+name;
+    }
+    dirclose(dir);
+    if(!found.empty()) {saveWoodPath(found);return;}
+  }
+}
+
 // A launcher tells the name of the file with its folder, a start by the card or a reset does not. Reset goes back to this file
 static void rememberWoodFile(const char* aStarted)
 {
-  const char* path=aStarted?strchr(aStarted,':'):NULL; //can be fat:, sd: and others
-  if(!path||'/'!=path[1]) return;
-  const std::string name=std::string("fat0")+path;
+  if(!aStarted) return;
+  const char* path=strchr(aStarted,':'); //can be fat:/, sd:/ and others, nds-miniboot has only /
+  path=path?path+1:aStarted;
+  if('/'!=*path) return;
+  const std::string name=std::string("fat0:")+path;
   if(name.length()>=KERNEL_NAME_SIZE) return;
   static char old[KERNEL_NAME_SIZE];
   const char* second=SFN_KERNEL_SECOND;
   if(readWoodPath(old)?name==old:(!strcasecmp(name.c_str(),SFN_KERNEL)||(second&&!strcasecmp(name.c_str(),second)))) return;
   if(!isWoodFile(name.c_str())) return;
-  CIniFile ini(SFN_GLOBAL_SETTINGS);
-  ini.SetString("system",woodPathKey(),name);
-  ini.SaveIniFile(SFN_GLOBAL_SETTINGS);
+  saveWoodPath(name);
 }
 #endif
 
@@ -189,7 +223,11 @@ int main(int argc,char** argv)
     //wait_press_b();
 
 #if defined(KERNEL_ID)
-    rememberWoodFile(argc>0?argv[0]:NULL);
+    if(succ)
+    {
+      rememberWoodFile(argc>0?argv[0]:NULL);
+      searchWoodFile();
+    }
 #endif
 
     // setting scripts

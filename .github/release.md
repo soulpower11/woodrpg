@@ -62,7 +62,7 @@ New cards:
 
 All cards:
 - Going back to the menu from a game finds Wood even if its file has another name. So on DSpico `_picoboot.nds` can be Pico Launcher, with Wood as `wood.nds`
-- Wood can also be in a folder if the menu that starts it tells the name of the file, as Pico Launcher does. `__rpg` stays in the root
+- Wood can also be in a folder, `__rpg` stays in the root
 
 Known problem, not new:
 - A save state made while the game is writing its own save can hang after loading. Wait until the game has finished writing before you make one
