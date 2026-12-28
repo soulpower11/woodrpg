@@ -10,6 +10,23 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.65: EZ-Flash Parallel, DSpico, Gateway Blue, original R4, EX4DS, Acekard 2, R4iTT, Amaze3DS, EDGEi and R4DSPro cards
 - 1.65.1: R4 SDHC of r4sdhc.com and ndslr4.com
 - 1.65.2: N5, r4dsl.net and r4-dsl.net
+- 1.65.3: EDGE
+
+## 1.65.3
+
+New card:
+
+- **EDGE** of edge-ds.cn, not iEDGE or EDGEi (build `edge`, `WOOD.NDS`): games, saves, cheats, homebrew, soft reset, in-game menu and save states.
+  Tested on one real card with a few games, with SDHC and with a memory card of 2 GB
+  - Wood is started from the menu of the card, `EDGE.DAT` stays as it is. Nothing is written to the card itself
+  - Save states are slow on memory cards of 2 GB or less, about two minutes or more for the first one. Writes of many sectors are not safe
+    there, so data is compressed and what is on the memory card already is not written again. SDHC is much faster
+  - Its driver for homebrew is `__rpg/edge_sd.dldi`
+
+All cards:
+
+- Going back to the menu from a game finds Wood under any name in the root of the memory card. Before, it always started the usual boot file of the
+  card. On DSpico `_picoboot.nds` can be another menu, such as Pico Launcher, and Wood was not started again then. Tested in an emulator
 
 ## 1.65.2
 
