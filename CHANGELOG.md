@@ -27,6 +27,8 @@ R4 SDHC, N5, r4dsl.net and r4-dsl.net:
 
 - The first save state in a slot is made faster: there are fewer changes between reading and writing. On one kind of N5 the program for the
   controller also reads and writes many sectors with one command. Tested on a real N5
+- The driver for homebrew, `__rpg/r4sdhc_sd.dldi`, asks the card only once how addresses are counted, not before every read. One wrong
+  answer can not make a read go to the wrong place any more
 
 ## 1.65.1
 

@@ -41,18 +41,33 @@ static void ready(uint32_t id,uint32_t address)
   do command(id,address); while(answer());
 }
 
-// The card takes numbers of sectors if the boot file has a program for it which can do that, otherwise bytes. Same as isSDHC in libior4
-static uint32_t shift(void) { command(0xb0,0);return answer()==0xb56801f4?0:9; }
-static bool inserted(void) { command(0xb0,0);return 4==(answer()&7); }
-bool DLDI_Startup(void) { return inserted(); }
-bool DLDI_IsInserted(void) { return inserted(); }
+static uint32_t info(void) { command(0xb0,0);return answer(); }
+
+// The card takes numbers of sectors if it has a program which can do that, otherwise bytes. Same as isSDHC in libior4: it is asked only once.
+// B0 is the only command without a second try, and with a wrong answer all addresses are wrong. So bytes are used only after the same answer twice
+static uint8_t mode; // 0 - not known, 1 - sectors, 2 - bytes
+static bool known(void)
+{
+  uint32_t last=0,tries;
+  for(tries=1000;!mode&&tries;--tries)
+  {
+    const uint32_t now=info();
+    if(now==0xb56801f4) mode=1;
+    else if(4==(now&7)&&now==last) mode=2;
+    last=now;
+  }
+  return mode;
+}
+bool DLDI_Startup(void) { mode=0;return known(); }
+bool DLDI_IsInserted(void) { return known(); }
 bool DLDI_ClearStatus(void) { return true; }
 bool DLDI_Shutdown(void) { return true; }
 
 bool DLDI_ReadSectors(uint32_t sector,uint32_t count,void* buffer)
 {
   uint8_t* p=(uint8_t*)buffer;
-  const uint32_t bits=shift();
+  if(!known()) return false;
+  const uint32_t bits=mode==1?0:9;
   if(bits&&(sector>=0x800000||count>0x800000-sector)) return false; // addresses are bytes, 32 bits
   for(;count;--count,++sector)
   {
@@ -78,7 +93,8 @@ bool DLDI_ReadSectors(uint32_t sector,uint32_t count,void* buffer)
 bool DLDI_WriteSectors(uint32_t sector,uint32_t count,const void* buffer)
 {
   const uint8_t* p=(const uint8_t*)buffer;
-  const uint32_t bits=shift();
+  if(!known()) return false;
+  const uint32_t bits=mode==1?0:9;
   if(bits&&(sector>=0x800000||count>0x800000-sector)) return false; // addresses are bytes, 32 bits
   for(;count;--count,++sector)
   {
