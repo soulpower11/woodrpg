@@ -41,6 +41,9 @@ authors of Wood. What is not included is listed in the changelog.
 Back up your save files and old kernel files. Then copy the boot files from the table and the folder `__rpg` to the root of the memory card.
 **A file for another card can damage yours.**
 
+- **R4i SDHC with V2.10T or V2.20T on the label**: use the build for r4i-sdhc.com (`R4.DAT`). The card also needs `_DS_MENU.DAT` of the maker in the
+  root of the memory card, without it the screen stays white. It is not in the zip: keep the one you have, or see the
+  [guide for this card](https://sanrax.github.io/flashcart-guides/cart-guides/v2_10T/). Never use the build `r4sdhc` on it
 - **EDGE**: keep `EDGE.DAT` and its folders. Copy `WOOD.NDS` and `__rpg` to the root of the memory card and start `WOOD.NDS` from the menu of
   the card. See [libioedge/README.md](libioedge/README.md). The menu makes a `.sav` file for `WOOD.NDS`, it is not used
 - **CycloDS Evolution**: keep the files of the card. Copy `WOOD.NDS` and `__rpg` to the root of the memory card and start `WOOD.NDS` from the menu

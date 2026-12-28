@@ -11,6 +11,31 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.65.1: R4 SDHC of r4sdhc.com and ndslr4.com
 - 1.65.2: N5, r4dsl.net and r4-dsl.net
 - 1.65.3: EDGE and CycloDS Evolution
+- 1.65.4: important fix for save states on CycloDS Evolution, start with nds-miniboot
+
+## 1.65.4
+
+**Important for CycloDS Evolution with an SDHC memory card:** do not use the in-game menu or save states of 1.65.3 there.
+
+- Each time the in-game menu was opened or a state was saved or loaded, 128 sectors were written with a wrong distance: most of them into other places
+  of the state file, and up to 12 behind its end. Other files on the memory card can be damaged. Games could freeze after a state was loaded
+- Memory cards of 2 GB or less and all other cards are not affected. Save states are off by default, without them nothing was written
+- After the update delete the folder `__rpg/rts` on the memory card, its states can be damaged. If a game or a save does not work any more, copy it from
+  a backup
+- Fixed. Save states are tested on a real card with SDHC
+
+R4i SDHC with V2.10T or V2.20T on the label:
+
+- They work with the files for r4i-sdhc.com, if `_DS_MENU.DAT` of the maker stays on the memory card. Tested on a real card
+
+All cards:
+
+- Started with nds-miniboot, some games stayed white, such as Pokemon Diamond. Its file `r4.dat` clears memory where the console keeps the id of the card, and
+  these games look at it. Wood now writes missing values again before a game starts. Tested with one real card, the
+  others in a simulator
+- nds-miniboot can start Wood of every card. Before, it stopped with "Not enough space" with all but the one for CycloDS Evolution
+- In-game menu: "Cheats are turned off." if there are cheats for the game but they are off. Before, it said that there are none
+- The button "Cheats" and the setting for cheats of a game are only there if `usrcheat.dat` has cheats for this game
 
 ## 1.65.3
 
