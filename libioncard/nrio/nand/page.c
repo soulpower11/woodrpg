@@ -50,6 +50,42 @@ unsigned nrio_decode_nand_status(void)
     return 3;
 }
 
+/* Wood: an erase or a write which was cut off leaves a block that is neither free nor in use. A zone has only 2 spare
+ * blocks, so without this every write to it can fail. Erase only a block without any data, or with data of a logical
+ * block that has another complete copy. A block that starts right and has an empty end is an unfinished write. It can
+ * have the newest data, so it always stays. */
+static bool block_is_unused(u8 block)
+{
+    u8 logical = 0xff;
+    bool starts = false;
+    for (unsigned i = 0; i < 62; ++i) if (nrio_logical_block_map[i] == block) return false;
+    if (block == nrio_pending_physical_block || block == nrio_old_physical_block) return false;
+    for (u32 page = 0; page < nrio_pages_per_block; ++page) {
+        nrio_select_physical_page(block, page);
+        nrio_page_operation(NRIO_PAGE_READ_PAGE_MARKER);
+        if (nrio_bus_fault) return false;
+        const u8 marks = nrio_check_spare_markers();
+        if (starts && page == nrio_page_in_block_mask && marks != 0) return false;
+        if (marks != 0) continue;
+        if (!page) starts = true;
+        if (nrio_spare[11] >= 62 || (logical != 0xff && logical != nrio_spare[11])) return false;
+        logical = nrio_spare[11];
+    }
+    return logical == 0xff || nrio_logical_block_map[logical] < 64;
+}
+
+static u8 nrio_reclaim_block(void)
+{
+    for (unsigned block = 0; block < 64; ++block) {
+        if (nrio_free_block_table[block] != 0xfe || !block_is_unused(block)) continue;
+        if (nrio_bus_fault) break;
+        if (nrio_release_block(block) != 0) continue; // the chip says it is bad
+        nrio_free_block_table[block] = 0;
+        return block;
+    }
+    return 0xff;
+}
+
 /* Scan starting at the zone cursor, erasing a candidate before returning it.
  * Failed candidates become unavailable and 0xff means no block was obtained. */
 u8 nrio_allocate_free_block(void)
@@ -78,5 +114,5 @@ u8 nrio_allocate_free_block(void)
         }
     } while (nrio_zone_free_cursor[nrio_current_zone] != block);
 
-    return 0xff;
+    return nrio_reclaim_block();
 }

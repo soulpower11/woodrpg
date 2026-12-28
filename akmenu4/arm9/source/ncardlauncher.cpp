@@ -151,11 +151,12 @@ static bool writeFile(const std::string& aFile,const u8* aData,u32 aSize,const s
   if(res&&aTotal>aSize) //rest of a file which is bigger than the memory of the card
   {
     int old=open(aTail.c_str(),O_RDONLY);
-    ALIGN(4) u8 buffer[2048];
-    res=old>=0&&lseek(old,aSize,SEEK_SET)==(off_t)aSize;
+    // Each change between the two files can copy a complete block of the flash memory, 256 KB. So big parts
+    CBuffer<u8> buffer(KNCardSave);
+    res=old>=0&&buffer&&lseek(old,aSize,SEEK_SET)==(off_t)aSize;
     for(u32 pos=aSize;res&&pos<aTotal;)
     {
-      const ssize_t part=read(old,buffer,sizeof(buffer));
+      const ssize_t part=read(old,buffer,KNCardSave);
       res=part>0&&write(f,buffer,part)==part;
       pos+=part;
     }
@@ -186,6 +187,27 @@ static bool replaceFile(const std::string& aFile,const u8* aData,u32 aSize,u32 a
   return (u32)st.st_size>=aSize&&writeFile(aFile,aData,aSize,"",aSize,0); //no space for a second file
 }
 
+// Only the changed part, in the old file. A power cut can leave a mix, so the data has to be somewhere else until this is ready
+static bool updateFile(const std::string& aFile,const u8* aData,u32 aSize)
+{
+  int f=open(aFile.c_str(),O_RDWR);
+  if(f<0) return false;
+  ALIGN(4) u8 buffer[2048];
+  u32 first=aSize,last=0;
+  bool res=true;
+  for(u32 pos=0;res&&pos<aSize;pos+=sizeof(buffer))
+  {
+    const u32 part=(aSize-pos<sizeof(buffer))?aSize-pos:sizeof(buffer);
+    res=read(f,buffer,part)==(ssize_t)part;
+    if(!res||!memcmp(buffer,aData+pos,part)) continue;
+    if(first==aSize) first=pos;
+    last=pos+part;
+  }
+  if(res&&last) res=lseek(f,first,SEEK_SET)==(off_t)first&&write(f,aData+first,last-first)==(ssize_t)(last-first);
+  if(close(f)) res=false;
+  return res&&sameFile(aFile,aData,aSize);
+}
+
 static bool blank(const u8* aData,u32 aSize)
 {
   for(u32 ii=0;ii<aSize;++ii) if(aData[ii]!=0xff) return false;
@@ -211,11 +233,8 @@ static bool rescue(const u8* aData)
   return replaceFile(SFN_NCARD_RESCUE,aData,KNCardSave,KNCardSave)&&clearRecord();
 }
 
-bool NCardBackup(void)
+static bool backup(const TRecord record,const std::string& name)
 {
-  std::string name;
-  const TRecord record=readRecord(name);
-  if(ENone==record) return true;
   if(EReadError==record)
   {
     message("Can not read "+std::string(SFN_NCARD_RECORD+6)+". The save of the last game was not copied from the card.");
@@ -278,6 +297,9 @@ bool NCardBackup(void)
 
   u32 size=chipSize(used);
   if(size<oldPart) size=oldPart;
+  // With the mark the save in the card is complete, and it stays there with its record until the file is checked.
+  // After a power cut it is copied again, so no second file is necessary. This is much faster.
+  if(exists&&marked&&oldSize>=size&&updateFile(file,data,size)) return clearRecord();
   if(replaceFile(file,data,size,(oldSize>size)?oldSize:size)) return clearRecord();
   if(!exists&&rescue(data))
   {
@@ -286,6 +308,19 @@ bool NCardBackup(void)
   }
   message("Could not write "+name+". The save of the last game is still in the card. Make some space, then restart.");
   return false;
+}
+
+bool NCardBackup(void)
+{
+  std::string name;
+  const TRecord record=readRecord(name);
+  if(ENone==record) return true;
+  progressWnd().setTipText(LANG("progress window","processing save"));
+  progressWnd().show();
+  progressWnd().setPercent(0);
+  const bool res=backup(record,name);
+  if(progressWnd().isVisible()) progressWnd().hide();
+  return res;
 }
 
 //---- start of a game
@@ -606,7 +641,7 @@ static bool loadSave(const std::string& aSave,u32 aSize)
   res=res&&read(f,data,part)==(ssize_t)part;
   close(f);
   if(!res) return false;
-  if(part<=KMarkMax&&aSize<=KMarkMax) memcpy(data+KMarkPos,saveMark,16);
+  if(aSize<=KMarkMax&&blank(data+KMarkPos,16)) memcpy(data+KMarkPos,saveMark,16);
   for(u32 ii=0;ii<4;++ii)
   {
     if(!ncardReadSave(current)) return false;
