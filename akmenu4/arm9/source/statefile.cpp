@@ -77,6 +77,44 @@ static void Add(u32* aSum,const void* aData,u32 aSize)
   while(aSize--) {aSum[0]=(aSum[0]^*p)*16777619;aSum[1]=aSum[1]*31+*p++;}
 }
 
+// Look for a memory card without the folder of the skin: the colors of zelda, but to read without its pictures.
+// The only picture is made here: a bar with the START button. Change "look" together with it, then the files of all games get it
+static const struct
+{
+  u16 frame,body,brown,grey,button,focus,bar,white,look;
+} KPlain={RGB15(23,25,4),RGB15(30,29,22),RGB15(17,12,0),RGB15(8,8,8),RGB15(31,25,2),RGB15(17,12,0),RGB15(0,11,11),RGB15(31,31,31),2};
+enum {KPlainBarY=172,KPlainStartW=56};
+
+static bool HasSkin(void)
+{
+  struct stat st;
+  return stat((SFN_UI_SETTINGS).c_str(),&st)==0;
+}
+
+static void PlainColors(SRtsTheme& t)
+{
+  t.formFrame=KPlain.frame;t.formBody=KPlain.body;t.formText=KPlain.brown;t.formTitle=KPlain.grey;t.buttonText=KPlain.grey;
+  t.spinNormal=KPlain.button;t.spinFocus=KPlain.focus;t.spinFrame=KPlain.frame;t.spinText=KPlain.grey;t.spinHigh=KPlain.white;
+  t.listBar1=t.listBar2=t.popBar=t.mainBar1=t.mainBar2=KPlain.bar;
+  t.listText=t.popText=t.mainText=t.folderColor=KPlain.grey;
+  t.listHigh=t.popHigh=t.mainHigh=t.startColor=KPlain.white;
+  for(u32 ii=0;ii<16;++ii) t.title[ii]=KPlain.frame;
+  t.folderX=8;
+  t.startX=0;t.startY=KPlainBarY+1;t.startW=KPlainStartW;t.startH=192-KPlainBarY;
+  t.menuX=0;t.menuY=KPlainBarY-(t.itemY*2+4*t.itemH); // stands on the button, height as in startMenu() of patches/rts/menu.c
+}
+
+static bool PlainPicture(int aFile,SRtsTheme& t)
+{
+  u16* pixels=new u16[256*192];
+  for(u32 y=0;y<192;++y) for(u32 x=0;x<256;++x)
+    pixels[y*256+x]=0x8000|(y<KPlainBarY?KPlain.body:x<KPlainStartW?KPlain.bar:KPlain.frame);
+  const bool res=Write(aFile,RTS_THEME_SECTOR+1,pixels,256*192*2);
+  delete[] pixels;
+  t.image[ERtsLower].w=256;t.image[ERtsLower].h=192;t.image[ERtsLower].sector=1;
+  return res;
+}
+
 static void Content(u32* aSum)
 {
   aSum[0]=0x811c9dc5;aSum[1]=1;
@@ -91,6 +129,7 @@ static void Content(u32* aSum)
     Add(aSum,files[ii].c_str(),files[ii].size()+1);
     Add(aSum,known,sizeof(known));
   }
+  if(!HasSkin()) Add(aSum,&KPlain,sizeof(KPlain));
   if(!aSum[0]) aSum[0]=1;
 }
 
@@ -174,6 +213,7 @@ static bool WriteTheme(int aFile)
   t.itemX=ini.GetInt("start menu","itemX",4);t.itemY=ini.GetInt("start menu","itemY",12);
   t.itemH=ini.GetInt("start menu","itemHeight",16);t.itemW=ini.GetInt("start menu","itemWidth",0);t.barLeft=ini.GetInt("start menu","barLeft",2);
   t.spinWidth=ini.GetInt("setting window","spinBoxWidth",108);
+  if(!HasSkin()) {PlainColors(t);if(!PlainPicture(aFile,t)) return false;}
   memset(&gSector,0,sizeof(gSector));
   gSector.theme=t;
   return Write(aFile,RTS_THEME_SECTOR,&gSector,512);
