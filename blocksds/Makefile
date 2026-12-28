@@ -119,7 +119,7 @@ $(B)/%.DAT: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@$(R4DENC) -k 0x4002 $(B)/$*.nds $(B)/$*.dat > /dev/null
 	@mv $(B)/$*.dat $@
 
-$(B)/R4.DAT: $(B)/arm9.elf $(B)/arm7.elf pack_r4dat.py
+$(B)/R4.DAT: $(B)/arm9.elf $(B)/arm7.elf pack_r4dat.py pack.py
 	@echo "  PACK    $@"
 	@$(NDSTOOL) -c $(B)/R4.nds -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;r4i-sdhc.com;built with BlocksDS" > /dev/null
 	@python3 pack_r4dat.py $(B)/R4.nds $@
@@ -153,7 +153,7 @@ $(B)/_picoboot.nds: $(B)/arm9.elf $(B)/arm7.elf pack.py
 $(B)/WOOD.NDS: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@echo "  PACK    $@"
 	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h $(if $(filter cyclods,$(KERNEL)),0x200,0x4000) -b $(TOP)/akmenu4/akmenu4.bmp "Wood R.P.G.;$(if $(filter cyclods,$(KERNEL)),CycloDS Evolution,EDGE);built with BlocksDS" > /dev/null
-	@python3 pack.py $@ $(or $(filter cyclods,$(KERNEL)),edge)
+	@python3 pack.py $@ edge
 
 # Acekard 2 and clones: not encrypted, two files with different start addresses, build_blocksds.sh takes the ones for the card. _DS_MENU.DAT is for the cards of today:
 # most of them take any address, r4ids.cn only 0x2000800, r4dspro.com 0x2000450 and Amaze3DS 0x2000000. AKMENU4.NDS is for Acekard 2,

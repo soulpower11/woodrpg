@@ -86,6 +86,24 @@ static bool isKernel(const char* filename)
     return NULL!=strstr(filename,_MENU_NAME);
 #endif
 }
+// Id of the card at the start of the console. Some games compare it with the answer of the card now and stay white if it is another one.
+// A program which starts Wood can write over it: r4.dat of nds-miniboot leaves zeros there. The card gets the command which the game sends too
+static void restoreStartValues(void)
+{
+    vu32* atStart=(vu32*)0x27ff800;
+    vu32* now=(vu32*)0x27ffc00;
+    if(0!=now[0]&&0xffffffff!=now[0]) return;
+    u32 id=0xfc2;
+#if !defined(_STORAGE_dstt) // answer of this one is different, its games get the value from here
+    const u8 command[8]={0,0,0,0,0,0,0,CARD_CMD_DATA_CHIPID};
+    REG_AUXSPICNTH=CARD_CR1_ENABLE|CARD_CR1_IRQ;
+    const u32 answer=cardWriteAndRead(command,0x00586000);
+    if(0!=answer&&0xffffffff!=answer) id=answer;
+#endif
+    atStart[0]=atStart[1]=now[0]=now[1]=id;
+    *(vu16*)0x27ff850=*(vu16*)0x27ffc10=0x5835;
+    *(vu16*)0x27ffc40=1; // started from a card
+}
 static void resetToSlot2()
 {
     // make arm9 loop code
@@ -161,6 +179,7 @@ int main(void)
     consoleInit(NULL,0,BgType_Text4bpp,BgSize_T_256x256,8,0,false,true);
 #endif
     WRAM_CR=3;
+    restoreStartValues(); // before the driver starts
 
     bool succ = (ELM_Mount()&1)?false:true;
 

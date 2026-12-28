@@ -3,7 +3,7 @@
 usage: pack.py menu.nds code
 Without code only the start address is changed, for cards which start a normal .nds file (TTMENU.DAT of DSTT, SCFW.SC of DSONE SDHC).
 With an address after it the program is loaded and started there. Code - changes the timing of the card too, but not the name (EZDS.dat of EZ-Flash Parallel).
-Code edge: address and header as in other homebrew, for a start from the menu of the EDGE. Code cyclods: the same, without the places for a driver.
+Code edge: address and header as in other homebrew, for a start from the menu of the EDGE.
 Code ak2: header as in all kernels which are known to work on Acekard 2, R4iTT and their relatives. The card with the label
 r4ids.com clears the first 16 bytes of the arm7 program before it runs (seen in a test on the card), so there is empty space in front of it."""
 import struct,sys
@@ -13,17 +13,17 @@ def crc(data):
         c^=v
         for _ in range(8): c=(c>>1)^0xa001 if c&1 else c>>1
     return c
+def noDriver(d):
+    # Programs which start Wood want to write their driver into it, and the places here are too small: nds-miniboot stops with "Not enough space",
+    # the menu of CycloDS writes over other data ("data abort"). Wood has its driver already, so the marks of both places are cleared
+    mark=b'\xed\xa5\x8d\xbf Chishm\0'
+    assert mark in d
+    while mark in d: at=d.index(mark);d[at:at+4]=bytes(4)
 def main():
   path=sys.argv[1];code=sys.argv[2] if len(sys.argv)>2 else None;start=int(sys.argv[3],0) if len(sys.argv)>3 else None
   d=bytearray(open(path,'rb').read())
   offset,real,base,size=struct.unpack_from('<4I',d,0x20)
-  if code=='cyclods':
-      # its menu writes its own driver into homebrew without looking at the size of the place, and it is larger than the one here:
-      # "data abort" at the start. Wood has its driver already, so the marks of both places are cleared
-      mark=b'\xed\xa5\x8d\xbf Chishm\0'
-      assert mark in d
-      while mark in d: at=d.index(mark);d[at:at+4]=bytes(4)
-      code='edge'
+  noDriver(d)
   if code=='edge':
       # the menu of the EDGE stops with "data abort" when the program is loaded to another address
       front=base-0x2000000;more=(front+0x1ff)&~0x1ff
