@@ -54,7 +54,6 @@ command -v bdftopcf > /dev/null || { echo "bdftopcf not found (package xfonts-ut
 make -s -C fonts
 rm -rf $OUT/__rpg
 mkdir -p $OUT/__rpg/fonts $OUT/__rpg/cheats $OUT/__rpg/icons # last two are empty: for usrcheat.dat and own icons
-printf '[system]\r\nuiName = gbatemp\r\n' > $OUT/__rpg/globalsettings.ini # same as in the official package
 for f in $FILES; do cp blocksds/$BUILD/$f $OUT/; done
 for f in $FILES; do case $f in _DS_MENU.INI|_AX_MENU.DAT|_R4__III.DAT) ;; *) python3 blocksds/label.py $OUT/$f ${KERNEL:-$CARD};; esac; done # Wood finds itself by it
 cp fonts/*.pcf $OUT/__rpg/fonts/

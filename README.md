@@ -67,8 +67,8 @@ starts and there is none in the root. It keeps the place in
 line can also be written by hand in `[system]`: the name of the build comes after `woodLocation`, but it is `R4ds` for `r4`, `Acekard2` for `ak2`, and
 `R4sdhc` for `n5` and `r4dsl` too. `__rpg` stays in the root.
 
-Files of an existing 1.62 `__rpg` still work. `globalsettings.ini` is the one of the official package and sets the skin gbatemp: do not copy it
-if you want to keep your settings. `backlight.ini` is not included, the menu writes it.
+Files of an existing 1.62 `__rpg` still work. `globalsettings.ini` and `backlight.ini` are not included, the menu writes them. So an update keeps the
+settings, and a new installation starts with the skin zelda.
 
 Other cards (`rpg`, `ak2i`, `r4idsn`) are not tested with these changes.
 

@@ -36,6 +36,8 @@ All cards:
 - nds-miniboot can start Wood of every card. Before, it stopped with "Not enough space" with all but the one for CycloDS Evolution
 - In-game menu: "Cheats are turned off." if there are cheats for the game but they are off. Before, it said that there are none
 - The button "Cheats" and the setting for cheats of a game are only there if `usrcheat.dat` has cheats for this game
+- The zips have no `__rpg/globalsettings.ini` any more, so an update does not reset the settings. Wood makes the file when settings are saved. The
+  skin of a new installation is zelda now, others can be selected in the settings
 
 ## 1.65.3
 
