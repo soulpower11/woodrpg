@@ -29,6 +29,8 @@
 #include "dbgtool.h"
 #include <elm.h>
 
+bool (*missingIniFile)(CIniFile& aIni,const std::string& aFileName)=NULL;
+
 static bool freadLine(FILE* f,std::string& str)
 {
   str.clear();
@@ -205,7 +207,7 @@ bool CIniFile::LoadIniFile(const std::string& FileName)
     else fseek(f,0,SEEK_SET);
   }
   if(NULL==f) f=fopen((FileName+".new").c_str(),"rb");
-  if(NULL==f) return false;
+  if(NULL==f) return missingIniFile&&missingIniFile(*this,FileName);
 
   //check for utf8 bom.
   char bom[3];

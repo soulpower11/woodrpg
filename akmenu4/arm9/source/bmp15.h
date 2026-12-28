@@ -66,6 +66,8 @@ protected:
 cBMP15 createBMP15( u32 width, u32 height );
 cBMP15 createBMP15FromFile( const std::string & filename );
 cBMP15 createBMP15FromMem( void * mem );
+// makes pictures of files which are not there, see plainskin.cpp
+extern cBMP15 (*missingPicture)( const std::string & filename );
 //void destroyBMP15( cBMP15 * bmp );
 //void destroyBMP15ByFilename( const char * filename );
 

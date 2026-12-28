@@ -64,4 +64,7 @@ class CIniFile
     int GetInt(const std::string& Section,const std::string& Item);
 };
 
+// fills files which are not there, see plainskin.cpp
+extern bool (*missingIniFile)(CIniFile& aIni,const std::string& aFileName);
+
 #endif // _INIFILE_H_

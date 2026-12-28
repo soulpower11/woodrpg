@@ -62,6 +62,8 @@ typedef std::pair< std::string, cBMP15 >  str_bmp_pair;
 typedef std::list< str_bmp_pair > str_bmp_list;
 static str_bmp_list _bmpPool;
 
+cBMP15 (*missingPicture)( const std::string & filename ) = NULL;
+
 cBMP15 createBMP15FromMem( void * mem )
 {
     return cBMP15();
@@ -82,7 +84,9 @@ cBMP15 createBMP15FromFile( const std::string & filename )
     FILE * f = fopen( filename.c_str(), "rb" );
     if( NULL == f ) {
         dbg_printf("(%s) file does not exist\n", filename.c_str() );
-        return cBMP15();
+        cBMP15 made = missingPicture ? missingPicture( filename ) : cBMP15();
+        if( made.valid() ) _bmpPool.push_back( str_bmp_pair( filename, made ) );
+        return made;
     }
 
     // 读取文件长度

@@ -7,6 +7,7 @@
     (at your option) any later version.
 */
 #if defined(_STORAGE_ace3dsp)
+#include "plainskin.h"
 #include "statefile.h"
 #include "cheatundo.h"
 #include "globalsettings.h"
@@ -77,14 +78,7 @@ static void Add(u32* aSum,const void* aData,u32 aSize)
   while(aSize--) {aSum[0]=(aSum[0]^*p)*16777619;aSum[1]=aSum[1]*31+*p++;}
 }
 
-// Look for a memory card without the folder of the skin: the colors of zelda, but to read without its pictures.
-// The only picture is made here: a bar with the START button. Change "look" together with it, then the files of all games get it
-static const struct
-{
-  u16 frame,body,brown,grey,button,focus,bar,white,look;
-} KPlain={RGB15(23,25,4),RGB15(30,29,22),RGB15(17,12,0),RGB15(8,8,8),RGB15(31,25,2),RGB15(17,12,0),RGB15(0,11,11),RGB15(31,31,31),2};
-enum {KPlainBarY=172,KPlainStartW=56};
-
+// Look for a memory card without the folder of the skin, see plainskin.h. The only picture is made here: a bar with the START button.
 static bool HasSkin(void)
 {
   struct stat st;
@@ -170,7 +164,7 @@ static bool WriteTheme(int aFile)
   SRtsTheme t;
   memset(&t,0,sizeof(t));
   u32 sector=1;
-  for(u32 ii=0;ii<ERtsImages;++ii)
+  for(u32 ii=0;ii<ERtsImages&&HasSkin();++ii)
   {
     cBMP15 bmp=createBMP15FromFile(files[ii]);
     if(!bmp.valid()) continue;

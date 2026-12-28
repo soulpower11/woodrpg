@@ -70,7 +70,7 @@ line can also be written by hand in `[system]`: the name of the build comes afte
 `R4sdhc` for `n5`, `r4dsl` and `r4-dsl` too. `__rpg` stays in the root.
 
 Files of an existing 1.62 `__rpg` still work. `globalsettings.ini` and `backlight.ini` are not included, the menu writes them. So an update keeps the
-settings, and a new installation starts with the skin zelda.
+settings, and a new installation starts with the skin zelda. Without any skin in `__rpg/ui` the menu has a plain look of its own.
 
 Other cards (`rpg`, `ak2i`, `r4idsn`) are not tested with these changes.
 

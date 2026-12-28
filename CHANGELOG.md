@@ -14,6 +14,11 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.65.4: important fix for save states on CycloDS Evolution, start with nds-miniboot
 - 1.65.5: own build for r4-dsl.net, faster writing on CycloDS Evolution
 
+## Next version
+
+- The menu has a look of its own if there is no skin on the memory card, for example because `__rpg/ui` was deleted: the colors of the in-game menu, with
+  clock and calendar. Before, the upper screen was white, names were hard to read and the START menu could not be seen. With a skin nothing changes
+
 ## 1.65.5
 
 - **r4-dsl.net** has its own build now, `r4-dsl`. The one for r4dsl.net is not for this card any more

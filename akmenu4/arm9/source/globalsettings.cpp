@@ -19,6 +19,7 @@
 */
 
 #include "globalsettings.h"
+#include "plainskin.h"
 #include "inifile.h"
 #include "systemfilenames.h"
 #include "fontfactory.h"
@@ -62,7 +63,7 @@ cGlobalSettings::cGlobalSettings()
     lameboy=true;
 }
 
-// without a skin there is nothing on the screen, use any if selected one does not exist
+// use any if selected one does not exist. Without a skin the menu has the look of plainskin.cpp
 static bool isSkin(const std::string& name)
 {
     struct stat st;
@@ -78,7 +79,11 @@ void cGlobalSettings::checkSkin()
         return;
     }
     DIR_ITER* dir=diropen(SFN_UI_DIRECTORY);
-    if(NULL==dir) return;
+    if(NULL==dir)
+    {
+        usePlainSkin();
+        return;
+    }
     struct stat st;
     char name[MAX_FILENAME_LENGTH];
     std::string found;
@@ -87,7 +92,8 @@ void cGlobalSettings::checkSkin()
         if(isSkin(name)) found=name;
     }
     dirclose(dir);
-    if(!found.empty()) uiName=found;
+    if(found.empty()) usePlainSkin();
+    else uiName=found;
 }
 
 void cGlobalSettings::loadSettings()
