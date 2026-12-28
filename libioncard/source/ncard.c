@@ -14,6 +14,7 @@
 #include "../nrio/ftl/mapping.h"
 #include "../nrio/nand/page.h"
 #include "../nrio/card/bus.h"
+#include "../nrio/card/fifo.h"
 #include "../include/ncard.h"
 #include <string.h>
 
@@ -334,4 +335,172 @@ bool ncardWriteSave(const u8* aData,const u8* aCurrent)
   }
   return set(0x0d210000)&&res;
 #endif
+}
+
+//---- banks
+
+bool ncardBankValid(u32 aBank)
+{
+  const u32 block=nrio_pages_per_block*KPage;
+  return nrio_sector_capacity&&(block==0x20000||block==0x40000)&&nrio_nand_data_base>=KNCardBankEnd&&nrio_block_table_address>=KNCardBankEnd&&
+    aBank>=KNCardBankFirst&&aBank<KNCardBankEnd&&!(aBank&(KNCardSave-1));
+}
+
+static void bankSpare(const u8* aPage,u8* aSpare) //the same as XMenu
+{
+  memset(aSpare,0xff,KSpareWords*4);
+  aSpare[0]=aSpare[2]=0x55;
+  aSpare[1]=aSpare[3]=0xaa;
+  aSpare[7]=aSpare[11]=aSpare[15]=0;
+  for(u32 ii=0;ii<4;++ii,aSpare+=16)
+  {
+    nrio_fifo_ecc(aPage+ii*512,aSpare+8);
+    memcpy(aSpare+4,aSpare+8,3);
+    memcpy(aSpare+12,aSpare+8,3);
+  }
+}
+
+static u32 bankError,bankErrorPage;
+
+static bool failed(u32 anError,u32 aPos)
+{
+  bankError=anError;
+  bankErrorPage=aPos/KPage;
+  return false;
+}
+
+u32 ncardBankError(u32* aPage)
+{
+  *aPage=bankErrorPage;
+  return bankError;
+}
+
+// Chips with more than one bit in a cell can have single wrong bits after they were erased. The code for the data repairs them later,
+// one for each 512 bytes. XMenu accepts them too
+static bool blankPage(const u32* aData,const u32* aSpare)
+{
+  for(u32 part=0;part<5;++part)
+  {
+    const u32* data=part<4?aData+part*128:aSpare;
+    u32 bits=0;
+    for(u32 ii=0;ii<(part<4?128:KSpareWords);++ii) for(u32 value=~data[ii];value;value&=value-1) ++bits;
+    if(bits>1) return false;
+  }
+  return true;
+}
+
+static TNCardBank readBankPage(u32 anAddress,u8* aData)
+{
+  TNCardBank res=ENCardBankBad;
+  for(u32 pass=0;pass<4&&ENCardBankBad==res;++pass)
+  {
+    ALIGN(4) u8 good[KSpareWords*4];
+    if(!readPage(anAddress,(u32*)aData,tableSpare)) return ENCardBankBad;
+    if(blankPage((u32*)aData,tableSpare)) return ENCardBankEmpty;
+    const u8* spare=(const u8*)tableSpare;
+    if((tableSpare[0]&0xffff)!=0xaa55) continue;
+    bankSpare(aData,good);
+    res=ENCardBankData;
+    for(u32 ii=0;ii<4;++ii) //three times the same code, one can be wrong
+    {
+      const u8* own=spare+ii*16;
+      const u8* code=!memcmp(own+4,own+12,3)?own+4:own+8;
+      if(nrio_correct_ecc(code,good+ii*16+8,aData+ii*512)>2) res=ENCardBankBad;
+    }
+  }
+  return res;
+}
+
+TNCardBank ncardReadBank(u32 aBank,u8* aData)
+{
+  if(!ncardBankValid(aBank)) return ENCardBankBad;
+  TNCardBank res=ENCardBankBad;
+  for(u32 pos=0;pos<KNCardSave;pos+=KPage)
+  {
+    const TNCardBank page=readBankPage(aBank+pos,aData+pos);
+    if(pos&&page!=res) res=ENCardBankBad;
+    else res=page;
+    if(ENCardBankBad==res) break;
+  }
+  nrio_cached_logical_page=~0u;
+  return res;
+}
+
+bool ncardEraseBank(u32 aBank)
+{
+#if defined(NCARD_READONLY)
+  (void)aBank;
+  return false;
+#else
+  if(!ncardBankValid(aBank)) return failed(ENCardBankAddress,0);
+  nrio_cached_logical_page=~0u;
+  for(u32 pos=0;pos<KNCardSave;pos+=nrio_pages_per_block*KPage)
+  {
+    nrio_set_nand_address(aBank+pos);
+    nrio_erase_nand_block();
+    if(nrio_bus_fault||nrio_decode_nand_status()) return failed(ENCardBankErase,pos);
+  }
+  for(u32 pos=0;pos<KNCardSave;pos+=KPage)
+  {
+    bool res=false;
+    for(u32 pass=0;!res&&pass<4&&!nrio_bus_fault;++pass) res=readPage(aBank+pos,tablePage,tableSpare)&&blankPage(tablePage,tableSpare);
+    if(!res) return failed(ENCardBankBlank,pos);
+  }
+  return true;
+#endif
+}
+
+bool ncardWriteBank(u32 aBank,const u8* aData)
+{
+#if defined(NCARD_READONLY)
+  (void)aBank;(void)aData;
+  return false;
+#else
+  if(!ncardEraseBank(aBank)) return false;
+  for(u32 pos=0;pos<KNCardSave;pos+=KPage)
+  {
+    memcpy(tablePage,aData+pos,KPage);
+    bankSpare((const u8*)tablePage,(u8*)tableSpare);
+    nrio_set_nand_address(aBank+pos);
+    for(u32 ii=0;ii<4&&!nrio_bus_fault;++ii) nrio_write_nand_sector_raw((const u8*)(tablePage+ii*128),ii);
+    nrio_finish_nand_write(tableSpare);
+    if(nrio_bus_fault||nrio_decode_nand_status()) return failed(ENCardBankProgram,pos);
+  }
+  for(u32 pos=0;pos<KNCardSave;pos+=KPage)
+  {
+    bool res=false;
+    for(u32 pass=0;!res&&pass<4&&!nrio_bus_fault;++pass) res=ENCardBankData==readBankPage(aBank+pos,(u8*)tablePage)&&!memcmp(tablePage,aData+pos,KPage);
+    if(!res) return failed(ENCardBankVerify,pos);
+  }
+  return true;
+#endif
+}
+
+bool ncardTestBank(u32 aBank,bool aUsed,u8* aWork)
+{
+  bankError=ENCardBankOk;
+  if(!ncardBankValid(aBank)) return failed(ENCardBankAddress,0);
+  for(u32 pos=0;pos<KNCardSave;pos+=nrio_pages_per_block*KPage)
+  {
+    for(u32 page=0;page<2*KPage;page+=KPage) //mark of the factory: 0, and nothing else is in the page. Or everything is 0
+    {
+      if(!readPage(aBank+pos+page,tablePage,tableSpare)) return failed(ENCardBankVerify,pos+page);
+      if(tableSpare[0]&0xff) continue;
+      u32 zero=0;
+      for(u32 ii=0;ii<KSpareWords;++ii) zero|=tableSpare[ii];
+      if(!zero||((tableSpare[0]|0xff)==~0u&&empty(tableSpare+1,KSpareWords-1))) return failed(ENCardBankMarked,pos+page);
+    }
+  }
+  if(!aUsed&&ENCardBankEmpty!=ncardReadBank(aBank,aWork)) return failed(ENCardBankUsed,0);
+  for(u32 pass=0;pass<2;++pass)
+  {
+    u32 value=0x12345678;
+    for(u32 ii=0;ii<KNCardSave/4;++ii)
+    {
+      value=value*1664525+1013904223;
+      ((u32*)aWork)[ii]=pass?~value:value;
+    }
+    if(!ncardWriteBank(aBank,aWork)) return false;
+  }
+  return ncardEraseBank(aBank);
 }

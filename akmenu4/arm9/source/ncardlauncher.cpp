@@ -29,10 +29,12 @@
 #define SFN_NCARD_DIR    "fat0:/DSYSTEM"
 #define SFN_NCARD_RECORD "fat0:/DSYSTEM/LASTSAVE.SDB" //the same file as in XMenu, so both can be used
 #define SFN_NCARD_RESCUE "fat0:/__rpg/lastsave.sav"
+#define SFN_NCARD_OLD    "fat0:/__rpg/oldsave.sav" //the last save of 4 Mbit before it was replaced
+#define SFN_NCARD_BANKS  "fat0:/DSYSTEM/SAVETYPE.SDB" //list of XMenu, the banks are in it
 
 // At the end of the save memory, if the save of the game is smaller. It is lost with the save when the battery is empty.
 static const char saveMark[17]="WOOD N-CARD SAVE";
-enum {KMarkPos=KNCardSave-16,KMarkMax=128*1024};
+enum {KMarkPos=KNCardSave-16,KMarkMax=128*1024,KBigSave=KNCardSave*2};
 
 namespace
 {
@@ -109,9 +111,10 @@ static TRecord readRecord(std::string& aName)
   return EBroken;
 }
 
-static bool writeRecord(const std::string& aFile)
+static bool writeRecord(const std::string& aFile,bool aBig=false)
 {
-  const std::string name=aFile.substr(5); //without fat0:
+  std::string name=aFile.substr(5); //without fat0:
+  if(aBig) name[0]='\\'; //the same as XMenu
   const u16 length=name.length()+1,crc=crc16((const u8*)name.c_str(),length);
   std::string data;
   for(u32 ii=0;ii<3;++ii) data.append((const char*)&length,2);
@@ -124,6 +127,37 @@ static bool writeRecord(const std::string& aFile)
   if(close(f)||!written) return false;
   std::string check;
   return EFound==readRecord(check)&&check==name&&ncardFlush();
+}
+
+//---- saves of 4 Mbit
+
+// Places of the banks. Each card has its own ones, and only those which are registered are used
+static bool findBanks(TNCardBanks& aBanks)
+{
+  TNCardInfo info;
+  ncardInfo(&info);
+  memset(&aBanks,0,sizeof(aBanks));
+  aBanks.pages=info.pages;
+  int f=open(SFN_NCARD_BANKS,O_RDONLY);
+  if(f<0) return false;
+  CBuffer<u32> data(512);
+  bool res=data!=NULL;
+  for(ssize_t size=1;res&&size>0;)
+  {
+    size=read(f,data,2048);
+    if(size<0) res=false;
+    for(ssize_t ii=0;res&&ii+2<=size/4;ii+=2)
+    {
+      const u32 index=data[ii]-0xfeefab01;
+      if(index>1) continue;
+      if(aBanks.bank[index]) res=false; //two of the same
+      aBanks.bank[index]=data[ii+1];
+    }
+  }
+  close(f);
+  if(res&&aBanks.bank[0]!=aBanks.bank[1]&&ncardBankValid(aBanks.bank[0])&&ncardBankValid(aBanks.bank[1])) return true;
+  aBanks.bank[0]=aBanks.bank[1]=0;
+  return false;
 }
 
 //---- save files
@@ -167,8 +201,8 @@ static bool writeFile(const std::string& aFile,const u8* aData,u32 aSize,const s
   return res&&!stat(aFile.c_str(),&st)&&(u32)st.st_size>=aTotal&&sameFile(aFile,aData,aSize);
 }
 
-// The old file stays until the new one is complete
-static bool replaceFile(const std::string& aFile,const u8* aData,u32 aSize,u32 aTotal)
+// The old file stays until the new one is complete. aKeep: it is not deleted then, but gets this name
+static bool replaceFile(const std::string& aFile,const u8* aData,u32 aSize,u32 aTotal,const char* aKeep=NULL)
 {
   struct stat st;
   const std::string temp=aFile+".new";
@@ -180,7 +214,8 @@ static bool replaceFile(const std::string& aFile,const u8* aData,u32 aSize,u32 a
   }
   if(writeFile(temp,aData,aSize,aFile,aTotal,O_TRUNC))
   {
-    if(!unlink(aFile.c_str())&&!rename(temp.c_str(),aFile.c_str())) return true;
+    if(aKeep) unlink(aKeep);
+    if(!(aKeep?rename(aFile.c_str(),aKeep):unlink(aFile.c_str()))&&!rename(temp.c_str(),aFile.c_str())) return true;
     return false; //the data is in the card, and maybe in the new file
   }
   unlink(temp.c_str());
@@ -228,9 +263,65 @@ static bool clearRecord(void)
   return false;
 }
 
-static bool rescue(const u8* aData)
+static bool rescue(const u8* aData,u32 aSize=KNCardSave)
 {
-  return replaceFile(SFN_NCARD_RESCUE,aData,KNCardSave,KNCardSave)&&clearRecord();
+  return replaceFile(SFN_NCARD_RESCUE,aData,aSize,aSize)&&clearRecord();
+}
+
+static bool readMemory(u8* aData) //two times the same
+{
+  CBuffer<u8> second(KNCardSave);
+  for(u32 ii=0;ii<3&&second;++ii) if(ncardReadSave(aData)&&ncardReadSave(second)&&!memcmp(aData,second,KNCardSave)) return true;
+  message("Can not read the save memory of the card. The save of the last game was not copied, please restart.");
+  return false;
+}
+
+static bool backupBig(const std::string& aFile)
+{
+  TNCardBanks banks;
+  CBuffer<u8> data(KBigSave);
+  if(!data||!findBanks(banks))
+  {
+    message("The last game has a save of 4 Mbit, and its places in the card are not in "+std::string(SFN_NCARD_BANKS+6)+". The save was not copied.");
+    return false;
+  }
+  // The bank of the half in the save memory is empty, or not complete after a power cut. If both are complete the game did not write
+  // to the save memory yet
+  const bool good[2]={ENCardBankData==ncardReadBank(banks.bank[0],data),ENCardBankData==ncardReadBank(banks.bank[1],data+KNCardSave)};
+  if(ncardFault())
+  {
+    message("The card does not answer. The save of the last game was not copied, please restart.");
+    return false;
+  }
+  const u32 live=good[0]?1:0;
+  const bool memory=!good[0]||!good[1];
+  if(memory&&!readMemory(data+live*KNCardSave)) return false;
+  struct stat st;
+  const bool exists=!stat(aFile.c_str(),&st);
+  if(!good[0]&&!good[1])
+  {
+    if(!rescue(data,KNCardSave)) return false;
+    message("A half of the save of the last game can not be read. The old save file was kept. The other half is in "+std::string(SFN_NCARD_RESCUE+6)+".");
+    return true;
+  }
+  if(exists&&(u32)st.st_size>=KBigSave&&sameFile(aFile,data,KBigSave)) return clearRecord();
+  if(exists&&memory&&blank(data+live*KNCardSave,KNCardSave))
+  {
+    CBuffer<u8> old(KNCardSave);
+    int f=old?open(aFile.c_str(),O_RDONLY):-1;
+    const bool had=f>=0&&lseek(f,live*KNCardSave,SEEK_SET)>=0&&read(f,old,KNCardSave)==KNCardSave&&!blank(old,KNCardSave);
+    if(f>=0) close(f);
+    if(had)
+    {
+      if(!rescue(data,KBigSave)) return false;
+      message("The save memory of the card is empty, so the old save file was kept. Is the battery of the card empty? The data from the card is in "+std::string(SFN_NCARD_RESCUE+6)+".");
+      return true;
+    }
+  }
+  const u32 total=(exists&&(u32)st.st_size>KBigSave)?st.st_size:(u32)KBigSave;
+  if(replaceFile(aFile,data,KBigSave,total,SFN_NCARD_OLD)) return clearRecord();
+  message("Could not write "+aFile.substr(6)+". The save of the last game is still in the card. Make some space, then restart.");
+  return false;
 }
 
 static bool backup(const TRecord record,const std::string& name)
@@ -240,19 +331,9 @@ static bool backup(const TRecord record,const std::string& name)
     message("Can not read "+std::string(SFN_NCARD_RECORD+6)+". The save of the last game was not copied from the card.");
     return false;
   }
-  if('\\'==name[0]) //save in two parts, the second one is in a place which only this menu knows
-  {
-    message("The last game was started with XMenu and has a save of 4 Mbit. Start XMenu once, it has to copy this save.");
-    return false;
-  }
-  CBuffer<u8> data(KNCardSave),second(KNCardSave);
-  bool read=false;
-  for(u32 ii=0;ii<3&&!read&&data&&second;++ii) read=ncardReadSave(data)&&ncardReadSave(second)&&!memcmp(data,second,KNCardSave);
-  if(!read)
-  {
-    message("Can not read the save memory of the card. The save of the last game was not copied, please restart.");
-    return false;
-  }
+  if('\\'==name[0]) return backupBig("fat0:/"+name.substr(1));
+  CBuffer<u8> data(KNCardSave);
+  if(!data||!readMemory(data)) return false;
   const bool marked=!memcmp(data+KMarkPos,saveMark,16);
   if(marked) memset(data+KMarkPos,0xff,16);
   const std::string file="fat0:"+name;
@@ -518,7 +599,7 @@ void NCardTest(void)
   TNCardInfo info;
   ncardInfo(&info);
   char text[256];
-  sprintf(text,"Test 3, only reads. Chip %08lx, %lu pages, %lu MB, files %lx, table %lx. ",(unsigned long)info.id,(unsigned long)info.pages,
+  sprintf(text,"Test 4, only reads. Chip %08lx, %lu pages, %lu MB, files %lx, table %lx. ",(unsigned long)info.id,(unsigned long)info.pages,
     (unsigned long)(info.sectors/2048),(unsigned long)info.files,(unsigned long)info.table);
   std::string result=text;
   result+="1: "+testFiles();
@@ -552,6 +633,17 @@ void NCardTest(void)
   CBuffer<u8> data(KNCardSave),second(KNCardSave);
   const bool same=data&&second&&ncardReadSave(data)&&ncardReadSave(second)&&!memcmp(data,second,KNCardSave);
   result+=std::string(". Save memory: ")+(same?"ok":"not the same twice")+((same&&blank(data,KNCardSave))?", empty":"")+". 3: "+testFiles();
+  ncardInfo(&info);
+  TNCardBanks banks;
+  result+=". 4 Mbit: ";
+  if(!findBanks(banks)) result+="no places";
+  for(u32 ii=0;ii<2&&banks.bank[ii];++ii)
+  {
+    static const char* const states[]={"data","empty","bad"};
+    sprintf(text,ii?", %lx ":"%lx ",(unsigned long)banks.bank[ii]);
+    result+=text;
+    result+=states[ncardReadBank(banks.bank[ii],data)];
+  }
   ncardInfo(&info);
   sprintf(text,". Read again: %lu",(unsigned long)info.retries);
   message(result+text);
@@ -587,8 +679,66 @@ static u32 typeSize(SAVE_TYPE aType)
     case ST_512K: return 64*1024;
     case ST_1M: return 128*1024;
     case ST_2M: return 256*1024;
+    case ST_4M: return KBigSave;
     default: return ~0;
   }
+}
+
+// The same as XMenu: the first two good places from 0x400000 on. Empty ones first. The other lines of the list stay
+static bool createBanks(void)
+{
+  enum {KMaxList=64*1024};
+  std::string list;
+  struct stat st;
+  if(!stat(SFN_NCARD_BANKS,&st))
+  {
+    if(st.st_size>KMaxList) return false;
+    CBuffer<u32> old(st.st_size/4+1);
+    int f=old?open(SFN_NCARD_BANKS,O_RDONLY):-1;
+    if(f<0) return false;
+    const bool res=read(f,old,st.st_size)==(ssize_t)st.st_size;
+    close(f);
+    if(!res) return false;
+    for(s32 ii=0;ii+2<=st.st_size/4;ii+=2) if(old[ii]-0xfeefab01>1) list.append((const char*)(old+ii),8);
+  }
+  else if(ENOENT!=errno) return false;
+  CBuffer<u8> work(KNCardSave);
+  if(!work) return false;
+  progressWnd().setTipText("Preparing...");
+  progressWnd().show();
+  u32 rows[4]={0xfeefab01,0,0xfeefab02,0},count=0;
+  std::string errors;
+  for(u32 pass=0;pass<2;++pass)
+  {
+    for(u32 bank=KNCardBankFirst;count<2&&bank<KNCardBankEnd&&!ncardFault();bank+=KNCardSave)
+    {
+      progressWnd().setPercent((bank-KNCardBankFirst)*100/(KNCardBankEnd-KNCardBankFirst));
+      if(count&&rows[1]==bank) continue;
+      if(ncardTestBank(bank,pass>0,work))
+      {
+        rows[1+2*count++]=bank;
+        continue;
+      }
+      static const char* const names[]={"?","address","marked bad","used","erase","not blank","write","check"};
+      u32 page;
+      const u32 error=ncardBankError(&page);
+      if(!pass) continue;
+      char text[64];
+      sprintf(text,"%s%lx %s %lu",errors.empty()?"":", ",(unsigned long)bank>>16,names[error&7],(unsigned long)page);
+      errors+=text;
+    }
+  }
+  progressWnd().hide();
+  if(count<2)
+  {
+    message("No good places for the save: "+errors+(ncardFault()?". The card does not answer":"")+". Nothing else was changed.");
+    return false;
+  }
+  list.append((const char*)rows,sizeof(rows));
+  mkdir(SFN_NCARD_DIR,0777);
+  if(replaceFile(SFN_NCARD_BANKS,(const u8*)list.data(),list.size(),list.size())) return true;
+  message("The places are ready, but "+std::string(SFN_NCARD_BANKS+6)+" can not be written. Is there free space?");
+  return false;
 }
 
 TLaunchResult NCardCheck(const std::string& aRom,const std::string& aSave,SAVE_TYPE& aType)
@@ -610,13 +760,21 @@ TLaunchResult NCardCheck(const std::string& aRom,const std::string& aSave,SAVE_T
     else if(exists&&st.st_size>64*1024) aType=ST_2M;
   }
   const u32 size=typeSize(aType);
-  if(size>KNCardSave) return ELaunchBigSave;
-  if(!NCardBackup()) return ELaunchCancelled;
+  if(size>KBigSave) return ELaunchBigSave;
+  TNCardBanks banks;
+  if(!NCardBackup()) return ELaunchCancelled; //before new banks: the save of the last game can be in them
+  if(size>KNCardSave&&!findBanks(banks))
+  {
+    if(progressWnd().isVisible()) progressWnd().hide();
+    if(ID_YES!=akui::messageBox(NULL,"N-Card","This game has a save of 4 Mbit. It needs two places of 256 KB in the reserved part of the card, outside of your files. Prepare them now? This is needed only once, do not turn off the power.",MB_YES|MB_NO)) return ELaunchCancelled;
+    if(!createBanks()) return ELaunchCancelled;
+    if(!findBanks(banks)) return ELaunchNoBanks;
+  }
   if(!size||(exists&&(u32)st.st_size>=size)) return ELaunchRomOk;
   // new, or too small. Empty chips have ff everywhere
-  CBuffer<u8> data(KNCardSave);
+  CBuffer<u8> data(size>KNCardSave?KBigSave:KNCardSave);
   if(!data) return ELaunchCardError;
-  memset(data,0xff,KNCardSave);
+  memset(data,0xff,size>KNCardSave?KBigSave:KNCardSave);
   if(exists)
   {
     int f=open(aSave.c_str(),O_RDONLY);
@@ -628,10 +786,51 @@ TLaunchResult NCardCheck(const std::string& aRom,const std::string& aSave,SAVE_T
   return replaceFile(aSave,data,size,size)?ELaunchRomOk:ELaunchNoFreeSpace;
 }
 
+static bool loadMemory(const u8* aData)
+{
+  CBuffer<u8> current(KNCardSave);
+  for(u32 ii=0;ii<4&&current;++ii)
+  {
+    if(!ncardReadSave(current)) return false;
+    if(!memcmp(aData,current,KNCardSave)) return true;
+    if(3==ii||!ncardWriteSave(aData,current)) return false;
+  }
+  return false;
+}
+
+// One half to a bank, the other one to the save memory, its bank is empty. Often one of the halves is still in its bank
+static bool loadBig(const std::string& aSave,TNCardBanks& aBanks)
+{
+  CBuffer<u8> data(KBigSave);
+  if(!data||!findBanks(aBanks)) return false;
+  int f=open(aSave.c_str(),O_RDONLY);
+  if(f<0) return false;
+  const bool res=read(f,data,KBigSave)==KBigSave;
+  close(f);
+  if(!res) return false;
+  TNCardBank state[2];
+  bool same[2];
+  {
+    CBuffer<u8> current(KNCardSave);
+    if(!current) return false;
+    for(u32 ii=0;ii<2;++ii)
+    {
+      state[ii]=ncardReadBank(aBanks.bank[ii],current);
+      same[ii]=ENCardBankData==state[ii]&&!memcmp(current,data+ii*KNCardSave,KNCardSave);
+    }
+  }
+  const u32 live=(same[1]&&!same[0])?0:1,other=1-live;
+  aBanks.live=live;
+  if(!same[other]&&!ncardWriteBank(aBanks.bank[other],data+other*KNCardSave)) return false;
+  if(!loadMemory(data+live*KNCardSave)) return false;
+  if(ENCardBankEmpty!=state[live]&&!ncardEraseBank(aBanks.bank[live])) return false;
+  return writeRecord(aSave,true);
+}
+
 static bool loadSave(const std::string& aSave,u32 aSize)
 {
-  CBuffer<u8> data(KNCardSave),current(KNCardSave);
-  if(!data||!current) return false;
+  CBuffer<u8> data(KNCardSave);
+  if(!data) return false;
   memset(data,0xff,KNCardSave);
   int f=open(aSave.c_str(),O_RDONLY);
   if(f<0) return false;
@@ -642,24 +841,24 @@ static bool loadSave(const std::string& aSave,u32 aSize)
   close(f);
   if(!res) return false;
   if(aSize<=KMarkMax&&blank(data+KMarkPos,16)) memcpy(data+KMarkPos,saveMark,16);
-  for(u32 ii=0;ii<4;++ii)
-  {
-    if(!ncardReadSave(current)) return false;
-    if(!memcmp(data,current,KNCardSave)) return writeRecord(aSave);
-    if(3==ii||!ncardWriteSave(data,current)) return false;
-  }
-  return false;
+  return loadMemory(data)&&writeRecord(aSave);
 }
 
 TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE_TYPE aType)
 {
   TNCardSave chip=ENCard512K;
   if(ST_4K==aType) chip=ENCard4K;
-  else if(ST_1M==aType||ST_2M==aType) chip=ENCard2M;
+  else if(ST_1M==aType||ST_2M==aType||ST_4M==aType) chip=ENCard2M;
+  TNCardBanks banks;
+  memset(&banks,0,sizeof(banks));
   CBuffer<u32> sectors(KNCardParts),map(KNCardParts);
   u32 count=0;
   if(!sectors||!map) return ELaunchCardError;
-  if(ST_NOSAVE!=aType&&!loadSave(aSave,typeSize(aType))) return ELaunchRestoreFail;
+  if(ST_4M==aType)
+  {
+    if(!loadBig(aSave,banks)) return ELaunchRestoreFail;
+  }
+  else if(ST_NOSAVE!=aType&&!loadSave(aSave,typeSize(aType))) return ELaunchRestoreFail;
   if(!findParts(aRom,sectors,count)) return ELaunchNotAligned;
   // To look up a place can finish a write in this block. So look until nothing changes
   bool same=false;
@@ -679,6 +878,7 @@ TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE
   if(!slot) return ELaunchCardError;
   *(u32*)KNCardParamSlot=slot;
   *(u32*)KNCardParamSave=chip;
+  *(TNCardBanks*)KNCardParamBanks=banks;
   return ELaunchRomOk;
 }
 

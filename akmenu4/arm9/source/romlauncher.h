@@ -32,7 +32,8 @@ enum TLaunchResult
   ELaunchCancelled,
   // N-Card
   ELaunchTooBig,     //more than 256 MB
-  ELaunchBigSave,    //more than 2 Mbit
+  ELaunchBigSave,    //more than 4 Mbit
+  ELaunchNoBanks,    //4 Mbit, but the card has no places for it
   ELaunchNotAligned, //parts of the file are not where the card can read them
   ELaunchCardError
 };

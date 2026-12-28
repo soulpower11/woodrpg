@@ -25,6 +25,9 @@
 #include <elm.h>
 #include "../../share/flags.h"
 #include "msgdisplay.h"
+#if defined(_STORAGE_ncard)
+#include <ncard.h>
+#endif
 
 #define ArraySize(a) (sizeof(a)/sizeof(a[0]))
 
@@ -54,6 +57,11 @@ class CPatcher
     inline bool IsSoftResetOnly(void) {return CommonParam()==PATCH_SOFT_RESET;};
     inline u32 Language(void) {return ((iParam&PATCH_LANGUAGE_MASK)>>PATCH_LANGUAGE_SHIFT);}
     u32 SaveMask(void);
+#if defined(_STORAGE_ncard)
+  public:
+    static TNCardBanks iBanks; //for saves of 4 Mbit
+    static u32 iBanksEnd; //end of the memory for its code and the lists after it, or 0
+#endif
   public:
     inline const char* FileName(void) {return iFileName;};
 #if defined(_STORAGE_ace3dsp)
@@ -173,6 +181,9 @@ class CPatcher
     void PatchSDSave9(u32 aPatchMem,s32 aPatchCalls,u32 aPatchInstruction,TSave9Type aType);
     void PatchSDSave10(u32 aPatchMem,s32 aPatchCalls,u32 aPatchInstruction);
     void PatchSDSave_Copy(u32 aPatchMem);
+#if defined(_STORAGE_ncard)
+    void PatchBanks(void);
+#endif
     void PatchSDSave_MainFunc(u32 aPatchMem,u32 aPatchInstruction,u32* aCall,TOpType aType,bool aStyle);
     void PatchSDSave_MainFuncThumb(u32 aPatchMem,u32 aPatchInstruction,s32 aCall,TOpType aType,bool anOldStyle);
     void PatchSDSave_UnusedFunc(u32* aCall,u32 aFunc11,u32 aFunc12,u32 aFunc13,u32 aFunc14,u32 aFunc15);

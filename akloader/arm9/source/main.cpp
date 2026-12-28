@@ -248,6 +248,8 @@ int main(void)
     patchParams[0]&=~(PATCH_DMA|PATCH_SD_SAVE|PATCH_SOFT_RESET|PATCH_RTS);
     const u32 slot=*(u32*)KNCardParamSlot;
     const TNCardSave slotSave=*(TNCardSave*)KNCardParamSave;
+    const TNCardBanks banks=*(TNCardBanks*)KNCardParamBanks;
+    if(banks.bank[0]) patchParams[0]=(patchParams[0]&~PATCH_SAVE_MASK)|PATCH_SD_SAVE|(10<<PATCH_SAVE_SHIFT); //4 Mbit, see PatchSDSave_Copy()
 #endif
 #elif defined(_STORAGE_ak2i)
     patchParams[0]|=PATCH_SD_SAVE;
@@ -375,6 +377,9 @@ int main(void)
 #endif
         } else {// official programs
             Decrypt();
+#if defined(_STORAGE_ncard)
+            CPatcher::iBanks=banks;
+#endif
             if( patchParams[0] & PATCH_DOWNLOAD_PLAY ) {
                 if( !(hasRSA && __NDSHeader->cardControl13 != originSpeed) ) {
                     patchParams[0] &= ~PATCH_DOWNLOAD_PLAY;

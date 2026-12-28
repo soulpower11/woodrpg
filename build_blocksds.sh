@@ -50,7 +50,6 @@ for d in libunds libelm libio$IO; do make -s -C $d; done
 DRIVER=dldi/${CARD}_sd; [ "$KERNEL" = r4sdhc ] && DRIVER=dldi/r4sdhc_sd # the original R4 has its own
 env -u DEVKITARM -u DEVKITPRO -u TARGET -u STORAGE make -s -C $DRIVER
 DLDI=${CARD}_sd; [ $CARD = r4ds ] && DLDI=r4_sd; [ "$KERNEL" = r4dspro ] && DLDI=ak2_sd_singlewrite; [ "$KERNEL" = r4sdhc ] && DLDI=r4sdhc_sd; [ "$KERNEL" = cyclods ] && DLDI=cyclods_sd # names are in akloader/arm9/source/main.cpp
-mkdir -p akloader/arm9/data/$CARD
 cp $DRIVER/game.dldi akloader/arm9/data/$(if [ "$KERNEL" = cyclods ]; then echo cyclods; elif [ -n "$PLAIN" ]; then echo r4-dsl; else echo $CARD; fi)/driver.bin
 export TARGET=akloader
 # dstt, ttmenu and scfw use the same folders, ace3dsp, gateway and ex4ds too, and the loader for other menus

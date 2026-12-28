@@ -24,7 +24,10 @@ enum
   KNCardTimingGame=0xb11802fe, //for the header of a game
   //from the menu to the loader, after the other parameters
   KNCardParamSlot=0x23fd90c,
-  KNCardParamSave=0x23fd910
+  KNCardParamSave=0x23fd910,
+  KNCardParamBanks=0x23fd914,  //TNCardBanks
+  KNCardBankFirst=0x400000,    //the area for banks
+  KNCardBankEnd=0x600000
 };
 
 typedef enum
@@ -33,6 +36,22 @@ typedef enum
   ENCard512K, //EEPROM 64 and 512 Kbit
   ENCard2M    //flash, 2 Mbit. For 1 Mbit too
 } TNCardSave;
+
+// Saves of 4 Mbit: the save memory has only one half, the other one is in a "bank" of 256 KB in the flash memory. The bank of the half
+// in the save memory is empty. The code in the game is akloader/patches/ncard/bank.c
+typedef struct
+{
+  u32 bank[2]; //0: not used
+  u32 pages;   //of a block
+  u32 live;    //which half is in the save memory
+} TNCardBanks;
+
+typedef enum
+{
+  ENCardBankData,
+  ENCardBankEmpty,
+  ENCardBankBad //not complete, or can not be read
+} TNCardBank;
 
 bool ncardInit(void);  //once at the start of the menu, before the first access to files
 bool ncardFault(void);
@@ -51,6 +70,26 @@ bool ncardReadGame(u32 anOffset,u32* aBuffer);  //512 bytes, after ncardActivate
 // The save memory, KNCardSave bytes
 bool ncardReadSave(u8* aData);
 bool ncardWriteSave(const u8* aData,const u8* aCurrent); //only parts which are not the same. aCurrent can be NULL
+
+// Banks, KNCardSave bytes
+bool ncardBankValid(u32 aBank);
+TNCardBank ncardReadBank(u32 aBank,u8* aData);
+bool ncardEraseBank(u32 aBank);
+bool ncardWriteBank(u32 aBank,const u8* aData); //erases it, and checks the data
+bool ncardTestBank(u32 aBank,bool aUsed,u8* aWork); //a new one: writes two patterns, then erases it. aUsed: also if it is not empty
+
+enum //why the last function for a bank failed
+{
+  ENCardBankOk,
+  ENCardBankAddress,
+  ENCardBankMarked, //bad in the factory
+  ENCardBankUsed,
+  ENCardBankErase,  //status of the chip
+  ENCardBankBlank,  //not empty after it was erased
+  ENCardBankProgram,
+  ENCardBankVerify
+};
+u32 ncardBankError(u32* aPage); //page in the bank
 
 #ifdef __cplusplus
 }
