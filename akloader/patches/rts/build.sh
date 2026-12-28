@@ -3,12 +3,12 @@
 # and <card>/rts_engine.bin (menu)
 cd "$(dirname "$0")" || exit 1
 C=${1:-dstt}; P=arm-none-eabi-; OUT=../../arm9/data/$C; T=$(mktemp -d); mkdir -p $C
-# The menu for the EZ-Flash Parallel only fits with the compiler of BlocksDS, its files in the repository are made with it
-[ $C = ezp ] && P=${WONDERFUL_TOOLCHAIN:-/opt/wonderful}/toolchain/gcc-arm-none-eabi/bin/arm-none-eabi-
+# The menu for the EZ-Flash Parallel and EDGE only fits with the compiler of BlocksDS, their files in the repository are made with it
+case $C in ezp|edge) P=${WONDERFUL_TOOLCHAIN:-/opt/wonderful}/toolchain/gcc-arm-none-eabi/bin/arm-none-eabi-;; esac
 P=${CROSS:-$P}; command -v ${P}gcc > /dev/null || { echo "${P}gcc is missing"; exit 1; }
 F="-Os -ffreestanding -nostdlib -fomit-frame-pointer -fno-builtin -fno-tree-loop-distribute-patterns -fno-jump-tables -Wall -Wno-unused-function -DCARD_$C"
 set -e
-W=0x220d000; case $C in ezp|dspico|r4ds) W=0x220da00;; esac # see WORK in draw.h
+W=0x220d000; case $C in ezp|dspico|r4ds|edge) W=0x220da00;; esac # see WORK in draw.h
 ${P}gcc -c -mcpu=arm946e-s -mthumb-interwork -o $T/s.o stub.s
 ${P}gcc -c -mcpu=arm946e-s -mthumb -mthumb-interwork $F -fno-tree-dominator-opts -fno-ivopts -fno-tree-fre -o $T/c.o stub.c
 ${P}gcc -nostdlib -mcpu=arm946e-s -Wl,--use-blx,-Ttext=0,--build-id=none,-z,max-page-size=4,--no-warn-rwx-segments -T stub.ld -o $T/stub.elf $T/s.o $T/c.o

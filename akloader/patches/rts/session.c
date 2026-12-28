@@ -51,7 +51,7 @@ void sessionKeep(const SConfig* c)
 }
 
 // Timing of the card for data of the game, 0x40001a4. By CARD_ID, see KGameRomCtrl, KOrrHigh and KOrrLow in patches_da.cpp
-static const u32 timing[]={0xa1180000,0xa1416000,0xa1416000,0xa1446000,0xa1586000,0xa1416000};
+static const u32 timing[]={0xa1180000,0xa1416000,0xa1416000,0xa1446000,0xa1586000,0xa1416000,0xa1416000};
 #define TIMINGS (sizeof(timing)/sizeof(timing[0]))
 static bool replace(u32* p,u32 count,const u32* from,const u32* to)
 {

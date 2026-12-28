@@ -14,12 +14,18 @@
 #elif defined(CARD_dspico)
 #define CARD_STUB
 #include "card_dspico.h"
+#elif defined(CARD_edge)
+#define CARD_STUB
+#include "card_edge.h"
 #elif defined(CARD_ak2)
 #include "card_ak2.h"
 #elif defined(CARD_r4ds)
 #include "card_r4ds.h"
 #else
 #include "card_ace3dsp.h"
+#endif
+#ifndef CARD_SHIFT
+#define CARD_SHIFT(x) (x)
 #endif
 #ifndef CARD_READY
 #define CARD_READY 0x27586001
@@ -38,13 +44,13 @@ static void read(u32 sector,u32 count,u32 shift)
 #ifdef CARD_BLOCK // sectors come after each other there, shift is always 0. Up to 3 sectors more at the end do no harm
   for(;(s32)count>0;count-=4,sector+=4,p+=512) cardRead4(sector,MOVE_READ,p,4);
 #else
-  cardReadOpen(sector<<shift);
+  cardReadOpen(sector<<CARD_SHIFT(shift));
   while(1)
   {
     cardReadData(p);p+=128;
     if(!--count) break;
     ++sector;
-    cardReadNext(sector<<shift);
+    cardReadNext(sector<<CARD_SHIFT(shift));
   }
   cardReadStop();
 #endif
@@ -101,6 +107,8 @@ static void work(u32 action,SConfig* c,u32* frame)
   for(u32 ii=RTS_SWAP_SECTORS/4;ii;--ii,p+=512,sector+=4) cardWrite4(sector,(u32*)p,4);
 #elif defined(CARD_dspico)
   cardWriteAll(sector,p,RTS_SWAP_SECTORS); // shift is always 0
+#elif defined(CARD_edge)
+  cardWriteAll(sector,(u32*)p,RTS_SWAP_SECTORS,c->shift);
 #else
   cardWriteOpen(sector<<c->shift);
   for(u32 ii=RTS_SWAP_SECTORS;ii;--ii,p+=128,++sector) cardWriteData(sector<<c->shift,p);

@@ -62,13 +62,17 @@ void writeCard(u32 sector,const u32* p)
 }
 
 void readSector(u32 sector,u32* p) {readCard(cardSector(sector),p);}
+#ifndef CARD_SLOW
+#define CARD_SLOW true //for every memory card
+#endif
 #ifdef CARD_COMPARE
 // A read before the write. After a sector which is different the next ones are most likely different too: they are not read
 static u32 changed,compare[128];
 void writeSector(u32 sector,const u32* p)
 {
   sector=cardSector(sector);
-  if(changed) --changed;
+  if(!CARD_SLOW) ;
+  else if(changed) --changed;
   else
   {
     readCard(sector,compare);
@@ -85,7 +89,7 @@ static u32 trust,trusted;
 static void writeSectors(u32 sector,const u32* p,u32 count)
 {
   u32 ii=0;
-  if(shift) {for(;ii<count;++ii) writeSector(sector+ii,p+ii*128);return;}
+  if(shift||!CARD_SLOW) {for(;ii<count;++ii) writeSector(sector+ii,p+ii*128);return;}
   sector=cardSector(sector);
   if(trust) --trust;
   else
@@ -160,7 +164,7 @@ static void savePiece(u32 ii,const u32* p)
 
 static void save(u32 data,const u32* p,u32 sectors)
 {
-  while(sectors)
+  if(CARD_SLOW) while(sectors)
   {
     const u32 ii=PIECE(data),at=(data+PACK_SECTORS/2)%PACK_SECTORS;
     if(!at&&sectors>=PACK_SECTORS) {savePiece(ii,p);data+=PACK_SECTORS;p+=PACK_SECTORS*128;sectors-=PACK_SECTORS;continue;}
@@ -170,10 +174,11 @@ static void save(u32 data,const u32* p,u32 sectors)
     if(at==PACK_SECTORS-1) savePiece(ii,(const u32*)PACK_IN);
     ++data;p+=128;--sectors;
   }
-}
+  if(CARD_SLOW) return;
 #else
 static void save(u32 data,const u32* p,u32 sectors)
 {
+#endif
   for(;sectors;--sectors,++data,p+=128)
   {
     if(empty(p,128)) continue;
@@ -181,7 +186,6 @@ static void save(u32 data,const u32* p,u32 sectors)
     writeSector(DATA(data),p);
   }
 }
-#endif
 
 static void load(u32 data,u32* p,u32 sectors)
 {
@@ -779,8 +783,8 @@ static bool slotSave(u32 slot,SConfig* c) //true: sounds have to be started agai
   for(u32 ii=0;ii<7;++ii) if(ii!=2&&ii!=3) VRAM(ii)=r->vram[ii];
   clear(bitmap,3*128);clear(headers[slot].sector,128);
 #ifdef CARD_PACK
-  packEnd=0;packed=true;unpacked=0;
-  now.h.version=RTS_VERSION_PACKED;
+  packEnd=0;packed=CARD_SLOW;unpacked=0;
+  now.h.version=packed?RTS_VERSION_PACKED:RTS_VERSION;
 #else
   packed=false;
 #endif
@@ -895,6 +899,9 @@ void main9(u32 action,SConfig* c,u32* frame)
   const u32 held=c->held,wait=stopped(held);
   c->held=0; //is a part of the state
   shift=c->shift;left=0;saved=0;
+#ifdef CARD_SHIFT
+  cardShift=shift;shift=CARD_SHIFT(shift);
+#endif
   // most of DSi enhanced games start at 0x2004000, the loader is before them
   keepReset=false;
   if((u32)c<0x2000000) //most of the loader is in itcm, the rest is at the part of the stub for arm7

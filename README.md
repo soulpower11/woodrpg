@@ -8,7 +8,7 @@ authors of Wood. What is not included is listed in the changelog.
 - [blocksds/BUILDING.md](blocksds/BUILDING.md): how to build it with BlocksDS
 - [akloader/patches/rts/README.md](akloader/patches/rts/README.md): in-game menu with save states and cheats, off by default
 - [libiodstt/README.md](libiodstt/README.md): r4i-sdhc.com, DSTT and DSONE SDHC cards. The same for
-  [EZ-Flash Parallel](libioezp/README.md), [DSpico](libiodspico/README.md) and [Acekard 2 and its clones](libioak2/README.md)
+  [EZ-Flash Parallel](libioezp/README.md), [DSpico](libiodspico/README.md), [EDGE](libioedge/README.md) and [Acekard 2 and its clones](libioak2/README.md)
 - [blocksds/r4sdhc/README.md](blocksds/r4sdhc/README.md): program for the controller of R4 SDHC, N5, r4dsl.net and r4-dsl.net
 
 ## Supported cards
@@ -20,6 +20,7 @@ authors of Wood. What is not included is listed in the changelog.
 | SuperCard DSONE SDHC, DSONEi (not the first DSONE without SDHC) | `scfw`, `out-scfw/` | `SCFW.SC` | Yes |
 | EZ-Flash Parallel | `ezp`, `out-ezp/` | `EZDS.dat` | Yes, a few games |
 | DSpico | `dspico`, `out-dspico/` | `_picoboot.nds` | Yes, very few games |
+| EDGE of edge-ds.cn, not iEDGE or EDGEi | `edge`, `out-edge/` | `WOOD.NDS`, started from the menu of the card | Yes, few games |
 | Gateway Blue (blue DS card of the Gateway 3DS) | `gateway`, `out-gateway/` | `_DSMENU.DAT` | Yes |
 | Original R4 (the first one, memory cards up to 2 GB) | `r4`, `out-r4/` | `_DS_MENU.DAT` | Yes, very few games |
 | EX4DS | `ex4ds`, `out-ex4ds/` | `_DS_MENU.DAT` | **No** |
@@ -39,6 +40,8 @@ authors of Wood. What is not included is listed in the changelog.
 Back up your save files and old kernel files. Then copy the boot files from the table and the folder `__rpg` to the root of the memory card.
 **A file for another card can damage yours.**
 
+- **EDGE**: keep `EDGE.DAT` and its folders. Copy `WOOD.NDS` and `__rpg` to the root of the memory card and start `WOOD.NDS` from the menu of
+  the card. Do not rename it: going back to the menu from a game needs this name, see [libioedge/README.md](libioedge/README.md)
 - **DSpico**: the folder `_pico` also needs `picoLoader7.bin` and `picoLoader9.bin` of
   [Pico Loader](https://github.com/LNH-team/pico-loader/releases), see [libiodspico/README.md](libiodspico/README.md)
 - **R4 SDHC, N5, r4dsl.net, r4-dsl.net**: copy all boot files of the table, also over the stock ones. With the old files the stock kernel is back.

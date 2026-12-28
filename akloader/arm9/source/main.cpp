@@ -59,6 +59,8 @@
 #define _MENU_NAME "/r4.dat"
 #elif defined(_STORAGE_ezp)
 #define _MENU_NAME "/ezds.dat"
+#elif defined(_STORAGE_edge)
+#define _MENU_NAME "/wood.nds"
 #elif defined(_STORAGE_dspico)
 #define _MENU_NAME "/_picoboot.nds"
 #elif defined(_STORAGE_r4)
@@ -233,6 +235,9 @@ int main(void)
 #elif defined(_STORAGE_ezp)
                 static const char * sdPatch = "fat0:/__rpg/ezp_sd.dldi";
                 static const char * nandPatch = "fat0:/__rpg/ezp_sd.dldi";
+#elif defined(_STORAGE_edge)
+                static const char * sdPatch = "fat0:/__rpg/edge_sd.dldi";
+                static const char * nandPatch = "fat0:/__rpg/edge_sd.dldi";
 #elif defined(_STORAGE_dspico)
                 static const char * sdPatch = "fat0:/__rpg/dspico_sd.dldi";
                 static const char * nandPatch = "fat0:/__rpg/dspico_sd.dldi";

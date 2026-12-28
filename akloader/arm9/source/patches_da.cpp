@@ -460,7 +460,8 @@ void CDsPatcher::PatchDMA4(void)
         PatchMem(KArm9,s32(ii+1),(u32)iDmaFuncs.iFunc6);
       }
     }
-#if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
+#if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn) || defined(_STORAGE_edge)
+    // EDGE: games must not ask the card itself, Diamond waits forever then
     else if(!IsProtection()||0x004c5741==GameCodeAll()) //"World Ends with You, The"
     {
       //getcardid

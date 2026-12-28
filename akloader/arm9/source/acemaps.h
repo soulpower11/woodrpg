@@ -59,6 +59,8 @@ class CAceMap
 #define KERNEL_FILE "fat0:/r4.dat"
 #elif defined(_STORAGE_ezp)
 #define KERNEL_FILE "fat0:/ezds.dat"
+#elif defined(_STORAGE_edge)
+#define KERNEL_FILE "fat0:/wood.nds"
 #elif defined(_STORAGE_dspico)
 #define KERNEL_FILE "fat0:/_picoboot.nds"
 #else

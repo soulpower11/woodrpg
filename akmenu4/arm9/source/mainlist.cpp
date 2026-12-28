@@ -282,9 +282,9 @@ bool cMainList::enterDir( const std::string & dirName )
               dbg_printf( "%s: %s %s\n", (st.st_mode & S_IFDIR ? " DIR" : "FILE"), longFilename, extName.c_str() );
               bool showThis=(st.st_mode & S_IFDIR)?(strcmp(longFilename,".")&&strcmp(longFilename,"..")):extnameFilter( extNames, extName );
               showThis=showThis&&(_showAllFiles||gs().showHiddenFiles||!(attr&ATTRIB_HID));
-#if defined(_STORAGE_dspico) || defined(_STORAGE_ak2)
+#if defined(_STORAGE_dspico) || defined(_STORAGE_ak2) || defined(_STORAGE_edge)
               // the kernel can not start itself from here
-              if(!_showAllFiles&&!gs().showHiddenFiles&&dirName=="fat0:/"&&(!strcasecmp(longFilename,"_picoboot.nds")||!strcasecmp(longFilename,"akmenu4.nds"))) showThis=false;
+              if(!_showAllFiles&&!gs().showHiddenFiles&&dirName=="fat0:/"&&(!strcasecmp(longFilename,"_picoboot.nds")||!strcasecmp(longFilename,"akmenu4.nds")||!strcasecmp(longFilename,"wood.nds"))) showThis=false;
 #endif
 
               // 如果有后缀名，或者是个目录，就push进去

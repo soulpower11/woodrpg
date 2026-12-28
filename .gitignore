@@ -15,6 +15,7 @@ build/
 /out-scfw/
 /out-ezp/
 /out-dspico/
+/out-edge/
 /out-ex4ds/
 /out-ak2/
 /out-ak2clone/
@@ -36,6 +37,7 @@ build/
 /blocksds/build-amaze3ds/
 /blocksds/build-edgei/
 /blocksds/build-dspico/
+/blocksds/build-edge/
 /blocksds/build-ezp/
 /blocksds/build-scfw/
 __pycache__/
@@ -56,13 +58,16 @@ __pycache__/
 /dldi/dstt_sd/game.dldi
 /dldi/ezp_sd/game.dldi
 /dldi/dspico_sd/game.dldi
+/dldi/edge_sd/game.dldi
 /dldi/ak2_sd/game.dldi
 /akloader/arm7/dstt/
 /akloader/arm9/dstt/
 /akloader/arm7/ezp/
 /akloader/arm9/ezp/
 /akloader/arm7/dspico/
+/akloader/arm7/edge/
 /akloader/arm7/ak2/
 /akloader/arm9/ak2/
 /akloader/arm9/dspico/
+/akloader/arm9/edge/
 akloader/arm9/data/*/driver.bin

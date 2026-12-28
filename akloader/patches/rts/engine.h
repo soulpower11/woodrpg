@@ -4,6 +4,8 @@
 #include "card_ezp.h"
 #elif defined(CARD_dspico)
 #include "card_dspico.h"
+#elif defined(CARD_edge)
+#include "card_edge.h"
 #elif defined(CARD_ak2)
 #include "card_ak2.h"
 #elif defined(CARD_r4ds)

@@ -3,6 +3,7 @@
 usage: pack.py menu.nds code
 Without code only the start address is changed, for cards which start a normal .nds file (TTMENU.DAT of DSTT, SCFW.SC of DSONE SDHC).
 With an address after it the program is loaded and started there. Code - changes the timing of the card too, but not the name (EZDS.dat of EZ-Flash Parallel).
+Code edge: address and header as in other homebrew, for a start from the menu of the EDGE.
 Code ak2: header as in all kernels which are known to work on Acekard 2, R4iTT and their relatives. The card with the label
 r4ids.com clears the first 16 bytes of the arm7 program before it runs (seen in a test on the card), so there is empty space in front of it."""
 import struct,sys
@@ -16,6 +17,16 @@ def main():
   path=sys.argv[1];code=sys.argv[2] if len(sys.argv)>2 else None;start=int(sys.argv[3],0) if len(sys.argv)>3 else None
   d=bytearray(open(path,'rb').read())
   offset,real,base,size=struct.unpack_from('<4I',d,0x20)
+  if code=='edge':
+      # the menu of the EDGE stops with "data abort" when the program is loaded to another address
+      front=base-0x2000000;more=(front+0x1ff)&~0x1ff
+      d[offset:offset+size]=bytes(front)+d[offset:offset+size]+bytes(more-front)
+      for at in (0x30,0x40,0x48,0x68,0x80):
+          v=struct.unpack_from('<I',d,at)[0]
+          if v: struct.pack_into('<I',d,at,v+more)
+      base=0x2000000;size+=front
+      struct.pack_into('<2I',d,0x28,base,size);struct.pack_into('<2I',d,0x60,0x00586000,0x001808f8);struct.pack_into('<H',d,0x6c,0x51e)
+      code=None;real=base # the start address stays as it is, in front of it is empty space
   entry=real
   if start:
       # Some cards want this address for the load and the start of the program. Everything before the real start is empty:

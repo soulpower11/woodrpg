@@ -9,7 +9,7 @@ OBJCOPY	:= $(PREFIX)objcopy
 
 STORAGE	?= ace3dsp
 # code of the Ace3DS+ version is used for all cards, driver is different
-CARD	:= $(strip $(filter dstt ezp dspico r4ds ak2,$(STORAGE)))
+CARD	:= $(strip $(filter dstt ezp dspico r4ds ak2 edge,$(STORAGE)))
 TOP	:= ..
 B	?= build
 IO	:= $(TOP)/libio$(STORAGE:r4ds=r4)
@@ -64,6 +64,8 @@ else ifeq ($(CARD),ezp)
 all: $(B)/EZDS.dat
 else ifeq ($(CARD),dspico)
 all: $(B)/_picoboot.nds
+else ifeq ($(CARD),edge)
+all: $(B)/WOOD.NDS
 else ifeq ($(CARD),ak2)
 all: $(B)/ak2.done
 else ifeq ($(KERNEL),r4sdhc)
@@ -145,6 +147,12 @@ $(B)/_picoboot.nds: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@echo "  PACK    $@"
 	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;dspico;built with BlocksDS" > /dev/null
 	@python3 pack.py $@ -
+
+# EDGE: started from the menu of the card like other homebrew
+$(B)/WOOD.NDS: $(B)/arm9.elf $(B)/arm7.elf pack.py
+	@echo "  PACK    $@"
+	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x4000 -b $(TOP)/akmenu4/akmenu4.bmp "Wood R.P.G.;EDGE;built with BlocksDS" > /dev/null
+	@python3 pack.py $@ edge
 
 # Acekard 2 and clones: not encrypted, two files with different start addresses, build_blocksds.sh takes the ones for the card. _DS_MENU.DAT is for the cards of today:
 # most of them take any address, r4ids.cn only 0x2000800, r4dspro.com 0x2000450 and Amaze3DS 0x2000000. AKMENU4.NDS is for Acekard 2,

@@ -1,6 +1,6 @@
 # Save states (real time save)
 
-In-game menu with four slots for each game and one for quick keys, cards r4i-sdhc.com (`dstt`), Ace3DS+ (`ace3dsp`), EZ-Flash Parallel (`ezp`), DSpico (`dspico`), original R4 (`r4ds`)
+In-game menu with four slots for each game and one for quick keys, cards r4i-sdhc.com (`dstt`), Ace3DS+ (`ace3dsp`), EZ-Flash Parallel (`ezp`), DSpico (`dspico`), EDGE (`edge`), original R4 (`r4ds`)
 and Acekard 2 / R4iTT (`ak2`),
 also in DSi enhanced games (Pokemon Black 2 works on real cards).
 
@@ -69,7 +69,7 @@ Not in a state, because the hardware can not read it: scroll and windows of sub 
 settings (viewport, toon and edge colors). Games write most of them again soon.
 
 A write takes long on EZ-Flash Parallel, original R4 and R4 SDHC, so states are compressed there (`pack.c`, version 4 in the header of a slot): pieces of 8 KB,
-and groups of four of them have a fixed place. So what has not changed stays where it is, and is not written again (`cardWrite4` in `card_ezp.h`, `CARD_COMPARE` in `card_r4ds.h`). All cards can load both kinds.
+and groups of four of them have a fixed place. So what has not changed stays where it is, and is not written again (`cardWrite4` in `card_ezp.h`, `CARD_COMPARE` in `card_r4ds.h`). EDGE does this only for memory cards without SDHC (`CARD_SLOW`). All cards can load both kinds.
 
 `build.sh <card>` builds both parts. `card_*.h` has the commands of a card. The list of registers and the order of the steps follow
 [DSInGameMenu](https://github.com/juanpernett1299/DSInGameMenu) by Juan David Pernett (zlib license).
