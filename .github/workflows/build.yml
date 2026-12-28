@@ -108,7 +108,7 @@ jobs:
         run: |
           mkdir packages
           [ "$CARD" = ace3dsp ] && OUT=out || OUT=out-$CARD
-          [ "$WHAT" = Wood ] || { OUT=out-loader-$CARD; cp woodloader/README.md woodloader/use_woodloader.py license.txt "$OUT"; }
+          [ "$WHAT" = Wood ] || { OUT=out-loader-$CARD; cp woodloader/README.md "$OUT"; }
           (cd "$OUT" && zip -qr "../packages/$PACKAGE" .)
           find "packages/$PACKAGE" "$OUT" -maxdepth 1 -type f -exec sha256sum {} + | tee "packages/$CARD.sha256"
       - uses: actions/upload-artifact@v4

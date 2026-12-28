@@ -73,7 +73,7 @@ Cheats come from the launcher. The in-game menu shows the ones in the `usrcheat.
 
 | What you see | What to do |
 |---|---|
-| No yellow "Loading" | The launcher uses another loader |
+| No yellow "Loading", or no version below it | The launcher uses another loader or an old one, see [use it in a launcher](#use-it-in-a-launcher) |
 | White or black screen when a game starts | Is it the zip for your card? |
 | L + R + SELECT does nothing | Save states are off, see [settings](#settings), or `woodStates.bin` is missing |
 | "No save states for this start" | There is less than 30 MB of free space, or it is in too many pieces. Free some, or copy the files to the computer, format the memory card and copy them back |
@@ -93,7 +93,18 @@ The interface is the one of [Pico Loader](https://github.com/LNH-team/pico-loade
 | `/_pico/picoLoader9.bin` | `/__rpg/woodloader9.bin` |
 | `/_pico/picoLoader7.bin` | `/__rpg/woodloader7.bin` |
 
-The names have the same length. So `use_woodloader.py` in the zip can change them in finished launchers: put it in the root of the memory card and start it. `-r .` changes them back.
+It can also have both: Pico Loader and Wood Loader as two entries in its settings.
+
+**Until your launcher supports Wood Loader**, copy the two files into `_pico` with the names of Pico Loader, and leave the ones in `__rpg` where they are:
+
+| Copy | to |
+|---|---|
+| `__rpg/woodloader9.bin` | `_pico/picoLoader9.bin` |
+| `__rpg/woodloader7.bin` | `_pico/picoLoader7.bin` |
+
+Do it again for each new version of Wood Loader, and keep a copy of the files of Pico Loader. All launchers which use Pico Loader then get Wood Loader. To go back, put the files of Pico Loader there again.
+
+DSpico: the card itself starts with these two files in `_pico`, and this is not tested with the ones of Wood Loader. Wait there until your launcher supports it.
 
 If your launcher has nothing yet, this is what it has to do:
 
@@ -137,3 +148,7 @@ If you want save states in your own settings, write `savestates` as in [settings
 ## Build
 
 `./build_blocksds.sh dstt loader` makes `out-loader-dstt/`. The names of the other cards are at the top of `build_blocksds.sh`.
+
+## License and source
+
+GPL3, see [license.txt](https://github.com/soulpower11/woodrpg/blob/main/license.txt). The source code is in [this repo](https://github.com/soulpower11/woodrpg/tree/main).

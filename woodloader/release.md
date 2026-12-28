@@ -37,14 +37,33 @@ Not there yet: settings for a single game, DSiWare.
 The ones with No are only tested in an emulator. Please report if they work.
 
 - R4i SDHC with V2.10T or V2.20T on the label: use the r4i-sdhc zip, not the R4SDHC one
+- DSpico: the card itself starts with these two files in `_pico`, and this is not tested with the ones of Wood Loader. Wait there until your launcher supports it
 - Clones of Acekard 2: the [Wood releases](https://github.com/soulpower11/woodrpg/releases) have a list of them. **Never use a file for DSTT or r4i-sdhc.com on these cards or on R4DSPro**, it can break them for good
 
 ## Installation
 
 1. Download the zip for your card, see the table.
-2. Unpack the zip into the root of the memory card. Your menu must be there already.
-3. Start `use_woodloader.py` there. It needs [Python 3](https://www.python.org/downloads/) and changes the menus it finds.
-4. AKMenu-Next and TWiLight Menu++: set "Game Loader" to Pico-Loader (pico).
-5. Start a game from the menu. "Loading" in yellow means that Wood Loader is at work.
+2. Unpack it into the root of the memory card. Your launcher must be there already.
+
+**If your launcher supports Wood Loader**, choose it in the settings of the launcher. No launcher has this yet.
+
+**If your launcher supports Pico Loader**, you can use Wood Loader in its place now:
+
+1. Keep a copy of `picoLoader9.bin` and `picoLoader7.bin` in `_pico`, if you have them.
+2. Copy these two files. Leave the ones in `__rpg` where they are, they are needed there too:
+
+   | Copy | to |
+   |---|---|
+   | `__rpg/woodloader9.bin` | `_pico/picoLoader9.bin` |
+   | `__rpg/woodloader7.bin` | `_pico/picoLoader7.bin` |
+
+3. Choose Pico Loader in the launcher. AKMenu-Next and TWiLight Menu++: set "Game Loader" to Pico-Loader (pico). Pico Launcher has nothing to set.
+4. Start a game. "Loading" in yellow with "Wood Loader 1.0" below it means that it works.
+
+Copy the two files again for each new version of Wood Loader. To go back, put the files of Pico Loader there again.
 
 **More is in `README.md` in the zip**: settings, saves, cheats, problems, and how a launcher can use Wood Loader.
+
+## License and source
+
+GPL3, see [license.txt](https://github.com/soulpower11/woodrpg/blob/woodLoader-1.0/license.txt). The source code is in [this repo](https://github.com/soulpower11/woodrpg/tree/woodLoader-1.0).
