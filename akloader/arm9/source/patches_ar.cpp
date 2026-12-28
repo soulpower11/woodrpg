@@ -20,6 +20,7 @@
 #include "patches.h"
 #include "dbgtool.h"
 #include "reset.h"
+#include "pico.h"
 #include <fcntl.h>
 #include <unistd.h>
 
@@ -100,7 +101,12 @@ u32 CPatcher::LoadARCodeTable(u32 aPatchEntry7,u32 aPatchEntry7End)
   u32* ccode=(u32*)0x06040000;
 #if defined(_STORAGE_ace3dsp)
   u32 cheatCount=0;
+#if defined(_PICO)
+  int fc=picoCheatFile()?open(picoCheatFile(),O_RDONLY):-1;
+  if(!picoCheatFile()) cheatCount=picoCheats(ccode,ccode+0x10000);
+#else
   int fc=open("fat0:/__rpg/cheats/usrcheat.dat",O_RDONLY);
+#endif
   if(fc>=0)
   {
     CCheatFile file(fc,iCheatOffset,iCheatSize);

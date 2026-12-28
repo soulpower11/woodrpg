@@ -1,0 +1,50 @@
+The game loader of Wood R.P.G. for other menus: [Pico Launcher](https://github.com/LNH-team/pico-launcher), [AKMenu-Next](https://github.com/coderkei/akmenu-next) and [TWiLight Menu++](https://github.com/DS-Homebrew/TWiLightMenu). This is not made by the authors of these menus or of Pico Loader, so please do not report problems to them.
+
+**It has the in-game menu of Wood** with save states, cheats, Reset and Exit. Hold SELECT while a game starts and turn it on, then press L + R + SELECT in the game. The first start of each game makes a file of about 30 MB.
+
+**First version.** Tested on a real card: r4i-sdhc.com with AKMenu-Next, the in-game menu too. All other cards and TWiLight Menu++ are tested only in an emulator. The default theme of TWiLight Menu++ stops there when a game starts, with Pico Loader too: use its Wood theme if this happens. Make a backup of your saves.
+
+What works: games, saves, cheats, save states, homebrew, and L + R + A + B + DOWN goes back to the menu.
+Not there yet: settings for a single game, DSiWare.
+
+## Supported cards
+
+**A file for another card can damage yours**, so look at the name on the card first.
+
+| Card | File | Tested on a real card |
+|---|---|---|
+| r4i-sdhc.com | `woodLoader_1.0_r4i-sdhc.zip` | Yes |
+| DSTT | `woodLoader_1.0_DSTT.zip` | No |
+| SuperCard DSONE SDHC, DSONEi | `woodLoader_1.0_DSONE_SDHC.zip` | No |
+| Ace3DS+, R4iLS | `woodLoader_1.0_Ace3DS.zip` | No |
+| Gateway Blue (blue DS card of the Gateway 3DS) | `woodLoader_1.0_Gateway_Blue.zip` | No |
+| EX4DS | `woodLoader_1.0_EX4DS.zip` | No |
+| EZ-Flash Parallel | `woodLoader_1.0_EZ-Flash_Parallel.zip` | No |
+| DSpico | `woodLoader_1.0_DSpico.zip` | No |
+| EDGE (edge-ds.cn), not iEDGE or EDGEi | `woodLoader_1.0_EDGE.zip` | No |
+| EDGEi | `woodLoader_1.0_EDGEi.zip` | No |
+| CycloDS Evolution, not iEvolution | `woodLoader_1.0_CycloDS_Evolution.zip` | No |
+| Original R4 (the first one, memory cards up to 2 GB) | `woodLoader_1.0_R4.zip` | No |
+| R4 SDHC (r4sdhc.com, ndslr4.com) | `woodLoader_1.0_R4SDHC.zip` | No |
+| N5 (dsn5.com) | `woodLoader_1.0_N5.zip` | No |
+| r4dsl.net, r4-dsl.net | `woodLoader_1.0_r4dsl.net.zip` | No |
+| Acekard 2 / 2.1 / 2i | `woodLoader_1.0_Acekard2.zip` | No |
+| r4ids.cn | `woodLoader_1.0_r4ids.cn.zip` | No |
+| R4iTT and other clones of Acekard 2 | `woodLoader_1.0_Acekard2_Clones.zip` | No |
+| Amaze3DS | `woodLoader_1.0_Amaze3DS.zip` | No |
+| R4DSPro (r4dspro.com) | `woodLoader_1.0_R4DSPro.zip` | No |
+
+The ones with No are only tested in an emulator. Please report if they work.
+
+- R4i SDHC with V2.10T or V2.20T on the label: use the r4i-sdhc zip, not the R4SDHC one
+- Clones of Acekard 2: the [Wood releases](https://github.com/soulpower11/woodrpg/releases) have a list of them. **Never use a file for DSTT or r4i-sdhc.com on these cards or on R4DSPro**, it can break them for good
+
+## Installation
+
+1. Download the zip for your card, see the table.
+2. Unpack the zip into the root of the memory card. Your menu must be there already.
+3. Start `use_woodloader.py` there. It needs [Python 3](https://www.python.org/downloads/) and changes the menus it finds.
+4. AKMenu-Next and TWiLight Menu++: set "Game Loader" to Pico-Loader (pico).
+5. Start a game from the menu. "Loading" in yellow means that Wood Loader is at work.
+
+**More is in `README.md` in the zip**: settings, saves, cheats, problems, and how a launcher can use Wood Loader.

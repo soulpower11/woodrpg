@@ -73,3 +73,4 @@ __pycache__/
 /akloader/arm9/dspico/
 /akloader/arm9/edge/
 akloader/arm9/data/*/driver.bin
+/out-loader-*/

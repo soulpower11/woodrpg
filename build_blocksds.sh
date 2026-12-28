@@ -1,9 +1,10 @@
 #!/bin/sh
-# Usage: ./build_blocksds.sh [card]   card: ace3dsp (Ace3DS+ / R4iLS, default), gateway (Gateway Blue), r4 (original R4), dstt (r4i-sdhc.com),
+# Usage: ./build_blocksds.sh [card] [loader]   card: ace3dsp (Ace3DS+ / R4iLS, default), gateway (Gateway Blue), r4 (original R4), dstt (r4i-sdhc.com),
 #   ttmenu (original DSTT), scfw (SuperCard DSONE SDHC, DSONEi), ezp (EZ-Flash Parallel)
 #   dspico (DSpico), ex4ds (EX4DS), edge (EDGE), cyclods (CycloDS Evolution)
 #   ak2 (Acekard 2 / 2.1 / 2i), r4ids (r4ids.cn), ak2clone (R4iTT and others with BL2CK OS)
 #   amaze3ds (Amaze3DS), edgei (EDGEi), r4dspro (r4dspro.com), r4sdhc (r4sdhc.com, ndslr4.com), r4dsl (r4dsl.net, r4-dsl.net) or n5 (dsn5.com)
+# loader: only the game loader, for other menus such as Pico Launcher (see woodloader/README.md). Result: out-loader-<card>/
 # Builds the game loader (arm-none-eabi-gcc, newlib), the menu (BlocksDS) and folder __rpg.
 # BLOCKSDS and WONDERFUL_TOOLCHAIN may be set. bdftopcf is needed for the fonts.
 # Result: out/ (or out-gateway/, out-r4/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/, out-edge/, out-cyclods/, out-ex4ds/, out-ak2/, out-r4ids/, out-ak2clone/, out-amaze3ds/, out-edgei/, out-r4dspro/, out-r4sdhc/, out-r4dsl/, out-n5/) with the kernel files and __rpg, ready for the memory card
@@ -42,11 +43,28 @@ for d in libunds libelm libio$IO; do make -s -C $d; done
 # driver for homebrew: a file of it is in __rpg, the loader has its own for a card with a file for other hardware
 DRIVER=dldi/${CARD}_sd; [ "$KERNEL" = r4sdhc ] && DRIVER=dldi/r4sdhc_sd # the original R4 has its own
 env -u DEVKITARM -u DEVKITPRO -u TARGET -u STORAGE make -s -C $DRIVER
+DLDI=${CARD}_sd; [ $CARD = r4ds ] && DLDI=r4_sd; [ "$KERNEL" = r4dspro ] && DLDI=ak2_sd_singlewrite; [ "$KERNEL" = r4sdhc ] && DLDI=r4sdhc_sd; [ "$KERNEL" = cyclods ] && DLDI=cyclods_sd # names are in akloader/arm9/source/main.cpp
 cp $DRIVER/game.dldi akloader/arm9/data/$([ "$KERNEL" = cyclods ] && echo cyclods || echo $CARD)/driver.bin
 export TARGET=akloader
-# dstt, ttmenu and scfw use the same folders, ace3dsp, gateway and ex4ds too
+# dstt, ttmenu and scfw use the same folders, ace3dsp, gateway and ex4ds too, and the loader for other menus
 rm -rf akloader/arm9/$CARD akloader/arm7/$CARD
+if [ "$2" = loader ]; then
+  KEY= # the reset reads files as the card starts them: encrypted on some, the keys are in blocksds/Makefile
+  case $CARD-$KERNEL in ace3dsp-|ace3dsp-gateway) KEY=0x4002;; ace3dsp-ex4ds|r4ds-) KEY=0x484a;; esac
+  export PICO=1 PICO_VERSION=$(cat woodloader/version.txt); [ $OUT = out ] && OUT=out-loader-ace3dsp || OUT=out-loader-${OUT#out-}
+else
+  unset PICO
+fi
 make -s -C akloader/arm9; make -s -C akloader/arm7
+if [ "$2" = loader ]; then
+  rm -rf $OUT/__rpg; mkdir -p $OUT/__rpg
+  sh woodloader/build.sh akloader/arm9/$CARD/akloader.arm9 akloader/arm7/$CARD/akloader.arm7 $OUT/__rpg $KEY
+  sh woodloader/states/build.sh $P/$OUT/__rpg
+  cp $DRIVER/game.dldi $OUT/__rpg/$DLDI.dldi
+  python3 savesize/make_savesize.py $OUT/__rpg/savesize.bin
+  rm -rf akloader/arm9/$CARD akloader/arm7/$CARD # not for the menu
+  echo "done: $OUT/"; exit 0
+fi
 env -u DEVKITARM -u DEVKITPRO -u TARGET make -C blocksds B=$BUILD
 
 # folder __rpg, same content as in the makefile of Wood R.P.G. 1.25, with the driver of this card
@@ -58,7 +76,6 @@ for f in $FILES; do cp blocksds/$BUILD/$f $OUT/; done
 for f in $FILES; do case $f in _DS_MENU.INI|_AX_MENU.DAT|_R4__III.DAT) ;; *) python3 blocksds/label.py $OUT/$f ${KERNEL:-$CARD};; esac; done # Wood finds itself by it
 cp fonts/*.pcf $OUT/__rpg/fonts/
 cp -r ui language $OUT/__rpg/
-DLDI=${CARD}_sd; [ $CARD = r4ds ] && DLDI=r4_sd; [ "$KERNEL" = r4dspro ] && DLDI=ak2_sd_singlewrite; [ "$KERNEL" = r4sdhc ] && DLDI=r4sdhc_sd; [ "$KERNEL" = cyclods ] && DLDI=cyclods_sd # names are in akloader/arm9/source/main.cpp
 cp $DRIVER/game.dldi $OUT/__rpg/$DLDI.dldi
 python3 savesize/make_savesize.py $OUT/__rpg/savesize.bin
 echo "done: $OUT/"

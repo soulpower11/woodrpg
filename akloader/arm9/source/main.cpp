@@ -72,6 +72,7 @@
 #include "acemaps.h"
 #endif
 #include "../../share/kernelfile.h"
+#include "pico.h"
 static bool isKernel(const char* filename)
 {
 #if defined(KERNEL_ID)
@@ -163,6 +164,9 @@ int main(void)
 
     initMsg();
     showMsg( MSGID_LOADING, MSG_COLOR );
+#if defined(_PICO)
+    picoVersion();
+#endif
 
     videoSetModeSub(MODE_0_2D | DISPLAY_BG0_ACTIVE );    //sub bg 2 will be used to print text
     vramSetBankH( VRAM_H_SUB_BG );    // 32k
@@ -210,9 +214,18 @@ int main(void)
 #elif defined(_STORAGE_r4) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
     ALIGN(4) char savename[MAX_FILENAME_LENGTH];
     memset( savename, 0, MAX_FILENAME_LENGTH );
+#if defined(_PICO)
+    if( !picoStart(filename,savename,patchParams) ) {
+        showMsg( MSGID_SYS_FILE_MISSING, MSG_COLOR );
+        return 1;
+    }
+    picoSaveFile(filename,savename,patchParams);
+    picoStates(filename,savename,patchParams);
+#else
     memcpy(filename,(void*)0x23fda00,MAX_FILENAME_LENGTH);
     memcpy(savename,(void*)(0x23fda00+MAX_FILENAME_LENGTH),MAX_FILENAME_LENGTH);
     memcpy(patchParams,(u32*)0x23fd900,sizeof(patchParams));
+#endif
 #endif
 #if defined(_STORAGE_r4) || defined(_STORAGE_r4idsn)
     patchParams[0]&=~(PATCH_DOWNLOAD_PLAY|PATCH_PROTECTION);
@@ -317,6 +330,10 @@ int main(void)
                     memcpy(next+3,savename+4,length-3);
                     __system_argv->length+=length;
                   }
+#endif
+#if defined(_PICO)
+                  __system_argv->commandLine[__system_argv->length++]=0;
+                  __system_argv->length+=picoArguments(__system_argv->commandLine+__system_argv->length);
 #endif
                 }
 #if defined(_STORAGE_ace3dsp)

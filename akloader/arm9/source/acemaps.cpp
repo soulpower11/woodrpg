@@ -9,6 +9,7 @@
 */
 
 #if defined(_STORAGE_ace3dsp)
+#include "pico.h"
 #include "acemaps.h"
 #if defined(_STORAGE_dstt)
 extern "C" u32 SCDSSDHC_IsSDHC(void);
@@ -89,6 +90,9 @@ bool CAceMap::Build(const char* aPath,u32 aPairs,TPieces aPieces)
 
 bool CAceMap::BuildKernel(void)
 {
+#if defined(_PICO) // reset goes to the launcher: this file starts it, see woodloader/README.md
+  if(Build(PICO_RETURN_FILE,KPairsReset,EFail)) return true;
+#endif
 #if defined(KERNEL_ID)
 #if defined(KERNEL_FILE_2)
   const char* name=findWoodFile(KERNEL_FILE,KERNEL_FILE_2);

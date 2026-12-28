@@ -7,6 +7,7 @@ authors of Wood. What is not included is listed in the changelog.
 - [CHANGELOG.md](CHANGELOG.md): 1.62 to 1.65.3
 - [blocksds/BUILDING.md](blocksds/BUILDING.md): how to build it with BlocksDS
 - [akloader/patches/rts/README.md](akloader/patches/rts/README.md): in-game menu with save states and cheats, off by default
+- [woodloader/README.md](woodloader/README.md): Wood Loader, the game loader for other launchers: how it works and how a launcher can use it. It has its own releases
 - [libiodstt/README.md](libiodstt/README.md): r4i-sdhc.com, DSTT and DSONE SDHC cards. The same for
   [EZ-Flash Parallel](libioezp/README.md), [DSpico](libiodspico/README.md), [EDGE and CycloDS Evolution](libioedge/README.md) and [Acekard 2 and its clones](libioak2/README.md)
 - [blocksds/r4sdhc/README.md](blocksds/r4sdhc/README.md): program for the controller of R4 SDHC, N5, r4dsl.net and r4-dsl.net

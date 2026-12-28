@@ -115,6 +115,8 @@ static const DISC_INTERFACE* disk=NULL;
 
 DSTATUS disk_initialize(BYTE drv)
 {
+  size_t ii;
+  for(ii=0;ii<CACHE_SIZE;++ii) if(_cache[ii].drive==drv) _cache[ii].valid=FALSE; // an other program could have written since the last mount
   switch(drv)
   {
     case NAND:
