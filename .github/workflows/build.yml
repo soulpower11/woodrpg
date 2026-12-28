@@ -13,6 +13,10 @@ on:
         description: Pre-release, not shown as the newest version
         type: boolean
         default: false
+      draft:
+        description: Make a draft of the release, without it only the packages
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -21,7 +25,7 @@ env:
   IMAGE: skylyrac/blocksds:slim-v2.1.0
 
 jobs:
-  build:
+  version:
     runs-on: ubuntu-24.04
     outputs:
       version: ${{ steps.version.outputs.version }}
@@ -36,6 +40,40 @@ jobs:
           part() { sed -n "s/^#define AKMENU_VRESION_$1 \"\(.*\)\".*/\1/p" akmenu4/arm9/source/version.h; }
           echo "version=$(part MAIN).$(part SUB)" >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  # each card on its own machine, all at the same time
+  card:
+    needs: version
+    name: ${{ matrix.card }}
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {card: ace3dsp, zip: Ace3DS}
+          - {card: gateway, zip: Gateway_Blue}
+          - {card: r4, zip: R4}
+          - {card: dstt, zip: r4i-sdhc}
+          - {card: ttmenu, zip: DSTT}
+          - {card: scfw, zip: DSONE_SDHC}
+          - {card: ezp, zip: EZ-Flash_Parallel}
+          - {card: dspico, zip: DSpico}
+          - {card: edge, zip: EDGE}
+          - {card: cyclods, zip: CycloDS_Evolution}
+          - {card: ex4ds, zip: EX4DS}
+          - {card: ak2, zip: Acekard2}
+          - {card: r4ids, zip: r4ids.cn}
+          - {card: ak2clone, zip: Acekard2_Clones}
+          - {card: amaze3ds, zip: Amaze3DS}
+          - {card: edgei, zip: EDGEi}
+          - {card: r4dspro, zip: R4DSPro}
+          - {card: r4sdhc, zip: R4SDHC}
+          - {card: r4dsl, zip: r4dsl.net}
+          - {card: n5, zip: N5}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.commit }}
       - name: Compiler of the loader, fonts
         run: |
           sudo apt-get update
@@ -46,77 +84,66 @@ jobs:
           sudo docker cp blocksds:/opt/wonderful /opt/wonderful
           sudo ln -s /opt/wonderful/thirdparty/blocksds /opt/blocksds
       - name: Build
-        run: |
-          ./build_blocksds.sh ace3dsp
-          ./build_blocksds.sh gateway
-          ./build_blocksds.sh r4
-          ./build_blocksds.sh dstt
-          ./build_blocksds.sh ttmenu
-          ./build_blocksds.sh scfw
-          ./build_blocksds.sh ezp
-          ./build_blocksds.sh dspico
-          ./build_blocksds.sh edge
-          ./build_blocksds.sh cyclods
-          ./build_blocksds.sh ex4ds
-          ./build_blocksds.sh ak2
-          ./build_blocksds.sh r4ids
-          ./build_blocksds.sh ak2clone
-          ./build_blocksds.sh amaze3ds
-          ./build_blocksds.sh edgei
-          ./build_blocksds.sh r4dspro
-          ./build_blocksds.sh r4sdhc
-          ./build_blocksds.sh r4dsl
-          ./build_blocksds.sh n5
-      - name: Packages
+        run: ./build_blocksds.sh ${{ matrix.card }}
+      - name: Package
+        shell: bash # stops at an error in front of "|" too
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          CARD: ${{ matrix.card }}
+          PACKAGE: Wood_${{ needs.version.outputs.version }}_${{ matrix.zip }}.zip
         run: |
           mkdir packages
-          (cd out && zip -qr "../packages/Wood_${VERSION}_Ace3DS.zip" .)
-          (cd out-gateway && zip -qr "../packages/Wood_${VERSION}_Gateway_Blue.zip" .)
-          (cd out-r4 && zip -qr "../packages/Wood_${VERSION}_R4.zip" .)
-          (cd out-dstt && zip -qr "../packages/Wood_${VERSION}_r4i-sdhc.zip" .)
-          (cd out-ttmenu && zip -qr "../packages/Wood_${VERSION}_DSTT.zip" .)
-          (cd out-scfw && zip -qr "../packages/Wood_${VERSION}_DSONE_SDHC.zip" .)
-          (cd out-ezp && zip -qr "../packages/Wood_${VERSION}_EZ-Flash_Parallel.zip" .)
-          (cd out-dspico && zip -qr "../packages/Wood_${VERSION}_DSpico.zip" .)
-          (cd out-edge && zip -qr "../packages/Wood_${VERSION}_EDGE.zip" .)
-          (cd out-cyclods && zip -qr "../packages/Wood_${VERSION}_CycloDS_Evolution.zip" .)
-          (cd out-ex4ds && zip -qr "../packages/Wood_${VERSION}_EX4DS.zip" .)
-          (cd out-ak2 && zip -qr "../packages/Wood_${VERSION}_Acekard2.zip" .)
-          (cd out-r4ids && zip -qr "../packages/Wood_${VERSION}_r4ids.cn.zip" .)
-          (cd out-ak2clone && zip -qr "../packages/Wood_${VERSION}_Acekard2_Clones.zip" .)
-          (cd out-amaze3ds && zip -qr "../packages/Wood_${VERSION}_Amaze3DS.zip" .)
-          (cd out-edgei && zip -qr "../packages/Wood_${VERSION}_EDGEi.zip" .)
-          (cd out-r4dspro && zip -qr "../packages/Wood_${VERSION}_R4DSPro.zip" .)
-          (cd out-r4sdhc && zip -qr "../packages/Wood_${VERSION}_R4SDHC.zip" .)
-          (cd out-r4dsl && zip -qr "../packages/Wood_${VERSION}_r4dsl.net.zip" .)
-          (cd out-n5 && zip -qr "../packages/Wood_${VERSION}_N5.zip" .)
-          cp .github/release.md packages/release.md
-          sha256sum packages/*.zip out/*.DAT out-gateway/*.DAT out-r4/*.DAT out-dstt/*.DAT out-ttmenu/*.DAT out-scfw/*.SC out-ezp/*.dat out-dspico/*.nds out-edge/*.NDS out-cyclods/*.NDS out-ex4ds/*.DAT out-ak2/*.NDS out-r4ids/*.DAT out-ak2clone/*.DAT out-ak2clone/*.NDS out-amaze3ds/*.DAT out-edgei/*.DAT out-r4dspro/*.DAT out-r4sdhc/*.DAT out-r4dsl/*.DAT out-n5/*.DAT | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$CARD" = ace3dsp ] && OUT=out || OUT=out-$CARD
+          (cd "$OUT" && zip -qr "../packages/$PACKAGE" .)
+          find "packages/$PACKAGE" "$OUT" -maxdepth 1 -type f -exec sha256sum {} + | tee "packages/$CARD.sha256"
       - uses: actions/upload-artifact@v4
         with:
-          name: Wood_${{ steps.version.outputs.version }}
+          name: card-${{ matrix.card }}
+          path: packages/
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    needs: [version, card]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.commit }}
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: card-*
+          path: packages
+          merge-multiple: true
+      - name: Packages
+        run: |
+          for f in packages/*.sha256; do grep -q " packages/.*\.zip$" "$f"; done
+          grep -h " packages/" packages/*.sha256 | sha256sum -c
+          cat packages/*.sha256 | tee -a "$GITHUB_STEP_SUMMARY"
+          rm packages/*.sha256
+          cp .github/release.md packages/release.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Wood_${{ needs.version.outputs.version }}
           path: packages/
           if-no-files-found: error
 
   release:
-    if: github.event_name == 'workflow_dispatch'
-    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.draft
+    needs: [version, build]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Wood_${{ needs.build.outputs.version }}
+          name: Wood_${{ needs.version.outputs.version }}
           path: packages
       - name: Draft of the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ needs.build.outputs.version }}
-          COMMIT: ${{ needs.build.outputs.commit }}
+          VERSION: ${{ needs.version.outputs.version }}
+          COMMIT: ${{ needs.version.outputs.commit }}
           PRERELEASE: ${{ inputs.prerelease }}
         run: |
           gh release create "v$VERSION" packages/*.zip --draft "--prerelease=$PRERELEASE" --target "$COMMIT" \

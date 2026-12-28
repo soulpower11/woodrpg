@@ -21,8 +21,9 @@
 BLOCKSDS and WONDERFUL_TOOLCHAIN can be set if they are installed somewhere else.
 
 ## GitHub
-`.github/workflows/build.yml` builds all cards for each push to `main`, the packages are in "Artifacts" of the run. "Run workflow"
-also makes a draft of a release with them, or of a pre-release. The commit can be selected, its text is `.github/release.md`.
+`.github/workflows/build.yml` builds all cards at the same time for each push to `main`, the packages are in "Artifacts" of the run. "Run workflow"
+also makes a draft of a release with them, or of a pre-release. The commit can be selected, its text is `.github/release.md`. Without "draft" it only makes the packages.
+A new card needs a line in the list `include` there.
 
 ## Single parts
 - Code that goes into games: `akloader/patches/build_card.sh ace3dsp` (or `r4ds`, `dstt`, `ezp`, `dspico`, `ak2`, `edge`, `cyclods`), save states:
