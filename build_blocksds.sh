@@ -1,12 +1,12 @@
 #!/bin/sh
 # Usage: ./build_blocksds.sh [card]   card: ace3dsp (Ace3DS+ / R4iLS, default), gateway (Gateway Blue), r4 (original R4), dstt (r4i-sdhc.com),
 #   ttmenu (original DSTT), scfw (SuperCard DSONE SDHC, DSONEi), ezp (EZ-Flash Parallel)
-#   dspico (DSpico), ex4ds (EX4DS), edge (EDGE)
+#   dspico (DSpico), ex4ds (EX4DS), edge (EDGE), cyclods (CycloDS Evolution)
 #   ak2 (Acekard 2 / 2.1 / 2i), r4ids (r4ids.cn), ak2clone (R4iTT and others with BL2CK OS)
 #   amaze3ds (Amaze3DS), edgei (EDGEi), r4dspro (r4dspro.com), r4sdhc (r4sdhc.com, ndslr4.com), r4dsl (r4dsl.net, r4-dsl.net) or n5 (dsn5.com)
 # Builds the game loader (arm-none-eabi-gcc, newlib), the menu (BlocksDS) and folder __rpg.
 # BLOCKSDS and WONDERFUL_TOOLCHAIN may be set. bdftopcf is needed for the fonts.
-# Result: out/ (or out-gateway/, out-r4/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/, out-edge/, out-ex4ds/, out-ak2/, out-r4ids/, out-ak2clone/, out-amaze3ds/, out-edgei/, out-r4dspro/, out-r4sdhc/, out-r4dsl/, out-n5/) with the kernel files and __rpg, ready for the memory card
+# Result: out/ (or out-gateway/, out-r4/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/, out-edge/, out-cyclods/, out-ex4ds/, out-ak2/, out-r4ids/, out-ak2clone/, out-amaze3ds/, out-edgei/, out-r4dspro/, out-r4sdhc/, out-r4dsl/, out-n5/) with the kernel files and __rpg, ready for the memory card
 set -e
 cd "$(dirname "$0")"; P=$PWD; CARD=${1:-ace3dsp}; KERNEL=
 case $CARD in
@@ -29,6 +29,7 @@ case $CARD in
   r4dspro) OUT=out-r4dspro; BUILD=build-r4dspro; FILES=_DS_MENU.DAT; CARD=ak2; KERNEL=r4dspro;; # like ak2, but writes of many sectors break the file system
   dspico) OUT=out-dspico; BUILD=build-dspico; FILES=_picoboot.nds;;
   edge) OUT=out-edge; BUILD=build-edge; FILES=WOOD.NDS;; # started from the menu of the card
+  cyclods) OUT=out-cyclods; BUILD=build-cyclods; FILES=WOOD.NDS; CARD=edge; KERNEL=cyclods;; # CycloDS Evolution: hardware of EDGE, other commands
   *) echo "unknown card: $CARD"; exit 1;;
 esac
 export DEVKITARM=$P/compat DEVKITPRO=$P/compat LIBUNDS=$P/libunds LIBELM=$P/libelm LIBIOACE3DSP=$P/libioace3dsp LIBIODSTT=$P/libiodstt LIBIOEZP=$P/libioezp LIBIODSPICO=$P/libiodspico LIBIOEDGE=$P/libioedge LIBIOR4=$P/libior4 LIBIOAK2=$P/libioak2 STORAGE=$CARD KERNEL
@@ -36,11 +37,12 @@ sh compat/setup.sh
 [ $CARD = r4ds ] && IO=r4 || IO=$CARD
 # driver is not the same for r4dspro
 [ $CARD = ak2 ] && rm -rf libioak2/build libioak2/lib dldi/ak2_sd/build dldi/ak2_sd/game.dldi
+[ $CARD = edge ] && rm -rf libioedge/build libioedge/lib dldi/edge_sd/build dldi/edge_sd/game.dldi # the same for cyclods
 for d in libunds libelm libio$IO; do make -s -C $d; done
 # driver for homebrew: a file of it is in __rpg, the loader has its own for a card with a file for other hardware
 DRIVER=dldi/${CARD}_sd; [ "$KERNEL" = r4sdhc ] && DRIVER=dldi/r4sdhc_sd # the original R4 has its own
 env -u DEVKITARM -u DEVKITPRO -u TARGET -u STORAGE make -s -C $DRIVER
-cp $DRIVER/game.dldi akloader/arm9/data/$CARD/driver.bin
+cp $DRIVER/game.dldi akloader/arm9/data/$([ "$KERNEL" = cyclods ] && echo cyclods || echo $CARD)/driver.bin
 export TARGET=akloader
 # dstt, ttmenu and scfw use the same folders, ace3dsp, gateway and ex4ds too
 rm -rf akloader/arm9/$CARD akloader/arm7/$CARD
@@ -57,7 +59,7 @@ for f in $FILES; do cp blocksds/$BUILD/$f $OUT/; done
 for f in $FILES; do case $f in _DS_MENU.INI|_AX_MENU.DAT|_R4__III.DAT) ;; *) python3 blocksds/label.py $OUT/$f ${KERNEL:-$CARD};; esac; done # Wood finds itself by it
 cp fonts/*.pcf $OUT/__rpg/fonts/
 cp -r ui language $OUT/__rpg/
-DLDI=${CARD}_sd; [ $CARD = r4ds ] && DLDI=r4_sd; [ "$KERNEL" = r4dspro ] && DLDI=ak2_sd_singlewrite; [ "$KERNEL" = r4sdhc ] && DLDI=r4sdhc_sd # names are in akloader/arm9/source/main.cpp
+DLDI=${CARD}_sd; [ $CARD = r4ds ] && DLDI=r4_sd; [ "$KERNEL" = r4dspro ] && DLDI=ak2_sd_singlewrite; [ "$KERNEL" = r4sdhc ] && DLDI=r4sdhc_sd; [ "$KERNEL" = cyclods ] && DLDI=cyclods_sd # names are in akloader/arm9/source/main.cpp
 cp $DRIVER/game.dldi $OUT/__rpg/$DLDI.dldi
 python3 savesize/make_savesize.py $OUT/__rpg/savesize.bin
 echo "done: $OUT/"

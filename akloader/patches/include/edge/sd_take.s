@@ -9,7 +9,7 @@
 @ fetches 512 bytes. r5 - buffer, moves on. trash: r0, r2, r3
 	.thumb_func
 cardTake:
-	mov	r0, #0xa2
+	mov	r0, #EC_TAKE
 	str	r0, [r4, #8]
 	ldr	r0, ROMCTRL_Read
 	str	r0, [r4, #4]

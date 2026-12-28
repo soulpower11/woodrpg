@@ -11,8 +11,8 @@ ROMCTRL_Read:
 ROMCTRL_Write:
 	.word	0xe1406000
 cmdWrite:
-	.word	0x005803a0
+	.word	0x00580300 + EC_SD
 cmdStatus:
-	.word	0x004d01a0
+	.word	0x004d0100 + EC_SD
 CARD_COMMAND_0:
 	.word	0x40001a8

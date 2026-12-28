@@ -7,6 +7,8 @@
     (at your option) any later version.
 */
 
+	.include	"commands.s"
+
 @ r4 is always address of CARD_CR1, 0x40001a0
 
 @ card in rom mode, no interrupt at the end of transfer
@@ -42,7 +44,7 @@ cardRun:
 	bl	cardTransfer4
 	mov	r1, #0
 	str	r1, [r4, #12]		@ no address in the commands after it
-	mov	r1, #0xb1
+	mov	r1, #EC_STATUS
 cardRun_wait:
 	bl	cardTransfer4
 	ldr	r3, cardReadyMask

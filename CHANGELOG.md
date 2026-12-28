@@ -10,18 +10,24 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.65: EZ-Flash Parallel, DSpico, Gateway Blue, original R4, EX4DS, Acekard 2, R4iTT, Amaze3DS, EDGEi and R4DSPro cards
 - 1.65.1: R4 SDHC of r4sdhc.com and ndslr4.com
 - 1.65.2: N5, r4dsl.net and r4-dsl.net
-- 1.65.3: EDGE
+- 1.65.3: EDGE and CycloDS Evolution
 
 ## 1.65.3
 
-New card:
+New cards:
 
 - **EDGE** of edge-ds.cn, not iEDGE or EDGEi (build `edge`, `WOOD.NDS`): games, saves, cheats, homebrew, soft reset, in-game menu and save states.
   Tested on one real card with a few games, with SDHC and with a memory card of 2 GB
   - Wood is started from the menu of the card, `EDGE.DAT` stays as it is. Nothing is written to the card itself
   - Save states are slow on memory cards of 2 GB or less, about two minutes or more for the first one. Writes of many sectors are not safe
     there, so data is compressed and what is on the memory card already is not written again. SDHC is much faster
+  - The menu of the card makes a `.sav` file for `WOOD.NDS`. It is not used
   - Its driver for homebrew is `__rpg/edge_sd.dldi`
+- **CycloDS Evolution**, not iEvolution (build `cyclods`, `WOOD.NDS`): the same functions as on the EDGE. Tested on one real card with firmware 2.3 in a
+  DSi: the menu and games. Reset, the in-game menu, save states and homebrew are only tested in a simulator
+  - Wood is started from the menu of the card, or when the console is switched on if the file has the name `autoload.nds`. nds-miniboot works too
+  - Each sector is written on its own and checked, so the first save state is slow, with SDHC too
+  - Its driver for homebrew is `__rpg/cyclods_sd.dldi`
 
 All cards:
 

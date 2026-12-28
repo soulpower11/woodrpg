@@ -16,6 +16,7 @@ build/
 /out-ezp/
 /out-dspico/
 /out-edge/
+/out-cyclods/
 /out-ex4ds/
 /out-ak2/
 /out-ak2clone/
@@ -38,6 +39,7 @@ build/
 /blocksds/build-edgei/
 /blocksds/build-dspico/
 /blocksds/build-edge/
+/blocksds/build-cyclods/
 /blocksds/build-ezp/
 /blocksds/build-scfw/
 __pycache__/

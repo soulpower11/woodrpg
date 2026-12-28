@@ -243,6 +243,9 @@ int main(void)
 #elif defined(_STORAGE_ezp)
                 static const char * sdPatch = "fat0:/__rpg/ezp_sd.dldi";
                 static const char * nandPatch = "fat0:/__rpg/ezp_sd.dldi";
+#elif defined(_KERNEL_cyclods)
+                static const char * sdPatch = "fat0:/__rpg/cyclods_sd.dldi";
+                static const char * nandPatch = "fat0:/__rpg/cyclods_sd.dldi";
 #elif defined(_STORAGE_edge)
                 static const char * sdPatch = "fat0:/__rpg/edge_sd.dldi";
                 static const char * nandPatch = "fat0:/__rpg/edge_sd.dldi";

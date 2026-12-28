@@ -30,7 +30,7 @@ setupTransfer_next:
 	str	r0, [r2]
 	bl	cardNext
 setupTransfer_ready:
-	mov	r0, #0xa2
+	mov	r0, #EC_TAKE
 	str	r0, [r4, #8]
 	mov	r0, #0xc0
 	strb	r0, [r4, #1]

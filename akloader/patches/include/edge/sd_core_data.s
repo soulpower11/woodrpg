@@ -15,10 +15,10 @@ ROMCTRL_R4:
 cardReadyMask:
 	.word	0x01010101
 cmdRead:
-	.word	0x005202a0
+	.word	0x00520200 + EC_SD
 cmdNext:
-	.word	0x000006a0
+	.word	0x00000600 + EC_SD
 cmdStop:
-	.word	0x004ca1a0
+	.word	0x004c0000 + (EC_ANSWER << 8) + EC_SD
 sdShift:				@ low byte: 0 - sdhc, 9 - address in bytes. Upper half: address of the memory card
 	.word	0xdc0defb0

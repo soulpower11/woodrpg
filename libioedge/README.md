@@ -1,9 +1,22 @@
 Card driver for the EDGE (edge-ds.cn), for the menu and the loader. `__rpg/edge_sd.dldi` for homebrew uses the same `include/edge.h`, see `dldi/edge_sd`.
 Not for iEDGE. EDGEi has the hardware of Acekard 2 and its own kernel.
 
+**CycloDS Evolution** (build `cyclods`, not for iEvolution) has the same hardware with other first bytes, see `include/edge_commands.h`:
+
+| EDGE | `A0` | `A1` | `A2` | `A3` | `B1` | `B2` | `A5` |
+|---|---|---|---|---|---|---|---|
+| CycloDS Evolution | `C0` | `C1` | `C2` | `C6` | `C7` | `C3` | `C5` |
+
+- It writes every sector on its own, with SDHC too: CMD25 is not tested there.
+- Menu and games work on a real card, the rest is tested in a simulator.
+- Its menu takes `WOOD.NDS` for a game if the header has 0x4000 bytes. As `autoload.nds` it stopped with "save memory related error" then. With 0x200
+  bytes the menu writes its own driver into the program and there is no place for it: "data abort". So the header is 0x200, and the marks of the places
+  for a driver are cleared (`blocksds/pack.py`).
+
 Tested on a real card with SDHC: reading, writing, the menu, Pokemon Diamond, Pokemon Black 2 and Animal Crossing Wild World, saves, cheats, homebrew,
 the menu in the game, save states and soft reset. Later the same, with saves, on SDHC and on a memory card of 2 GB after the change of the writes below. Compressed states work on the 2 GB card.
 
+- The header of `WOOD.NDS` has 0x4000 bytes. With 0x200 the menu of the EDGE makes no `.sav` file, but games stay white after loading. The reason is not known.
 - `WOOD.NDS` is loaded to 0x2000000 from 0x4000 in the file, as other homebrew. Loaded to 0x2000450 it stopped with "data abort".
 - Games get the id of the card from memory and do not ask the card. Before this change Pokemon Diamond stayed white on a real card; in an emulator this happens when the answer is wrong.
 - Bytes 4 to 7 of a command are 0 if it has no address.

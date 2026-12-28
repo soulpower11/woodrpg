@@ -38,7 +38,7 @@ cardRunSlow:
 	bl	cardTransfer4
 	mov	r1, #0
 	str	r1, [r4, #12]
-	mov	r1, #0xb1
+	mov	r1, #EC_STATUS
 cardRunSlow_wait:
 	mov	r3, #0xff
 cardRunSlow_pause:
@@ -56,7 +56,7 @@ cardRunSlow_pause:
 cardWriteBlock:
 	push	{r0-r5, lr}
 	bl	cardSelect
-	mov	r5, #0xa3
+	mov	r5, #EC_GIVE
 	str	r5, [r4, #8]
 	ldr	r5, ROMCTRL_Write
 	str	r5, [r4, #4]
@@ -80,7 +80,7 @@ cardWriteBlock_status:
 	lsl	r0, r0, #16
 	ldr	r1, cmdStatus
 	bl	cardRunSlow
-	mov	r0, #0xa1		@ fetch the answer
+	mov	r0, #EC_ANSWER		@ fetch the answer
 	str	r0, [r4, #8]
 	ldr	r0, ROMCTRL_Read
 	str	r0, [r4, #4]

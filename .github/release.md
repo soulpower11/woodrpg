@@ -12,6 +12,7 @@ Download the zip for your card. **A file for another card can damage yours**, so
 | EZ-Flash Parallel | `Wood_1.65.3_EZ-Flash_Parallel.zip` | Yes, a few games |
 | DSpico | `Wood_1.65.3_DSpico.zip` | Yes, very few games |
 | EDGE (edge-ds.cn), not iEDGE or EDGEi | `Wood_1.65.3_EDGE.zip` | Yes, few games |
+| CycloDS Evolution, not iEvolution | `Wood_1.65.3_CycloDS_Evolution.zip` | Yes, few games |
 | Gateway Blue (blue DS card of the Gateway 3DS) | `Wood_1.65.3_Gateway_Blue.zip` | Yes |
 | Original R4 (the first one, memory cards up to 2 GB) | `Wood_1.65.3_R4.zip` | Yes, very few games |
 | R4 SDHC (r4sdhc.com, ndslr4.com) | `Wood_1.65.3_R4SDHC.zip` | Yes, few games |
@@ -33,7 +34,8 @@ Back up your saves and old kernel files first, then copy everything in the zip t
 - **DSTT**: some clones start another file name. Add a copy of `TTMENU.DAT` with that name and keep `TTMENU.DAT`
 - **SuperCard DSONE**: not for the first DSONE without SDHC
 - **DSpico**: keep the folder `_pico`. The card needs `picoLoader7.bin` and `picoLoader9.bin` in it to start (`Pico_Loader_DSPICO.zip` of [Pico Loader](https://github.com/LNH-team/pico-loader/releases))
-- **EDGE**: keep `EDGE.DAT` and its folders, and start `WOOD.NDS` from the menu of the card. An SDHC memory card is better: save states are slow with 2 GB or less
+- **EDGE**: keep `EDGE.DAT` and its folders, and start `WOOD.NDS` from the menu of the card. An SDHC memory card is better: save states are slow with 2 GB or less. The menu makes a `.sav` file for `WOOD.NDS`, ignore it
+- **CycloDS Evolution**: keep the files of the card, and start `WOOD.NDS` from its menu. To start Wood when the console is switched on, name it `autoload.nds`. Save states are slow
 - **R4 SDHC, N5, r4dsl.net, r4-dsl.net**
   - Copy every file of the zip, also over the stock ones. The program for the controller of the card is in them
   - Keep a copy of the old files. With them on the memory card the stock kernel is back, nothing is written to the card itself
@@ -54,8 +56,9 @@ Back up your saves and old kernel files first, then copy everything in the zip t
 > **The driver for homebrew has a new name.** It was `__rpg/game.dldi` for all cards, now each card has its own, such as `ace3dsp_sd.dldi` or `dstt_sd.dldi`. Copy the new `__rpg` folder together with the new boot file. The old `game.dldi` is not used any more and can be deleted, unless an older kernel is on the memory card too. Games, saves and save states are not affected.
 
 ## New in 1.65.3
-New card:
+New cards:
 - EDGE of edge-ds.cn: games, saves, cheats, homebrew, soft reset, in-game menu and save states
+- CycloDS Evolution: the same. Only the menu and games are tested on a real card so far, please report if the in-game menu, save states, reset or homebrew do not work
 
 All cards:
 - Going back to the menu from a game finds Wood even if its file has another name. So on DSpico `_picoboot.nds` can be Pico Launcher, with Wood as `wood.nds`

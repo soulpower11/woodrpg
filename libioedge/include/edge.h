@@ -13,6 +13,7 @@
 #ifndef __EDGE_H__
 #define __EDGE_H__
 
+#include "edge_commands.h"
 typedef unsigned char edg8;
 typedef unsigned int edg32;
 #define EDG_CR1H    (*(volatile edg8*)0x40001a1)
@@ -21,7 +22,7 @@ typedef unsigned int edg32;
 #define EDG_DATA    (*(volatile edg32*)0x4100010)
 
 enum {EDG_NONE=0xa0406000,EDG_SHORT=0xa7406000,EDG_READ=0xa1406000,EDG_WRITE=0xe1406000};
-enum {EDG_PLAIN=0,EDG_ANSWER=1,EDG_OPEN_READ=2,EDG_OPEN_WRITE=3,EDG_NEXT_READ=6,EDG_NEXT_WRITE=7,EDG_STOP_READ=0xa1,EDG_STOP_WRITE=0xa5};
+enum {EDG_PLAIN=0,EDG_ANSWER=1,EDG_OPEN_READ=2,EDG_OPEN_WRITE=3,EDG_NEXT_READ=6,EDG_NEXT_WRITE=7,EDG_STOP_READ=EC_ANSWER,EDG_STOP_WRITE=EC_STOP_WRITE};
 enum {EDG_WAIT_START=15000,EDG_WAIT=400000,EDG_WAIT_WRITE=100000}; //one question takes about 5 us
 
 static edg32 edgRca; //address of the memory card, for the question about its status
@@ -61,21 +62,21 @@ static edg32 edgShort(edg32 id,edg32 value)
 
 static edg32 edgWait(edg32 limit)
 {
-  for(;limit;--limit) if(edgShort(0xb1000000,0)&0x01010101) return 1;
+  for(;limit;--limit) if(edgShort((edg32)EC_STATUS<<24,0)&0x01010101) return 1;
   return 0;
 }
 
-static void edgPause(edg32 count) {while(count--) edgShort(0xb1000000,0);}
-static void edgSd(edg32 form,edg32 command,edg32 value) {edgShort(0xa0004000|(form<<16)|(command<<8)|(value>>24),value<<8);}
-static void edgNext(edg32 form) {edgShort(0xa0000000|(form<<16),0);}
-static void edgSpeed(edg32 value) {edgCommand(0xb2000000|(value<<16),0,EDG_NONE);while(EDG_ROMCNT&0x80000000) ;}
+static void edgPause(edg32 count) {while(count--) edgShort((edg32)EC_STATUS<<24,0);}
+static void edgSd(edg32 form,edg32 command,edg32 value) {edgShort(((edg32)EC_SD<<24)|0x4000|(form<<16)|(command<<8)|(value>>24),value<<8);}
+static void edgNext(edg32 form) {edgShort(((edg32)EC_SD<<24)|(form<<16),0);}
+static void edgSpeed(edg32 value) {edgCommand(((edg32)EC_SPEED<<24)|(value<<16),0,EDG_NONE);while(EDG_ROMCNT&0x80000000) ;}
 
 // first two words of the answer
 static edg32 edgAsk(edg32 command,edg32 value,edg32* answer)
 {
   edgSd(EDG_ANSWER,command,value);
   if(!edgWait(EDG_WAIT_START)) return 0;
-  edgCommand(0xa1000000,0,EDG_READ);
+  edgCommand((edg32)EC_ANSWER<<24,0,EDG_READ);
   edgTake(answer,2);
   return 1;
 }
@@ -128,7 +129,7 @@ static edg32 edgRead(edg32 sector,edg32 count,edg8* to)
   {
     edg32 state;
     if(!edgWait(EDG_WAIT)) {good=0;break;}
-    edgCommand(0xa2000000,0,EDG_READ);
+    edgCommand((edg32)EC_TAKE<<24,0,EDG_READ);
     do
     {
       state=EDG_ROMCNT;
@@ -150,7 +151,7 @@ static edg32 edgRead(edg32 sector,edg32 count,edg8* to)
 static void edgData(const edg8* from)
 {
   edg32 state;
-  edgCommand(0xa3000000,0,EDG_WRITE); //data comes before the command to write it
+  edgCommand((edg32)EC_GIVE<<24,0,EDG_WRITE); //data comes before the command to write it
   do
   {
     state=EDG_ROMCNT;
@@ -184,7 +185,7 @@ static edg32 edgSame(edg32 sector,const edg8* with)
   edg32 state,same=1;
   edgSd(EDG_OPEN_READ,18,edgBytes?sector<<9:sector);
   if(!edgWait(EDG_WAIT)) return 0;
-  edgCommand(0xa2000000,0,EDG_READ);
+  edgCommand((edg32)EC_TAKE<<24,0,EDG_READ);
   do
   {
     state=EDG_ROMCNT;
@@ -219,6 +220,7 @@ static edg32 edgWriteOne(edg32 sector,const edg8* from)
 
 static edg32 edgWrite(edg32 sector,edg32 count,const edg8* from)
 {
+#ifndef _KERNEL_cyclods // not tested there
   // Many sectors at once: only with SDHC, there no write was ever seen without an answer. After a failure all of them are
   // written again, one by one
   if(!edgBytes&&count>7)
@@ -236,6 +238,7 @@ static edg32 edgWrite(edg32 sector,edg32 count,const edg8* from)
     EDG_COUNT(3);
     if(!edgStart()) return 0;
   }
+#endif
   for(;count;--count,++sector,from+=512) if(!edgWriteOne(sector,from)) return 0;
   return 1;
 }

@@ -41,7 +41,7 @@ endif
 BUILD		:=	$(STORAGE)/build
 SOURCES		:=	source
 INCLUDES	:=	include $(BUILD)
-DATA		:=	data/$(STORAGE) data # files of the cart replace common ones
+DATA		:=	$(if $(filter cyclods,$(KERNEL)),data/cyclods) data/$(STORAGE) data # files of the cart replace common ones
 
 #---------------------------------------------------------------------------------
 # options for code generation

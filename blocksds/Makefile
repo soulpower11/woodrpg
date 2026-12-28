@@ -33,7 +33,7 @@ else
 LDRBIN	:= $(LOADER_DIR)/akloader_arm9.bin $(LOADER_DIR)/akloader_arm7.bin
 endif
 # engine of save states
-RTSBIN	:= $(wildcard $(TOP)/akloader/patches/rts/$(STORAGE)/rts_engine.bin)
+RTSBIN	:= $(wildcard $(TOP)/akloader/patches/rts/$(or $(filter cyclods,$(KERNEL)),$(STORAGE))/rts_engine.bin)
 BIN9	:= $(wildcard $(M9)/data/*.bin) $(LDRBIN) $(RTSBIN)
 OBJ9	:= $(addprefix $(B)/9/,$(notdir $(CPP9:=.o) $(C9:=.o) $(S9:=.o) $(BIN9:=.o)))
 HDR9	:= $(addprefix $(B)/bin/,$(notdir $(BIN9:.bin=_bin.h)))
@@ -148,11 +148,12 @@ $(B)/_picoboot.nds: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;dspico;built with BlocksDS" > /dev/null
 	@python3 pack.py $@ -
 
-# EDGE: started from the menu of the card like other homebrew
+# EDGE and CycloDS Evolution: started from the menu of the card. With a header of 0x4000 both menus take Wood for a game: the EDGE makes a .sav for it,
+# but with 0x200 games stay white there. CycloDS needs 0x200, with the other one it stops with "save memory related error" as autoload.nds
 $(B)/WOOD.NDS: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@echo "  PACK    $@"
-	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x4000 -b $(TOP)/akmenu4/akmenu4.bmp "Wood R.P.G.;EDGE;built with BlocksDS" > /dev/null
-	@python3 pack.py $@ edge
+	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h $(if $(filter cyclods,$(KERNEL)),0x200,0x4000) -b $(TOP)/akmenu4/akmenu4.bmp "Wood R.P.G.;$(if $(filter cyclods,$(KERNEL)),CycloDS Evolution,EDGE);built with BlocksDS" > /dev/null
+	@python3 pack.py $@ $(or $(filter cyclods,$(KERNEL)),edge)
 
 # Acekard 2 and clones: not encrypted, two files with different start addresses, build_blocksds.sh takes the ones for the card. _DS_MENU.DAT is for the cards of today:
 # most of them take any address, r4ids.cn only 0x2000800, r4dspro.com 0x2000450 and Amaze3DS 0x2000000. AKMENU4.NDS is for Acekard 2,
