@@ -66,4 +66,4 @@ Copy the two files again for each new version of Wood Loader. To go back, put th
 
 ## License and source
 
-GPL3, see [license.txt](https://github.com/soulpower11/woodrpg/blob/woodLoader-1.0/license.txt). The source code is in [this repo](https://github.com/soulpower11/woodrpg/tree/woodLoader-1.0).
+GPL3, see [license.txt](https://github.com/soulpower11/woodrpg/blob/Wood_Loader-1.0/license.txt). The source code is in [this repo](https://github.com/soulpower11/woodrpg/tree/Wood_Loader-1.0).

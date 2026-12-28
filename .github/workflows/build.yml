@@ -177,7 +177,7 @@ jobs:
           PRERELEASE: ${{ inputs.prerelease }}
         run: |
           # "Latest" on GitHub stays the one of Wood
-          [ "$WHAT" = Wood ] && TAG=v$VERSION || { TAG=woodLoader-$VERSION; set -- --latest=false; }
+          [ "$WHAT" = Wood ] && TAG=v$VERSION || { TAG=Wood_Loader-$VERSION; set -- --latest=false; }
           if gh api "repos/$GH_REPO/releases/tags/$TAG" --silent 2>/dev/null; then # finds only published ones
             echo "::notice::$WHAT $VERSION is published already, no draft"; exit 0
           fi
