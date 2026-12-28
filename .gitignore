@@ -16,6 +16,8 @@ build/
 /out-ezp/
 /out-dspico/
 /out-ncard/
+/out-ncard-test/
+/blocksds/build-ncard-test/
 /blocksds/build-ncard/
 /out-edge/
 /out-cyclods/

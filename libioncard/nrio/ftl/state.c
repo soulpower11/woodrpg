@@ -72,3 +72,6 @@ u32 nrio_cached_logical_page;
 nrio_fingerprint nrio_zone_map_fingerprints[256];
 u32 nrio_bus_fault;
 u32 nrio_scratch[130];
+#if !defined(DLDI)
+u32 nrio_read_retries, nrio_copy_retries;
+#endif

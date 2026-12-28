@@ -52,6 +52,13 @@ extern nrio_fingerprint nrio_zone_map_fingerprints[256];
 extern u32 nrio_bus_fault;
 /* A short or stalled transfer invalidates the mount and suppresses further I/O
  * until startup can cleanly validate the cart again. */
+#if defined(DLDI)
+#define NRIO_COUNT(name) ((void)0)
+#else
+extern u32 nrio_read_retries, nrio_copy_retries; // shown by the test build
+#define NRIO_COUNT(name) (++(name))
+#endif
+
 static inline void nrio_latch_bus_fault(void)
 {
     nrio_bus_fault = 1;

@@ -15,11 +15,16 @@ void nrio_page_operation(u32 operation)
     switch (operation) {
     // Save an old sector before writing a replacement. Try single-bit ECC correction.
     case NRIO_PAGE_STAGE_SECTOR:
-        nrio_read_nand_sector_with_ecc((u8 *)nrio_page_buffer + nrio_sector_in_page * 512,
-                                      nrio_sector_in_page, ecc);
-        if (nrio_bus_fault) return;
-        nrio_correct_ecc(&nrio_spare[nrio_sector_in_page * 16 + 8], ecc,
-                         (u8 *)nrio_page_buffer + nrio_sector_in_page * 512);
+        // Wrong data would be written to the new block with a right code, so
+        // read it again. A sector which stays bad is copied as it is.
+        for (unsigned attempt = 0; attempt < 3; ++attempt) {
+            nrio_read_nand_sector_with_ecc((u8 *)nrio_page_buffer + nrio_sector_in_page * 512,
+                                          nrio_sector_in_page, ecc);
+            if (nrio_bus_fault) return;
+            if (nrio_correct_ecc(&nrio_spare[nrio_sector_in_page * 16 + 8], ecc,
+                                 (u8 *)nrio_page_buffer + nrio_sector_in_page * 512) < 3) break;
+            NRIO_COUNT(nrio_copy_retries);
+        }
         break;
     // Duplicate the three ECC bytes, send the spare area, then confirm the page.
     case NRIO_PAGE_PROGRAM_SPARE:

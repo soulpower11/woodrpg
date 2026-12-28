@@ -645,7 +645,7 @@ void cMainWnd::launchSelected()
         break;
       case ELaunchRestoreFail:
         title="N-Card";
-        text="Could not copy the save to the card. The save file was not changed.";
+        text="Could not copy the save to the card. Is it full? The save file was not changed.";
         break;
       case ELaunchCardError:
         title="N-Card";

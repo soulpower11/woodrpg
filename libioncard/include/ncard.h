@@ -36,6 +36,9 @@ typedef enum
 
 bool ncardInit(void);  //once at the start of the menu, before the first access to files
 bool ncardFault(void);
+typedef struct {u32 id,pages,sectors,files,table;  u32 retries; //wrong data from the card, right after reading again
+} TNCardInfo; //chip, pages of a block, size, start of the files, table of blocks
+void ncardInfo(TNCardInfo* aInfo);
 // Completes every open block. Before that the new data is there, but a part of the old block is still used too
 bool ncardFlush(void); //the card did not answer. Only a restart helps
 

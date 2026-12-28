@@ -42,8 +42,9 @@ bool readSectors(u32 sector,u32 numSecs,void* buffer)
 bool writeSectors(u32 sector,u32 numSecs,void* buffer)
 {
 #if defined(NCARD_READONLY) //for first tests on a card: nothing is ever written
+  // Not an error: the file system would try it again before each read, and no file could be opened after it
   (void)sector;(void)numSecs;(void)buffer;
-  return false;
+  return true;
 #else
   u32 offset,bytes;
   return nrio_byte_range(sector,numSecs,nrio_sector_capacity,&offset,&bytes)&&nrio_ftl_write(offset,buffer,bytes);

@@ -65,6 +65,17 @@ bool ncardFault(void)
   return nrio_bus_fault!=0;
 }
 
+void ncardInfo(TNCardInfo* aInfo)
+{
+  aInfo->id=0;
+  nrio_read_nand_id(&aInfo->id);
+  aInfo->pages=nrio_pages_per_block;
+  aInfo->sectors=nrio_sector_capacity;
+  aInfo->files=nrio_nand_data_base;
+  aInfo->table=nrio_block_table_address;
+  aInfo->retries=nrio_read_retries+nrio_copy_retries;
+}
+
 bool ncardFlush(void)
 {
 #if !defined(NCARD_READONLY)

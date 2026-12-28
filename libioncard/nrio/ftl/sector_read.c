@@ -41,9 +41,16 @@ read_page:
     }
     nrio_sector_in_page = sector & 3;
     if (nrio_bus_fault) return;
-    nrio_page_operation(NRIO_PAGE_READ_RAW_SECTOR);
-    if (nrio_bus_fault) return;
-    int status=nrio_check_sector(nrio_read_buffer,nrio_spare+16*nrio_sector_in_page);
+    // A real card can give wrong data once, so try again before giving up.
+    for (unsigned attempt = 0; attempt < 3; ++attempt) {
+        nrio_page_operation(NRIO_PAGE_READ_RAW_SECTOR);
+        if (nrio_bus_fault) return;
+        if (nrio_check_sector(nrio_read_buffer, nrio_spare + 16 * nrio_sector_in_page) < 3) return;
+        NRIO_COUNT(nrio_read_retries);
+        // Repeat the NAND page selection, including its spare codes.
+        nrio_page_operation(NRIO_PAGE_READ_SPARE);
+        if (nrio_bus_fault) return;
+    }
     // Stop the transfer before a caller can consume an unverified sector.
-    if (status>=3) nrio_latch_bus_fault();
+    nrio_latch_bus_fault();
 }

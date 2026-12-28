@@ -32,4 +32,4 @@ If the battery is empty, a save is lost when the DS is off.
 - `nrio/`: driver from [XuluMenu](https://github.com/ApacheThunder/XuluMenu) (`arm9/nrio-driver`, commit 692550e), 0BSD by its README. It
   was made from the original driver, ask its authors before a release. Changes: smaller tables, so it has space in homebrew
 - `source/ncard.c`: table and save memory, own code. The commands are as described in XuluMenu
-- `NCARD_READONLY`: the driver never writes or erases, for a first test
+- `./build_blocksds.sh ncardtest`: never writes or erases, for a first test. It shows the type of the chip, and if a game has the right place

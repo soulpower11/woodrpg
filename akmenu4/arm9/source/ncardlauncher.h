@@ -19,6 +19,9 @@
 // The save of the last game: from the memory of the card to its file. At the start of the menu, and before the next game.
 // false: it is still only in the card, a new game would overwrite it
 bool NCardBackup(void);
+#if defined(NCARD_READONLY)
+void NCardTest(void); //shows what is known about the card
+#endif
 // Can the game be started, and which size has its save. Makes the save file
 TLaunchResult NCardCheck(const std::string& aRom,const std::string& aSave,SAVE_TYPE& aType);
 // Save to the card, table for the game. No file may be written after this

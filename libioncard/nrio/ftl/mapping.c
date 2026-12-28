@@ -297,13 +297,15 @@ new_block:
  * pages of a block being replaced. Do not flush or choose a free block. */
 bool nrio_lookup_mapped_sector(u32 sector, u32 *address)
 {
-    if (!address || sector >= nrio_sector_capacity) return false;
+    if (!address || nrio_bus_fault || sector >= nrio_sector_capacity) return false;
     sector += nrio_sector_base;
     const u32 page = sector >> 2;
     const u32 block = page >> nrio_sectors_per_block_shift;
     const u16 zone = nrio_zone_for_block(block);
     if (zone != nrio_current_zone) {
         nrio_current_zone = zone;
+        // This selects another page in the chip, the next read has to do it again.
+        nrio_cached_logical_page = ~0u;
         nrio_load_zone();
         if (!nrio_sector_capacity) return false;
     }
@@ -311,10 +313,11 @@ bool nrio_lookup_mapped_sector(u32 sector, u32 *address)
     const u32 page_in_block = page & nrio_page_in_block_mask;
     u8 physical = nrio_logical_block_map[logical];
     if (logical == nrio_pending_logical_block) {
+        if (nrio_pending_page_count > nrio_pages_per_block) return false;
         physical = page_in_block < nrio_pending_page_count
                    ? nrio_pending_physical_block : nrio_old_physical_block;
     }
-    if (physical >= 64) return false;
+    if (nrio_bus_fault || physical >= 64) return false;
     const u32 physical_page = nrio_physical_block_table[physical] * nrio_pages_per_block +
                               page_in_block;
     *address = nrio_nand_data_base + ((physical_page * 4 + (sector & 3)) << 9);
