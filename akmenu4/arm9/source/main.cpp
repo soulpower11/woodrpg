@@ -33,6 +33,7 @@
 #include "ui.h"
 
 #include "systemfilenames.h"
+#include "../../../akloader/share/kernelfile.h"
 #include "mainlist.h"
 #include "startmenu.h"
 #include "mainwnd.h"
@@ -113,7 +114,25 @@ static void drawScreens(void)
   gdi().present( GE_SUB );
 }
 
-int main(void)
+#if defined(KERNEL_ID)
+// A launcher tells the name of the file with its folder, a start by the card or a reset does not. Reset goes back to this file
+static void rememberWoodFile(const char* aStarted)
+{
+  const char* path=aStarted?strchr(aStarted,':'):NULL; //can be fat:, sd: and others
+  if(!path||'/'!=path[1]) return;
+  const std::string name=std::string("fat0")+path;
+  if(name.length()>=KERNEL_NAME_SIZE) return;
+  static char old[KERNEL_NAME_SIZE];
+  const char* second=SFN_KERNEL_SECOND;
+  if(readWoodPath(old)?name==old:(!strcasecmp(name.c_str(),SFN_KERNEL)||(second&&!strcasecmp(name.c_str(),second)))) return;
+  if(!isWoodFile(name.c_str())) return;
+  CIniFile ini(SFN_GLOBAL_SETTINGS);
+  ini.SetString("system",woodPathKey(),name);
+  ini.SaveIniFile(SFN_GLOBAL_SETTINGS);
+}
+#endif
+
+int main(int argc,char** argv)
 {
 #ifdef __BLOCKSDS__
     fake_heap_end=(char*)0x02320000; //the same limit as before, loader is copied to the end of memory
@@ -168,6 +187,10 @@ int main(void)
     }
 
     //wait_press_b();
+
+#if defined(KERNEL_ID)
+    rememberWoodFile(argc>0?argv[0]:NULL);
+#endif
 
     // setting scripts
     gs().loadSettings();

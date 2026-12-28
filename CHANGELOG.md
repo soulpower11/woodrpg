@@ -27,6 +27,8 @@ All cards:
 
 - Going back to the menu from a game finds Wood under any name in the root of the memory card. Before, it always started the usual boot file of the
   card. On DSpico `_picoboot.nds` can be another menu, such as Pico Launcher, and Wood was not started again then. Tested in an emulator
+- Wood can be in a folder too, if the menu that starts it tells the name of the file, as Pico Launcher does. The place is kept in
+  `__rpg/globalsettings.ini`, as `woodLocationDspico` for example, and can be written there by hand for other menus. `__rpg` stays in the root
 
 ## 1.65.2
 

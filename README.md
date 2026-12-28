@@ -55,6 +55,10 @@ Back up your save files and old kernel files. Then copy the boot files from the 
 
 The boot file of a card can be another menu too, which starts Wood from a file with another name in the root. Going back to the menu from a
 game finds Wood by a label in the file. If there are more files of Wood for the card, the one with the usual name is taken, then `wood.nds`.
+Wood can also be in a folder if the other menu tells it the name of its file, as Pico Launcher does. Wood keeps it in
+`__rpg/globalsettings.ini`, one line for each card, such as `woodLocationDspico = fat0:/apps/wood.nds`. This file comes first then. With other menus the
+line can be written by hand in `[system]`: the name of the build comes after `woodLocation`, but it is `R4ds` for `r4`, `Acekard2` for `ak2`, and
+`R4sdhc` for `n5` and `r4dsl` too. `__rpg` stays in the root.
 
 Files of an existing 1.62 `__rpg` still work. `globalsettings.ini` is the one of the official package and sets the skin gbatemp: do not copy it
 if you want to keep your settings. `backlight.ini` is not included, the menu writes it.

@@ -289,10 +289,10 @@ bool cMainList::enterDir( const std::string & dirName )
               if(!_showAllFiles&&!gs().showHiddenFiles&&dirName=="fat0:/"&&(!strcasecmp(longFilename,"_picoboot.nds")||!strcasecmp(longFilename,"akmenu4.nds")||!strcasecmp(longFilename,"wood.nds"))) showThis=false;
 #endif
 #if defined(KERNEL_ID)
-              if(showThis&&!_showAllFiles&&!gs().showHiddenFiles&&dirName=="fat0:/")
+              if(showThis&&!_showAllFiles&&!gs().showHiddenFiles)
               {
                 const char* kernel=findWoodFile(SFN_KERNEL,SFN_KERNEL_SECOND);
-                if(kernel&&!strcasecmp(longFilename,kernel+6)) showThis=false;
+                if(kernel&&!strcasecmp((dirName+longFilename).c_str(),kernel)) showThis=false;
               }
 #endif
 

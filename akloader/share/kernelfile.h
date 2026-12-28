@@ -15,6 +15,7 @@
 #if defined(KERNEL_ID)
 
 #include <fcntl.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 #include <sys/iosupport.h>
@@ -22,6 +23,7 @@
 
 #define KERNEL_ID_TEXT_(x) #x
 #define KERNEL_ID_TEXT(x) KERNEL_ID_TEXT_(x)
+#define KERNEL_NAME_SIZE (6+256*3)
 
 static inline bool isWoodFile(const char* aName)
 {
@@ -35,13 +37,56 @@ static inline bool isWoodFile(const char* aName)
   return res;
 }
 
-// The usual names come first, then wood.nds, then the other files in the root. NULL: no file has the label
+// woodLocationDspico for dspico
+static inline const char* woodPathKey(void)
+{
+  static char key[]="woodLocation" KERNEL_ID_TEXT(KERNEL_ID);
+  if(key[12]>='a') key[12]-='a'-'A';
+  return key;
+}
+
+// The line "woodLocation<Card> = fat0:/..." of globalsettings.ini. The menu writes it when a launcher tells where Wood is, see main.cpp
+static inline bool readWoodPath(char* aName)
+{
+  const char* key=woodPathKey();
+  const size_t keyLength=strlen(key);
+  int fd=open("fat0:/__rpg/globalsettings.ini",O_RDONLY);
+  if(fd<0) return false;
+  struct stat st;
+  char* text=(fstat(fd,&st)==0&&st.st_size>0&&st.st_size<0x8000)?(char*)malloc(st.st_size+1):NULL;
+  const int size=text?read(fd,text,st.st_size):0;
+  close(fd);
+  bool res=false;
+  if(size>0)
+  {
+    text[size]=0;
+    for(char* line=strtok(text,"\r\n");line&&!res;line=strtok(NULL,"\r\n"))
+    {
+      line+=strspn(line," \t");
+      if(strncmp(line,key,keyLength)) continue;
+      line+=keyLength;line+=strspn(line," \t");
+      if('='!=*line) continue;
+      ++line;line+=strspn(line," \t");
+      size_t length=strlen(line);
+      while(length&&(' '==line[length-1]||'\t'==line[length-1])) --length;
+      if(length<=6||length>=KERNEL_NAME_SIZE||strncmp(line,"fat0:/",6)) break;
+      memcpy(aName,line,length);aName[length]=0;
+      res=true;
+    }
+  }
+  free(text);
+  return res;
+}
+
+// The path in globalsettings.ini comes first, then the usual names, wood.nds and the other files in the root.
+// NULL: no file has the label
 static inline const char* findWoodFile(const char* aFirst,const char* aSecond)
 {
-  static char name[6+256*3];
+  static char name[KERNEL_NAME_SIZE];
   static bool done=false,found=false;
   if(done) return found?name:NULL;
   done=true;
+  if(readWoodPath(name)&&isWoodFile(name)) return found=true,name;
   const char* const names[]={aFirst,aSecond,"fat0:/wood.nds"};
   for(size_t ii=0;ii<3&&!found;++ii) if(names[ii]) {strcpy(name,names[ii]);found=isWoodFile(name);}
   if(found) return name;
