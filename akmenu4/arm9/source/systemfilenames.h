@@ -56,6 +56,11 @@
 #define SFN_KERNEL_2                "fat0:/akmenu4.nds" //clones of Acekard 2 start one or the other
 #endif
 #endif
+#if defined(SFN_KERNEL_2)
+#define SFN_KERNEL_SECOND           SFN_KERNEL_2
+#else
+#define SFN_KERNEL_SECOND           NULL
+#endif
 #if defined(_STORAGE_r4)
 #define SFN_BACKLIGHT               SFN_SYSTEM_DIR"backlight.ini"
 #endif

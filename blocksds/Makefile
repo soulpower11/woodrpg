@@ -14,7 +14,7 @@ TOP	:= ..
 B	?= build
 IO	:= $(TOP)/libio$(STORAGE:r4ds=r4)
 NDS	:= $(BLOCKSDS)/libs/libnds
-DEFINES	:= -D__NDS__ -D__BLOCKSDS__ -D_STORAGE_r4 -D_STORAGE_ace3dsp $(if $(CARD),-D_STORAGE_$(CARD)) $(if $(KERNEL),-D_KERNEL_$(KERNEL)) -Dstricmp=strcasecmp -Dvasiprintf=vasprintf
+DEFINES	:= -D__NDS__ -D__BLOCKSDS__ -D_STORAGE_r4 -D_STORAGE_ace3dsp $(if $(CARD),-D_STORAGE_$(CARD)) $(if $(KERNEL),-D_KERNEL_$(KERNEL)) -DKERNEL_ID=$(or $(KERNEL),$(STORAGE)) -Dstricmp=strcasecmp -Dvasiprintf=vasprintf
 COMMON	:= -Iinclude -I$(NDS)/include -MMD -MP -ffunction-sections -fdata-sections -fomit-frame-pointer -Os -w $(DEFINES)
 
 # ---- arm9

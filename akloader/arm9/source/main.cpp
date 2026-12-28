@@ -71,12 +71,20 @@
 #if defined(_STORAGE_ace3dsp)
 #include "acemaps.h"
 #endif
+#include "../../share/kernelfile.h"
 static bool isKernel(const char* filename)
 {
+#if defined(KERNEL_ID)
+    if(isWoodFile(filename)) return true;
+#endif
+#if defined(_STORAGE_dspico) || defined(_STORAGE_edge)
+    return false; // _picoboot.nds and wood.nds can be other programs
+#else
 #if defined(KERNEL_FILE_2)
     if(NULL!=strstr(filename,_MENU_NAME_2)) return true;
 #endif
     return NULL!=strstr(filename,_MENU_NAME);
+#endif
 }
 static void resetToSlot2()
 {

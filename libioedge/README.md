@@ -8,7 +8,7 @@ the menu in the game, save states and soft reset. Later the same, with saves, on
 - Games get the id of the card from memory and do not ask the card. Before this change Pokemon Diamond stayed white on a real card; in an emulator this happens when the answer is wrong.
 - Bytes 4 to 7 of a command are 0 if it has no address.
 
-The boot file `WOOD.NDS` is a normal `.nds` file. It is started from the menu of the card, `EDGE.DAT` stays as it is.
+The boot file `WOOD.NDS` is a normal `.nds` file. It is started from the menu of the card, `EDGE.DAT` stays as it is. It can have another name in the root of the memory card, reset finds it.
 
 The commands were found by reading the public driver `EDGEv1.0.dldi` and the ones for reading and for the start were tested on a real card. The code is new.
 

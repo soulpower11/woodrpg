@@ -21,6 +21,7 @@ extern "C" bool ioRPG_IsSDHC(void);
 #include <string.h>
 #include <nds/card.h>
 #include "msgdisplay.h"
+#include "../../share/kernelfile.h"
 #if defined(_STORAGE_r4ds) || defined(_STORAGE_edge)
 #include "rpgmaps.h"
 #include <ior4.h>
@@ -88,6 +89,14 @@ bool CAceMap::Build(const char* aPath,u32 aPairs,TPieces aPieces)
 
 bool CAceMap::BuildKernel(void)
 {
+#if defined(KERNEL_ID)
+#if defined(KERNEL_FILE_2)
+  const char* name=findWoodFile(KERNEL_FILE,KERNEL_FILE_2);
+#else
+  const char* name=findWoodFile(KERNEL_FILE,NULL);
+#endif
+  if(name&&Build(name,KPairsReset,EFail)) return true;
+#endif
   if(Build(KERNEL_FILE,KPairsReset,EFail)) return true;
 #if defined(KERNEL_FILE_2)
   return Build(KERNEL_FILE_2,KPairsReset,EFail);

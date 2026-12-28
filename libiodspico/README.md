@@ -4,6 +4,8 @@ Card driver for DSpico, for the menu and the loader. `__rpg/dspico_sd.dldi` for 
 `pico-loader`) and tested in an emulator with a copy of the command logic of the firmware.
 
 The kernel file is `_picoboot.nds`, a normal `.nds` file. The bootloader of the card starts it. Games run in DS mode.
+It can have another name, if `_picoboot.nds` is another menu which starts it: reset finds it by the label in the
+last 32 bytes (`akloader/share/kernelfile.h`), first in `_picoboot.nds`, then in `wood.nds`, then in all other files in the root of the memory card.
 
 The bootloader needs `/_pico/picoLoader9.bin` (the one for DSpico) and `/_pico/picoLoader7.bin` of [Pico Loader](https://github.com/LNH-team/pico-loader).
 Without them it stops with "Failed to open Pico Loader file" before the kernel starts. The lists in `_pico` are not needed for the kernel.

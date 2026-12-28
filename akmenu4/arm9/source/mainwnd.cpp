@@ -55,9 +55,15 @@
 
 using namespace akui;
 
+#include "../../../akloader/share/kernelfile.h"
+
 #if defined(_STORAGE_r4)
 static const char* KernelFile(void)
 {
+#if defined(KERNEL_ID)
+  const char* name=findWoodFile(SFN_KERNEL,SFN_KERNEL_SECOND);
+  if(name) return name;
+#endif
 #if defined(SFN_KERNEL_2)
   struct stat st;
   if(stat(SFN_KERNEL,&st)!=0) return SFN_KERNEL_2;

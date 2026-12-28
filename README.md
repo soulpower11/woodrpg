@@ -41,7 +41,7 @@ Back up your save files and old kernel files. Then copy the boot files from the 
 **A file for another card can damage yours.**
 
 - **EDGE**: keep `EDGE.DAT` and its folders. Copy `WOOD.NDS` and `__rpg` to the root of the memory card and start `WOOD.NDS` from the menu of
-  the card. Do not rename it: going back to the menu from a game needs this name, see [libioedge/README.md](libioedge/README.md)
+  the card. See [libioedge/README.md](libioedge/README.md)
 - **DSpico**: the folder `_pico` also needs `picoLoader7.bin` and `picoLoader9.bin` of
   [Pico Loader](https://github.com/LNH-team/pico-loader/releases), see [libiodspico/README.md](libiodspico/README.md)
 - **R4 SDHC, N5, r4dsl.net, r4-dsl.net**: copy all boot files of the table, also over the stock ones. With the old files the stock kernel is back.
@@ -52,6 +52,9 @@ Back up your save files and old kernel files. Then copy the boot files from the 
     r4isdhc.com (2013 and newer, Dual-Core), r4i-drive.com, r4infinity Dual-Core, r4isdhc.in, r4ixds, r4sdhc.com V3DSU, R4 Ultra, R4iTT
   - Not for Amaze3DS, EDGEi and R4DSPro, which have their own builds, and not for R4iDeluxe and the original R4. On R4DSPro it would break the
     files on the memory card
+
+The boot file of a card can be another menu too, which starts Wood from a file with another name in the root. Going back to the menu from a
+game finds Wood by a label in the file. If there are more files of Wood for the card, the one with the usual name is taken, then `wood.nds`.
 
 Files of an existing 1.62 `__rpg` still work. `globalsettings.ini` is the one of the official package and sets the skin gbatemp: do not copy it
 if you want to keep your settings. `backlight.ini` is not included, the menu writes it.

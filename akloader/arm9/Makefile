@@ -35,6 +35,9 @@ endif
 ifneq ($(KERNEL),) # same card with other name of the boot file: ttmenu, scfw, gateway
 STORAGE_DEFINES	+=	-D_KERNEL_$(KERNEL)
 endif
+ifneq ($(findstring _STORAGE_ace3dsp,$(STORAGE_DEFINES)),) # name of the card in the boot file, see share/kernelfile.h
+STORAGE_DEFINES	+=	-DKERNEL_ID=$(or $(KERNEL),$(STORAGE))
+endif
 BUILD		:=	$(STORAGE)/build
 SOURCES		:=	source
 INCLUDES	:=	include $(BUILD)

@@ -47,6 +47,8 @@
 #include "fontfactory.h"
 #include "associations.h"
 
+#include "../../../akloader/share/kernelfile.h"
+
 using namespace akui;
 
 cMainList::cMainList( s32 x, s32 y, u32 w, u32 h, cWindow * parent, const std::string & text )
@@ -285,6 +287,13 @@ bool cMainList::enterDir( const std::string & dirName )
 #if defined(_STORAGE_dspico) || defined(_STORAGE_ak2) || defined(_STORAGE_edge)
               // the kernel can not start itself from here
               if(!_showAllFiles&&!gs().showHiddenFiles&&dirName=="fat0:/"&&(!strcasecmp(longFilename,"_picoboot.nds")||!strcasecmp(longFilename,"akmenu4.nds")||!strcasecmp(longFilename,"wood.nds"))) showThis=false;
+#endif
+#if defined(KERNEL_ID)
+              if(showThis&&!_showAllFiles&&!gs().showHiddenFiles&&dirName=="fat0:/")
+              {
+                const char* kernel=findWoodFile(SFN_KERNEL,SFN_KERNEL_SECOND);
+                if(kernel&&!strcasecmp(longFilename,kernel+6)) showThis=false;
+              }
 #endif
 
               // 如果有后缀名，或者是个目录，就push进去
