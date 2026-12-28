@@ -13,26 +13,26 @@ Not there yet: settings for a single game, DSiWare.
 
 | Card | File | Tested on a real card |
 |---|---|---|
-| r4i-sdhc.com | `woodLoader_1.0_r4i-sdhc.zip` | Yes |
-| DSTT | `woodLoader_1.0_DSTT.zip` | No |
-| SuperCard DSONE SDHC, DSONEi | `woodLoader_1.0_DSONE_SDHC.zip` | No |
-| Ace3DS+, R4iLS | `woodLoader_1.0_Ace3DS.zip` | No |
-| Gateway Blue (blue DS card of the Gateway 3DS) | `woodLoader_1.0_Gateway_Blue.zip` | No |
-| EX4DS | `woodLoader_1.0_EX4DS.zip` | No |
-| EZ-Flash Parallel | `woodLoader_1.0_EZ-Flash_Parallel.zip` | No |
-| DSpico | `woodLoader_1.0_DSpico.zip` | No |
-| EDGE (edge-ds.cn), not iEDGE or EDGEi | `woodLoader_1.0_EDGE.zip` | No |
-| EDGEi | `woodLoader_1.0_EDGEi.zip` | No |
-| CycloDS Evolution, not iEvolution | `woodLoader_1.0_CycloDS_Evolution.zip` | No |
-| Original R4 (the first one, memory cards up to 2 GB) | `woodLoader_1.0_R4.zip` | No |
-| R4 SDHC (r4sdhc.com, ndslr4.com) | `woodLoader_1.0_R4SDHC.zip` | No |
-| N5 (dsn5.com) | `woodLoader_1.0_N5.zip` | No |
-| r4dsl.net, r4-dsl.net | `woodLoader_1.0_r4dsl.net.zip` | No |
-| Acekard 2 / 2.1 / 2i | `woodLoader_1.0_Acekard2.zip` | No |
-| r4ids.cn | `woodLoader_1.0_r4ids.cn.zip` | No |
-| R4iTT and other clones of Acekard 2 | `woodLoader_1.0_Acekard2_Clones.zip` | No |
-| Amaze3DS | `woodLoader_1.0_Amaze3DS.zip` | No |
-| R4DSPro (r4dspro.com) | `woodLoader_1.0_R4DSPro.zip` | No |
+| r4i-sdhc.com | `Wood_Loader_1.0_r4i-sdhc.zip` | Yes |
+| DSTT | `Wood_Loader_1.0_DSTT.zip` | No |
+| SuperCard DSONE SDHC, DSONEi | `Wood_Loader_1.0_DSONE_SDHC.zip` | No |
+| Ace3DS+, R4iLS | `Wood_Loader_1.0_Ace3DS.zip` | No |
+| Gateway Blue (blue DS card of the Gateway 3DS) | `Wood_Loader_1.0_Gateway_Blue.zip` | No |
+| EX4DS | `Wood_Loader_1.0_EX4DS.zip` | No |
+| EZ-Flash Parallel | `Wood_Loader_1.0_EZ-Flash_Parallel.zip` | No |
+| DSpico | `Wood_Loader_1.0_DSpico.zip` | No |
+| EDGE (edge-ds.cn), not iEDGE or EDGEi | `Wood_Loader_1.0_EDGE.zip` | No |
+| EDGEi | `Wood_Loader_1.0_EDGEi.zip` | No |
+| CycloDS Evolution, not iEvolution | `Wood_Loader_1.0_CycloDS_Evolution.zip` | No |
+| Original R4 (the first one, memory cards up to 2 GB) | `Wood_Loader_1.0_R4.zip` | No |
+| R4 SDHC (r4sdhc.com, ndslr4.com) | `Wood_Loader_1.0_R4SDHC.zip` | No |
+| N5 (dsn5.com) | `Wood_Loader_1.0_N5.zip` | No |
+| r4dsl.net, r4-dsl.net | `Wood_Loader_1.0_r4dsl.net.zip` | No |
+| Acekard 2 / 2.1 / 2i | `Wood_Loader_1.0_Acekard2.zip` | No |
+| r4ids.cn | `Wood_Loader_1.0_r4ids.cn.zip` | No |
+| R4iTT and other clones of Acekard 2 | `Wood_Loader_1.0_Acekard2_Clones.zip` | No |
+| Amaze3DS | `Wood_Loader_1.0_Amaze3DS.zip` | No |
+| R4DSPro (r4dspro.com) | `Wood_Loader_1.0_R4DSPro.zip` | No |
 
 The ones with No are only tested in an emulator. Please report if they work.
 

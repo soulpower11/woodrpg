@@ -49,7 +49,7 @@ jobs:
           part() { sed -n "s/^#define AKMENU_VRESION_$1 \"\(.*\)\".*/\1/p" akmenu4/arm9/source/version.h; }
           item() { echo "{\"what\": \"$1\", \"version\": \"$3\", \"name\": \"$2_$3\"}"; } # what, name of the files, version
           WOOD=$(item Wood Wood "$(part MAIN).$(part SUB)")
-          LOADER=$(item "Wood Loader" woodLoader "$(cat woodloader/version.txt)")
+          LOADER=$(item "Wood Loader" Wood_Loader "$(cat woodloader/version.txt)")
           case $WHAT in Wood) L=$WOOD;; "Wood Loader") L=$LOADER;; *) L="$WOOD, $LOADER";; esac
           echo "list=[$L]" | tee -a "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
