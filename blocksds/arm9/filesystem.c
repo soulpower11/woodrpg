@@ -24,10 +24,54 @@ bool writeSectors(u32 sector,u32 numSecs,void* buffer);
 bool clearStatus(void);
 bool shutdown(void);
 
-static bool cardWriteSectors(sec_t sector,sec_t numSecs,const void* buffer) {return writeSectors(sector,numSecs,(void*)buffer);}
-static bool cardReadSectors(sec_t sector,sec_t numSecs,void* buffer) {return readSectors(sector,numSecs,buffer);}
+// A program which starts Wood can put its driver into the place for it (dldi), the menu uses it then. So the menu works on a card with other
+// hardware too (CycloDS iEvolution). Without it the driver of Wood is used, and always for games: a dldi driver can not be put into a game
+static const DLDI_INTERFACE* added(void) {return (const DLDI_INTERFACE*)io_dldi_data;}
+static bool own=true;
 
-// driver of the card is a part of the menu, dldi patching is not needed
+static bool isAdded(void) {return added()->magicNumber==0xBF8DA5ED&&added()->ioInterface.ioType!=0x49444c44;} //"DLDI" - empty place
+static bool addedStartup(void) {return added()->ioInterface.startup()&&added()->ioInterface.isInserted();}
+
+static bool cardStartup(void)
+{
+  own=!(isAdded()&&addedStartup());
+  return !own||startup();
+}
+
+static bool cardIsInserted(void) {return own?isInserted():added()->ioInterface.isInserted();}
+static bool cardClearStatus(void) {return own?clearStatus():added()->ioInterface.clearStatus();}
+
+static bool cardReadSectors(sec_t sector,sec_t numSecs,void* buffer)
+{
+  return own?readSectors(sector,numSecs,buffer):added()->ioInterface.readSectors(sector,numSecs,buffer);
+}
+
+static bool cardWriteSectors(sec_t sector,sec_t numSecs,const void* buffer)
+{
+  return own?writeSectors(sector,numSecs,(void*)buffer):added()->ioInterface.writeSectors(sector,numSecs,buffer);
+}
+
+// name of the driver somebody added, NULL if there is none. aUsed: only if the menu uses it
+const char* cardAddedDriver(bool aUsed)
+{
+  static char name[sizeof(added()->friendlyName)+1];
+  if(!isAdded()||(aUsed&&own)) return NULL;
+  memcpy(name,added()->friendlyName,sizeof(name)-1);
+  return name;
+}
+
+// Before the start of a game: from here on the driver of Wood is used. false - it is not for this card.
+// Some drivers always start without an error, so both have to read the same
+bool cardUseOwnDriver(void)
+{
+  if(own) return true;
+  static ALIGN(32) u8 first[512],second[512];
+  if(cardReadSectors(0,1,first)&&startup()&&isInserted()&&readSectors(0,1,second)&&!memcmp(first,second,512)&&0xaa55==*(u16*)(first+510)) own=true;
+  else addedStartup();
+  return own;
+}
+
+// driver of the card is a part of the menu, dldi patching is possible but not needed
 static const DLDI_INTERFACE cardDriver=
 {
   .magicNumber=0xBF8DA5ED,
@@ -40,11 +84,11 @@ static const DLDI_INTERFACE cardDriver=
   {
     .ioType=0x54494c49,
     .features=FEATURE_MEDIUM_CANREAD|FEATURE_MEDIUM_CANWRITE|FEATURE_SLOT_NDS,
-    .startup=startup,
-    .isInserted=isInserted,
+    .startup=cardStartup,
+    .isInserted=cardIsInserted,
     .readSectors=cardReadSectors,
     .writeSectors=cardWriteSectors,
-    .clearStatus=clearStatus,
+    .clearStatus=cardClearStatus,
     .shutdown=shutdown
   }
 };
@@ -203,11 +247,11 @@ static bool readVolume(void)
   if(volume.ready) return true;
   u32 start=0;
   u8* data=volume.sector;
-  if(!readSectors(0,1,data)) return false;
+  if(!cardReadSectors(0,1,data)) return false;
   if(memcmp(data+0x36,"FAT",3)&&memcmp(data+0x52,"FAT",3)) //partition table
   {
     start=get32(data+0x1c6);
-    if(!readSectors(start,1,data)) return false;
+    if(!cardReadSectors(start,1,data)) return false;
     if(memcmp(data+0x36,"FAT",3)&&memcmp(data+0x52,"FAT",3)) return false;
   }
   const u32 reserved=get16(data+14),fats=data[16],root=get16(data+17);
@@ -244,7 +288,7 @@ uint32_t ELM_GetFAT(int fildes,uint32_t cluster,uint32_t* sector)
     const u32 entry=volume.fat32?4:2,position=cluster*entry,fatSector=volume.fatStart+position/512;
     if(volume.cached!=fatSector)
     {
-      if(!readSectors(fatSector,1,volume.sector)) return 0;
+      if(!cardReadSectors(fatSector,1,volume.sector)) return 0;
       volume.cached=fatSector;
     }
     cluster=volume.fat32?(get32(volume.sector+position%512)&0x0fffffff):get16(volume.sector+position%512);

@@ -176,7 +176,7 @@ $(B)/ak2.done: $(B)/arm9.elf $(B)/arm7.elf pack.py
 comma := ,
 $(B)/arm9.elf: $(OBJ9)
 	@echo "  LD      $@"
-	@$(CXX) $(ARCH9) -specs=specs/wood_arm9.specs $(if $(filter ak2,$(CARD)),-Wl$(comma)--defsym$(comma)wood_start=0x2000800) -o $@ $(OBJ9) $(WRAPS) -Wl,--defsym,__dldi_size=512 -Wl,-Map,$(B)/arm9.map -L$(NDS)/lib -Wl,--start-group -lnds9 -lstdc++ -lc -Wl,--end-group
+	@$(CXX) $(ARCH9) -specs=specs/wood_arm9.specs $(if $(filter ak2,$(CARD)),-Wl$(comma)--defsym$(comma)wood_start=0x2000800) -o $@ $(OBJ9) $(WRAPS) -Wl,--defsym,__dldi_size=32768 -Wl,-Map,$(B)/arm9.map -L$(NDS)/lib -Wl,--start-group -lnds9 -lstdc++ -lc -Wl,--end-group
 
 $(B)/arm7.elf: $(OBJ7)
 	@echo "  LD      $@"

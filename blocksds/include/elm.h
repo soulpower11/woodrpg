@@ -12,6 +12,11 @@ extern "C" {
 
 int ELM_Mount(void); // bit 0 is set on error
 void ELM_Unmount(void);
+#ifndef __cplusplus
+#include <stdbool.h>
+#endif
+const char* cardAddedDriver(bool aUsed); // name of the driver a program has added to Wood, or NULL
+bool cardUseOwnDriver(void); // before the start of a game, false if the driver of Wood does not work on this card
 int ELM_ClusterSizeFromDisk(int disk,uint32_t* size);
 int ELM_ClustersFromDisk(int disk,uint32_t* clusters);
 int ELM_FreeClustersFromDisk(int disk,uint32_t* clusters);

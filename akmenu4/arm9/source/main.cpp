@@ -216,6 +216,8 @@ int main(int argc,char** argv)
         videoSetMode( MODE_0_2D ); BG_PALETTE[0] = 0; // the other screen is black
         consoleDemoInit();
         printf( "Wood %s.%s\n\nThe memory card can not be used.\n\nIs this kernel for your card?\nIs the format FAT16 or FAT32?\n", AKMENU_VRESION_MAIN, AKMENU_VRESION_SUB );
+        const char* driver = cardAddedDriver( false );
+        if( driver ) printf( "\nDriver added to Wood:\n%s\n", driver );
         while( 1 ) swiDelay( 1000 );
 #endif
     }

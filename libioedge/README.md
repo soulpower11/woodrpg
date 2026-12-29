@@ -11,8 +11,9 @@ Not for iEDGE. EDGEi has the hardware of Acekard 2 and its own kernel.
   were written this way, none was wrong or without an answer. Saves of games still write one sector at a time.
 - Tested on a real card with SDHC: menu, games, saves, copying files and save states. Without SDHC only in a simulator.
 - Its menu takes `WOOD.NDS` for a game if the header has 0x4000 bytes. As `autoload.nds` it stopped with "save memory related error" then. With 0x200
-  bytes the menu writes its own driver into the program and there is no place for it: "data abort". So the header is 0x200, and the marks of the places
-  for a driver are cleared (`blocksds/pack.py`).
+  bytes the menu writes its own driver into the program. There was no place for it at first: "data abort". Now there are 32 KB, and the menu of Wood uses
+  this driver (`blocksds/arm9/filesystem.c`). Games use the one in this folder.
+- **iEvolution** has other hardware, this driver does not work there. The menu of Wood starts with the driver of the card (tested on a real one), games do not.
 
 Tested on a real card with SDHC: reading, writing, the menu, Pokemon Diamond, Pokemon Black 2 and Animal Crossing Wild World, saves, cheats, homebrew,
 the menu in the game, save states and soft reset. Later the same, with saves, on SDHC and on a memory card of 2 GB after the change of the writes below. Compressed states work on the 2 GB card.

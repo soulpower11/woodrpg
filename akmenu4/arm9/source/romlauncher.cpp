@@ -203,6 +203,11 @@ static bool StatesOn(const std::string& aPath,DSRomInfo& aRomInfo)
 
 TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aMenu)
 {
+  if(!cardUseOwnDriver())
+  {
+    akui::messageBox(NULL,"Not for this card","The menu works with the driver that was added to Wood, but this build has no driver for games on this card.",MB_OK);
+    return ELaunchCancelled;
+  }
   u32 flags=0;
   long cheatOffset=0; size_t cheatSize=0;
 #if defined(_STORAGE_r4) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)

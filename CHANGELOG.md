@@ -20,6 +20,10 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   clock and calendar. Before, the upper screen was white, names were hard to read and the START menu could not be seen. With a skin nothing changes
 - CycloDS Evolution: saving in a game is much faster. Games write parts that did not change, and many parts twice. Wood now looks first and only
   writes what is different. The save file is the same as before. A new save, or one where everything changes, takes as long as before
+- All cards: Wood has a place of 32 KB for a driver (DLDI). If the menu of the card or another program puts its driver there, the menu of Wood uses it,
+  and Help shows its name. Without one nothing changes. Games always use the driver of Wood
+  - **CycloDS iEvolution**: the menu of the CycloDS build starts there now, tested on a real card. Games and homebrew do not start yet, there is a message
+  - Do not use a build for another card because of this, some of them stop when a game is started
 
 ## 1.65.5
 

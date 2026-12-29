@@ -49,7 +49,8 @@ Back up your save files and old kernel files. Then copy the boot files from the 
 - **EDGE**: keep `EDGE.DAT` and its folders. Copy `WOOD.NDS` and `__rpg` to the root of the memory card and start `WOOD.NDS` from the menu of
   the card. See [libioedge/README.md](libioedge/README.md). The menu makes a `.sav` file for `WOOD.NDS`, it is not used
 - **CycloDS Evolution**: keep the files of the card. Copy `WOOD.NDS` and `__rpg` to the root of the memory card and start `WOOD.NDS` from the menu
-  of the card. To start Wood when the console is switched on, name it `autoload.nds`. Not for CycloDS iEvolution
+  of the card. To start Wood when the console is switched on, name it `autoload.nds`. On CycloDS iEvolution only the menu
+  works, started from the menu of the card: it uses the driver of the card, and there is none for games yet
 - **DSpico**: the folder `_pico` also needs `picoLoader7.bin` and `picoLoader9.bin` of
   [Pico Loader](https://github.com/LNH-team/pico-loader/releases), see [libiodspico/README.md](libiodspico/README.md)
 - **R4 SDHC, N5, r4dsl.net, r4-dsl.net**: copy all boot files of the table, also over the stock ones. With the old files the stock kernel is back.

@@ -6,9 +6,9 @@ The card starts the program only if there is a jump to 0x02000450 at 0x02000000 
 at 0x020000ec, and it wants a size of at least 0x69c70. Found by Taiju Yamada and lifehackerhansol,
 https://github.com/lifehackerhansol/flashcard-bootstrap (r4i_sdhc_pad.s is 0BSD)."""
 import struct,sys
-from pack import crc,noDriver
+from pack import crc,onePlace
 BASE,LOAD,SIZE=0x2000000,0x2000450,0x69c70
-d=bytearray(open(sys.argv[1],'rb').read());noDriver(d)
+d=bytearray(open(sys.argv[1],'rb').read());onePlace(d)
 o9,entry,base,n9,o7,entry7,base7,n7=struct.unpack_from('<8I',d,0x20);banner=struct.unpack_from('<I',d,0x68)[0]
 assert base==LOAD
 jump=lambda op,at,to:struct.pack('<I',op|((to-at-8)>>2)&0xffffff)

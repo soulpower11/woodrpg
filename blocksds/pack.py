@@ -13,17 +13,20 @@ def crc(data):
         c^=v
         for _ in range(8): c=(c>>1)^0xa001 if c&1 else c>>1
     return c
-def noDriver(d):
-    # Programs which start Wood want to write their driver into it, and the places here are too small: nds-miniboot stops with "Not enough space",
-    # the menu of CycloDS writes over other data ("data abort"). Wood has its driver already, so the marks of both places are cleared
-    mark=b'\xed\xa5\x8d\xbf Chishm\0'
-    assert mark in d
-    while mark in d: at=d.index(mark);d[at:at+4]=bytes(4)
+def onePlace(d):
+    # Programs which start Wood can write their driver into the place of 32 KB, see arm9/filesystem.c. The driver of Wood has the same mark, but no place:
+    # nds-miniboot stopped with "Not enough space" and the menu of CycloDS wrote over other data ("data abort"). So this mark is cleared
+    mark=b'\xed\xa5\x8d\xbf Chishm\0';at=0;places=0
+    while (at:=d.find(mark,at))>=0:
+        if d[at+15]==15: places+=1
+        else: d[at:at+4]=bytes(4)
+        at+=16
+    assert places==1
 def main():
   path=sys.argv[1];code=sys.argv[2] if len(sys.argv)>2 else None;start=int(sys.argv[3],0) if len(sys.argv)>3 else None
   d=bytearray(open(path,'rb').read())
   offset,real,base,size=struct.unpack_from('<4I',d,0x20)
-  noDriver(d)
+  onePlace(d)
   if code=='edge':
       # the menu of the EDGE stops with "data abort" when the program is loaded to another address
       front=base-0x2000000;more=(front+0x1ff)&~0x1ff

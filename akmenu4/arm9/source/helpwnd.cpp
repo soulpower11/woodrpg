@@ -25,6 +25,7 @@
 #include "uisettings.h"
 #include "language.h"
 #include "version.h"
+#include <elm.h>
 #include "fontfactory.h"
 
 using namespace akui;
@@ -63,7 +64,9 @@ _buttonOK(0,0,46,18,this,"\x01 OK")
     _helpText += '\n';
     _helpText += formatString( "wood akmenu %s.%s ", AKMENU_VRESION_MAIN, AKMENU_VRESION_SUB );
     _helpText += formatString( "HW: %02x", ioVersion() );
-    _helpText += formatString( "\nfont: %dk size: %x", font().FontRAM()/1024, ioSize() );
+    const char* driver = cardAddedDriver( true );
+    if( driver ) _helpText += formatString( "\ndriver: %.24s", driver ); // short, the button is next to it
+    else _helpText += formatString( "\nfont: %dk size: %x", font().FontRAM()/1024, ioSize() );
 }
 
 cHelpWnd::~cHelpWnd()
