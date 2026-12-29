@@ -609,15 +609,12 @@ void cMainWnd::setParam(void)
     while(dirnext(dir,longFilename,&st)==0)
     {
       std::string lfn(longFilename);
-      if(lfn!=".."&&lfn!=".") _values.push_back(lfn);
+      if(isSkin(lfn)) _values.push_back(lfn);
     }
     dirclose(dir);
     dir=NULL;
   }
-  else
-  {
-    _values.push_back(gs().uiName);
-  }
+  if(_values.empty()) _values.push_back("Built-in"); //see plainskin.cpp, uiName stays as it is
   std::sort(_values.begin(),_values.end());
   for(size_t ii=0;ii<_values.size();++ii)
   {
@@ -642,10 +639,7 @@ void cMainWnd::setParam(void)
     dirclose(dir);
     dir=NULL;
   }
-  else
-  {
-    _values.push_back(gs().langDirectory);
-  }
+  if(_values.empty()) _values.push_back(gs().langDirectory); //without an item the ones below would move up
   std::sort(_values.begin(),_values.end());
   for(size_t ii=0;ii<_values.size();++ii)
   {

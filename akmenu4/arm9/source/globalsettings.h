@@ -26,6 +26,8 @@
 #include "singleton.h"
 #include "../../share/fifotool.h"
 
+bool isSkin(const std::string& name); // folder in __rpg/ui with uisettings.ini
+
 class cGlobalSettings
 {
 public:

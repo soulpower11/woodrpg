@@ -64,7 +64,7 @@ cGlobalSettings::cGlobalSettings()
 }
 
 // use any if selected one does not exist. Without a skin the menu has the look of plainskin.cpp
-static bool isSkin(const std::string& name)
+bool isSkin(const std::string& name)
 {
     struct stat st;
     return !name.empty()&&'.'!=name[0]&&0==stat((SFN_UI_DIRECTORY+name+"/uisettings.ini").c_str(),&st);
