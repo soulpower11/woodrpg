@@ -42,6 +42,13 @@ public:
   {
     EHotkeyCount=5
   };
+  enum TFileListType // in the order of the file with settings, Wood had the first three
+  {
+    EFilesGames=0,
+    EFilesSaves=1,
+    EFilesAll=2,
+    EFilesBackups=3
+  };
   enum TSaves
   {
     ESavesAsk=0,

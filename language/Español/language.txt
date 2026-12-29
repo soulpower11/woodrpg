@@ -154,8 +154,9 @@ text = No hay ninguna flashcard de SLOT-2 (como la EZ Flash 3-in-1) en la consol
 [filelist type]
 text = Tipos de archivo a mostrar
 item0 = NDS
-item1 = NDS/SAV/BAK
+item1 = NDS y SAV
 item2 = todos
+item3 = NDS/SAV/BAK
 
 [rom trim]
 text = Trimmear ROMs al copiarlas

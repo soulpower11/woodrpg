@@ -654,12 +654,14 @@ void cMainWnd::setParam(void)
 
   //file list type
   _values.clear();
-  for(size_t ii=0;ii<3;++ii)
+  static const u8 fileListTypes[]={cGlobalSettings::EFilesGames,cGlobalSettings::EFilesSaves,cGlobalSettings::EFilesBackups,cGlobalSettings::EFilesAll};
+  size_t fileListIndex=0;
+  for(size_t ii=0;ii<sizeof(fileListTypes);++ii)
   {
-    std::string itemName=formatString("item%d",ii);
-    _values.push_back(LANG("filelist type",itemName));
+    if(fileListTypes[ii]==gs().fileListType) fileListIndex=ii;
+    _values.push_back(LANG("filelist type",formatString("item%d",fileListTypes[ii])));
   }
-  settingWnd.addSettingItem(LANG("filelist type","text"),_values,gs().fileListType);
+  settingWnd.addSettingItem(LANG("filelist type","text"),_values,fileListIndex);
 
   _values.clear();
   _values.push_back(LANG("switches","Disable"));
@@ -753,7 +755,7 @@ void cMainWnd::setParam(void)
   //page 1: system
   u32 uiIndexAfter=settingWnd.getItemSelection(0,0);
   u32 langIndexAfter=settingWnd.getItemSelection(0,1);
-  gs().fileListType=settingWnd.getItemSelection(0,2);
+  gs().fileListType=fileListTypes[settingWnd.getItemSelection(0,2)];
   gs().safeMode=settingWnd.getItemSelection(0,3);
   gs().autorunWithLastRom=settingWnd.getItemSelection(0,4);
 

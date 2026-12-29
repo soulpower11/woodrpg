@@ -147,8 +147,9 @@ text = Il n'y a pas de cartouche insérée dans le slot 2.
 [filelist type]
 text = Afficher les fichiers
 item0 = ROMS
-item1 = NDS/SAV/BAK
+item1 = ROMS + SAV
 item2 = TOUT
+item3 = NDS/SAV/BAK
 
 [rom trim]
 text = Trimmer lors de la copie

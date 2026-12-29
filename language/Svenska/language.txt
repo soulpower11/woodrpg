@@ -147,8 +147,9 @@ text = Det finns ingenting i SLOT-2
 [filelist type]
 text = Välj filer att visa
 item0 = NDS
-item1 = NDS/SAV/BAK
+item1 = NDS + SAV
 item2 = ALLT
+item3 = NDS/SAV/BAK
 
 [rom trim]
 text = Trimma rom:en vid kopiering

@@ -234,10 +234,10 @@ bool cMainList::enterDir( const std::string & dirName )
         extNames.push_back( ".gba" );
     if( gs().fileListType > 0 ) {
         extNames.push_back( ".sav" );
-        extNames.push_back( ".bak" );
+        if( cGlobalSettings::EFilesBackups == gs().fileListType ) extNames.push_back( ".bak" );
     }
     associations().AddVisible( extNames );
-    if( _showAllFiles || gs().fileListType > 1 )
+    if( _showAllFiles || cGlobalSettings::EFilesAll == gs().fileListType )
         extNames.clear();
     std::vector< std::string > savNames;
     savNames.push_back( ".sav" );

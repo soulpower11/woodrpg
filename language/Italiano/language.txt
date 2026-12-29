@@ -147,8 +147,9 @@ text = Nessuna cartuccia nello SLOT-2
 [filelist type]
 text = Imposta il tipo di lista file
 item0 = NDS
-item1 = NDS/SAV/BAK
+item1 = NDS + SAV
 item2 = TUTTI
+item3 = NDS/SAV/BAK
 
 [rom trim]
 text = Trimma rom durante la copia

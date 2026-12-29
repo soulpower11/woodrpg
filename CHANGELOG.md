@@ -44,7 +44,7 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   - Restore has "Before a state" too: the save that was there before a save state was loaded, `<save file>.bak`
   - "Rename" is shown if the game has saves with the ending which is not selected in the settings (`.nds.sav` and `.sav`), and gives them the selected one
   - The old file is only deleted when the new one is complete
-  - The file list type "NDS/SAV/BAK" shows the backups in the list, before it was "NDS + SAV"
+  - New file list type "NDS/SAV/BAK" shows the backups in the list too
 
 ## 1.65.5
 
