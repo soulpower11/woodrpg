@@ -39,6 +39,8 @@
 enum {KGameRomCtrl=0xa1180000,KOrrHigh=0x818,KOrrLow=0}; //data is not encrypted
 #elif defined(_STORAGE_dspico)
 enum {KGameRomCtrl=0xa1446000,KOrrHigh=0x844,KOrrLow=0xa06};
+#elif defined(CARD_PLAIN)
+enum {KGameRomCtrl=0xa1184000,KOrrHigh=0x818,KOrrLow=0xa04}; //r4-dsl.net: the same, not encrypted
 #elif defined(_STORAGE_r4ds)
 // the time of the menu before the data, 0x18: with 1 the hardware A of R4 SDHC is too late with its data, and games stay white
 enum {KGameRomCtrl=0xa1586000,KOrrHigh=0x858,KOrrLow=0xa06};

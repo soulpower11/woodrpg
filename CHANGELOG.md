@@ -13,6 +13,14 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.65.3: EDGE and CycloDS Evolution
 - 1.65.4: important fix for save states on CycloDS Evolution, start with nds-miniboot
 
+## 1.65.5
+
+- **r4-dsl.net** has its own build now, `r4-dsl`. The one for r4dsl.net is not for this card any more
+  - The card is a clone of R4 SDHC and takes the program for its controller from `_DS_MENU.DAT`. The old build had it in `_R4__III.DAT`, which the card
+    does not read, so the program for memory cards with more than 4 GB was not used
+  - Commands to the card are not encrypted. In a DSi it stops with the first encrypted one, and Wood said "The memory card can not be used"
+  - Only `_DS_MENU.DAT` and `__rpg` are needed. `_R4__III.DAT` of the old build can be deleted
+
 ## 1.65.4
 
 **Important for CycloDS Evolution with an SDHC memory card:** do not use the in-game menu or save states of 1.65.3 there.

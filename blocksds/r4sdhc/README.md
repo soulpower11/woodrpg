@@ -1,4 +1,4 @@
-# Program for the controller of R4 SDHC, N5 and clones of N5
+# Program for the controller of R4 SDHC, N5 and their clones
 
 These cards have a small controller (8051) between the DS and the memory card. A start program in the card loads the real one from the memory card,
 at every start. The programs here are written new for Wood, with nothing of the stock kernel in them. How the hardware works was found with tests
@@ -10,9 +10,14 @@ Nothing is written to the card itself. With the old files on the memory card the
 |---|---|---|---|---|
 | R4 SDHC (r4sdhc.com, ndslr4.com) | `r4sdhc` | `_DS_MENU.DAT` | `../pack_r4sdhc.py` | `own_a`, `own_b`, `own_c` |
 | N5 (dsn5.com) | `n5` | `_AX_MENU.DAT` | `../pack_n5.py` | `own_n5b`, `own_n5c`, `own_n5d` |
-| r4dsl.net, r4-dsl.net | `r4dsl` | `_R4__III.DAT` | `../pack_n5.py` | `own_n5b`, `own_n5c` |
+| r4dsl.net | `r4dsl` | `_R4__III.DAT` | `../pack_n5.py` | `own_n5b`, `own_n5c` |
+| r4-dsl.net | `r4-dsl` | `_DS_MENU.DAT` | `../pack_r4sdhc.py` | `own_a`, `own_b`, `own_c` |
 
 Cards with the same name can have different hardware. So each file has a program for every kind, and the card takes its own.
+
+r4-dsl.net is a clone of R4 SDHC, not of N5: its stock `_DS_MENU.DAT` has programs for B and C at the same places. It has an own build because in a DSi
+the card stops with the first encrypted command. Its start program reads without encryption too. So this build
+never sets the bits for encryption in 0x40001a4 (`CARD_PLAIN` in C, `PLAIN` in assembler). `_DS_MENU.INI` is not needed.
 
 ## Programs
 
@@ -25,7 +30,7 @@ Cards with the same name can have different hardware. So each file has a program
 | `own_n5c.bin` | like C, some wires at other places | 574F040C | N5, 2 GB and 32 GB |
 | `own_n5d.bin` | no second chip, the controller drives the memory card | 574F0461 | N5, 2 GB and 4 GB |
 
-The clones of N5 run Wood on real cards, but it is not known which of their two programs they took. `own_n5b.bin` is not tested on an N5.
+r4dsl.net runs Wood on a real card, but it is not known which of its two programs it took. `own_n5b.bin` is not tested on an N5.
 
 | Source | |
 |---|---|

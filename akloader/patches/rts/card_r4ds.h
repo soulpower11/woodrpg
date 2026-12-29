@@ -8,7 +8,14 @@
     (at your option) any later version.
 */
 #include "card.h"
+// How the card is asked, 0x40001a4. The one of r4-dsl.net is only safe without encryption: in a DSi it stops with the first encrypted command
+#ifdef CARD_PLAIN
+#define PORT 0x184000
+#define CARD_ID 7 // other cards do not know it: their games would read this way too
+#else
+#define PORT 0x586000
 #define CARD_ID 4
+#endif
 #define CARD_STREAM 0 // no transfer stays open between reads of the game
 #define CARD_PACK 1 // states are compressed, a write is slow: 2.2 ms for a sector on R4 SDHC, a read 0.8 ms
 #define CARD_COMPARE 1 // what is on the card already is not written again
@@ -31,7 +38,7 @@ static void __attribute__((noinline)) cardReady(void)
   do
   {
     cardPause();
-    CARD_ROMCNT=0xa7586000;
+    CARD_ROMCNT=0xa7000000|PORT;
     while(!(CARD_ROMCNT&0x800000)) ;
     data=CARD_DATA;
     while(CARD_ROMCNT&0x80000000) ;
@@ -50,7 +57,7 @@ static void cardReadOpen(u32 sector)
 static void cardReadData(u32* p)
 {
   R8(0x40001a8)=0xba;
-  CARD_ROMCNT=0xa1586000;
+  CARD_ROMCNT=0xa1000000|PORT;
   u32 st;
   do
   {
@@ -67,7 +74,7 @@ static inline void cardWriteOpen(u32 sector) {CARD_CR1H=0x80;}
 static void cardWriteData(u32 sector,const u32* p)
 {
   cardCommand(0xbb,sector,0);
-  CARD_ROMCNT=0xe1586000;
+  CARD_ROMCNT=0xe1000000|PORT;
   u32 st;
   do
   {

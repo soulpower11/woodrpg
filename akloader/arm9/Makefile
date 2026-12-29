@@ -35,6 +35,9 @@ endif
 ifneq ($(KERNEL),) # same card with other name of the boot file: ttmenu, scfw, gateway
 STORAGE_DEFINES	+=	-D_KERNEL_$(KERNEL)
 endif
+ifneq ($(PLAIN),) # r4-dsl.net: commands are not encrypted
+STORAGE_DEFINES	+=	-DCARD_PLAIN
+endif
 ifneq ($(PICO),) # loader for Pico Launcher, see woodloader/README.md
 STORAGE_DEFINES	+=	-D_PICO -DPICO_VERSION=$(PICO_VERSION)
 endif
@@ -44,7 +47,7 @@ endif
 BUILD		:=	$(STORAGE)/build
 SOURCES		:=	source
 INCLUDES	:=	include $(BUILD)
-DATA		:=	$(if $(filter cyclods,$(KERNEL)),data/cyclods) data/$(STORAGE) data # files of the cart replace common ones
+DATA		:=	$(if $(filter cyclods,$(KERNEL)),data/cyclods) $(if $(PLAIN),data/r4-dsl) data/$(STORAGE) data # files of the cart replace common ones
 
 #---------------------------------------------------------------------------------
 # options for code generation

@@ -12,11 +12,11 @@
 3. Install `arm-none-eabi-gcc` (tested with 13.2) with newlib for the game loader, make, and `bdftopcf` for the fonts.
    devkitARM is not required, `compat/` replaces the parts of it that the source used.
 4. Run `./build_blocksds.sh <card>`. It builds the libraries, loader, menu and folder `__rpg`. The cards are `ace3dsp` (default), `gateway`,
-   `r4`, `dstt`, `ttmenu`, `scfw`, `ezp`, `dspico`, `edge`, `cyclods`, `ex4ds`, `ak2`, `r4ids`, `ak2clone`, `amaze3ds`, `edgei`, `r4dspro` and `r4sdhc`, see the table in [README.md](../README.md). The result is in `out/` for
+   `r4`, `dstt`, `ttmenu`, `scfw`, `ezp`, `dspico`, `edge`, `cyclods`, `ex4ds`, `ak2`, `r4ids`, `ak2clone`, `amaze3ds`, `edgei`, `r4dspro`, `r4sdhc`, `r4dsl`, `r4-dsl` and `n5`, see the table in [README.md](../README.md). The result is in `out/` for
    `ace3dsp` and in `out-<card>/` for the others. `ttmenu` and `scfw` are `dstt` with another boot file, `gateway` and `ex4ds` are `ace3dsp`
    with another boot file, `r4ids`, `ak2clone`, `amaze3ds` and `edgei` are `ak2` with another boot file, `r4dspro` is `ak2` with another way to write,
    `cyclods` is `edge` with other commands,
-   `r4sdhc` is `r4` with the program for the controller of the card in the boot file, see [r4sdhc/README.md](r4sdhc/README.md).
+   `r4sdhc` is `r4` with the program for the controller of the card in the boot file, `r4-dsl` is `r4sdhc` without encrypted commands. See [r4sdhc/README.md](r4sdhc/README.md), for `r4dsl` and `n5` too.
 
 BLOCKSDS and WONDERFUL_TOOLCHAIN can be set if they are installed somewhere else.
 

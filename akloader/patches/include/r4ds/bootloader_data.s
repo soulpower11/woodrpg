@@ -32,8 +32,16 @@ CARD_COMMAND_0:
 CARD_CR1:
 	.word	0x40001a0
 ROMCTRL_Common:
+.ifdef PLAIN @ r4-dsl.net
+	.word	0xa0184000
+.else
 	.word	0xa0586000
+.endif
 CARD_DATA_RD:
 	.word	0x4100010
 ROMCTRL_R4:
+.ifdef PLAIN @ r4-dsl.net
+	.word	0xa7184000
+.else
 	.word	0xa7586000
+.endif

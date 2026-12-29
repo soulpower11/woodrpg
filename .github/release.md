@@ -17,7 +17,8 @@ Download the zip for your card. **A file for another card can damage yours**, so
 | Original R4 (the first one, memory cards up to 2 GB) | `Wood_1.65.4_R4.zip` | Yes, very few games |
 | R4 SDHC (r4sdhc.com, ndslr4.com) | `Wood_1.65.4_R4SDHC.zip` | Yes, few games |
 | N5 (dsn5.com) | `Wood_1.65.4_N5.zip` | Yes, few games |
-| r4dsl.net, r4-dsl.net | `Wood_1.65.4_r4dsl.net.zip` | Yes, one game |
+| r4-dsl.net | `Wood_1.65.4_r4-dsl.net.zip` | Only the menu |
+| r4dsl.net | `Wood_1.65.4_r4dsl.net.zip` | Yes, one game |
 | EX4DS | `Wood_1.65.4_EX4DS.zip` | **No** |
 | Acekard 2 / 2.1 / 2i | `Wood_1.65.4_Acekard2.zip` | Yes |
 | r4ids.cn | `Wood_1.65.4_r4ids.cn.zip` | Yes |
@@ -43,6 +44,7 @@ Back up your saves and old kernel files first, then copy everything in the zip t
   - Memory cards with more than 4 GB must be FAT32
   - There are several kinds of hardware with the same name. The zip is for all of them
   - Some N5 cards stop at "Loading..." with a memory card of 32 GB, with every kernel. Use a smaller one there, 2 GB and 4 GB work
+- **r4-dsl.net or r4dsl.net**: the label of the card has no website, so it can be hard to know which one you have. Try `Wood_1.65.4_r4-dsl.net.zip` first. If it does not work, try `Wood_1.65.4_r4dsl.net.zip` and copy all its files over the ones of the first try
 - **Acekard 2, r4ids.cn and clones of Acekard 2**
   - Boot files: `AKMENU4.NDS` for Acekard 2, `_DS_MENU.DAT` for r4ids.cn. The clones start one or the other, so their zip has both
   - Clones: r4ids.com, r4i3d.com (2012 and newer), r4igold.cc 3DS, r4i-gold.me (2013 - 2015), r4isdhc.hk (before 2020, or without a year), r4isdhc.com (2013 and newer, Dual-Core), r4i-drive.com, r4infinity Dual-Core, r4isdhc.in, r4ixds, r4sdhc.com V3DSU, R4 Ultra, R4iTT

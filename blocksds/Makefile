@@ -14,7 +14,7 @@ TOP	:= ..
 B	?= build
 IO	:= $(TOP)/libio$(STORAGE:r4ds=r4)
 NDS	:= $(BLOCKSDS)/libs/libnds
-DEFINES	:= -D__NDS__ -D__BLOCKSDS__ -D_STORAGE_r4 -D_STORAGE_ace3dsp $(if $(CARD),-D_STORAGE_$(CARD)) $(if $(KERNEL),-D_KERNEL_$(KERNEL)) -DKERNEL_ID=$(or $(KERNEL),$(STORAGE)) -Dstricmp=strcasecmp -Dvasiprintf=vasprintf
+DEFINES	:= -D__NDS__ -D__BLOCKSDS__ -D_STORAGE_r4 -D_STORAGE_ace3dsp $(if $(CARD),-D_STORAGE_$(CARD)) $(if $(KERNEL),-D_KERNEL_$(KERNEL)) $(if $(PLAIN),-DCARD_PLAIN) -DKERNEL_ID=$(or $(KERNEL),$(STORAGE)) -Dstricmp=strcasecmp -Dvasiprintf=vasprintf
 COMMON	:= -Iinclude -I$(NDS)/include -MMD -MP -ffunction-sections -fdata-sections -fomit-frame-pointer -Os -w $(DEFINES)
 
 # ---- arm9
@@ -33,7 +33,7 @@ else
 LDRBIN	:= $(LOADER_DIR)/akloader_arm9.bin $(LOADER_DIR)/akloader_arm7.bin
 endif
 # engine of save states
-RTSBIN	:= $(wildcard $(TOP)/akloader/patches/rts/$(or $(filter cyclods,$(KERNEL)),$(STORAGE))/rts_engine.bin)
+RTSBIN	:= $(wildcard $(TOP)/akloader/patches/rts/$(or $(filter cyclods,$(KERNEL)),$(if $(PLAIN),r4-dsl),$(STORAGE))/rts_engine.bin)
 BIN9	:= $(wildcard $(M9)/data/*.bin) $(LDRBIN) $(RTSBIN)
 OBJ9	:= $(addprefix $(B)/9/,$(notdir $(CPP9:=.o) $(C9:=.o) $(S9:=.o) $(BIN9:=.o)))
 HDR9	:= $(addprefix $(B)/bin/,$(notdir $(BIN9:.bin=_bin.h)))
@@ -69,7 +69,7 @@ all: $(B)/WOOD.NDS
 else ifeq ($(CARD),ak2)
 all: $(B)/ak2.done
 else ifeq ($(KERNEL),r4sdhc)
-all: $(B)/$(or $(patsubst build-%,%,$(filter build-r4dsl build-n5,$(B))),r4sdhc).done
+all: $(B)/$(or $(patsubst build-%,%,$(filter build-r4dsl build-r4-dsl build-n5,$(B))),r4sdhc).done
 else ifeq ($(CARD),r4ds)
 all: $(B)/r4.done
 else ifeq ($(KERNEL),ttmenu)
@@ -104,7 +104,11 @@ $(B)/r4sdhc.done: $(B)/arm9.elf $(B)/arm7.elf pack.py pack_r4sdhc.py r4sdhc/own_
 $(B)/n5.done: $(B)/r4sdhc.done pack_n5.py r4sdhc/own_n5b.bin r4sdhc/own_n5c.bin r4sdhc/own_n5d.bin
 	@python3 pack_n5.py n5 $(B)/_AX_MENU.DAT; touch $@
 
-# r4dsl.net and r4-dsl.net: the same kernel. The program for the controller of the card is in _R4__III.DAT, so the boot file is only Wood
+# r4-dsl.net: the same file as for R4 SDHC, the card does not need the ini file
+$(B)/r4-dsl.done: $(B)/r4sdhc.done
+	@touch $@
+
+# r4dsl.net: the same kernel. The program for the controller of the card is in _R4__III.DAT, so the boot file is only Wood
 $(B)/r4dsl.done: $(B)/arm9.elf $(B)/arm7.elf pack.py pack_n5.py r4sdhc/own_n5b.bin r4sdhc/own_n5c.bin
 	@echo "  PACK    $@"
 	@$(NDSTOOL) -c $(B)/wood.nds -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 > /dev/null

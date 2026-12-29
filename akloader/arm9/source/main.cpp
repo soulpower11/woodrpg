@@ -98,7 +98,11 @@ static void restoreStartValues(void)
 #if !defined(_STORAGE_dstt) // answer of this one is different, its games get the value from here
     const u8 command[8]={0,0,0,0,0,0,0,CARD_CMD_DATA_CHIPID};
     REG_AUXSPICNTH=CARD_CR1_ENABLE|CARD_CR1_IRQ;
+#if defined(CARD_PLAIN)
+    const u32 answer=cardWriteAndRead(command,0x00184000);
+#else
     const u32 answer=cardWriteAndRead(command,0x00586000);
+#endif
     if(0!=answer&&0xffffffff!=answer) id=answer;
 #endif
     atStart[0]=atStart[1]=now[0]=now[1]=id;

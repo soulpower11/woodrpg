@@ -34,7 +34,8 @@ authors of Wood. What is not included is listed in the changelog.
 | R4DSPro (r4dspro.com) | `r4dspro`, `out-r4dspro/` | `_DS_MENU.DAT` | Yes |
 | R4 SDHC (r4sdhc.com, ndslr4.com) | `r4sdhc`, `out-r4sdhc/` | `_DS_MENU.DAT`, `_DS_MENU.INI` | Yes, few games |
 | N5 (dsn5.com) | `n5`, `out-n5/` | `_DS_MENU.DAT`, `_DS_MENU.INI`, `_AX_MENU.DAT` | Yes, few games |
-| r4dsl.net, r4-dsl.net (N5 clones) | `r4dsl`, `out-r4dsl/` | `_DS_MENU.DAT`, `_R4__III.DAT` | Yes, one game |
+| r4dsl.net (N5 clone) | `r4dsl`, `out-r4dsl/` | `_DS_MENU.DAT`, `_R4__III.DAT` | Yes, one game |
+| r4-dsl.net (R4 SDHC clone) | `r4-dsl`, `out-r4-dsl/` | `_DS_MENU.DAT` | Yes |
 
 `./build_blocksds.sh <build>` makes them. Ready zips are in the [releases](https://github.com/soulpower11/woodrpg/releases).
 
@@ -66,7 +67,7 @@ Wood can also be in a folder. Some menus tell it the name of its file, as Pico L
 starts and there is none in the root. It keeps the place in
 `__rpg/globalsettings.ini`, one line for each card, such as `woodLocationDspico = fat0:/apps/wood.nds`. This file comes first then. The
 line can also be written by hand in `[system]`: the name of the build comes after `woodLocation`, but it is `R4ds` for `r4`, `Acekard2` for `ak2`, and
-`R4sdhc` for `n5` and `r4dsl` too. `__rpg` stays in the root.
+`R4sdhc` for `n5`, `r4dsl` and `r4-dsl` too. `__rpg` stays in the root.
 
 Files of an existing 1.62 `__rpg` still work. `globalsettings.ini` and `backlight.ini` are not included, the menu writes them. So an update keeps the
 settings, and a new installation starts with the skin zelda.

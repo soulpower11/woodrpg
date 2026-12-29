@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# Makes the file with the programs for the controller of the card (folder r4sdhc): _AX_MENU.DAT for N5, _R4__III.DAT for its clones r4dsl.net and
-# r4-dsl.net. usage: pack_n5.py n5|r4dsl out
+# Makes the file with the programs for the controller of the card (folder r4sdhc): _AX_MENU.DAT for N5, _R4__III.DAT for its clone r4dsl.net.
+# usage: pack_n5.py n5|r4dsl out
 import os,sys
 f=bytearray(2157056) # as big as the stock file
 # The start program in the card takes one of three places, all have 30 blocks of 512 bytes. Each byte is xored with its number + a value

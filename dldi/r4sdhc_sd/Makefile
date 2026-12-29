@@ -4,7 +4,7 @@ WONDERFUL_TOOLCHAIN	?= /opt/wonderful
 export BLOCKSDS
 PREFIX	:= $(WONDERFUL_TOOLCHAIN)/toolchain/gcc-arm-none-eabi/bin/arm-none-eabi-
 NDS	:= $(BLOCKSDS)/libs/libnds
-FLAGS	:= -mthumb -mcpu=arm7tdmi -DDLDI -Isource -I$(NDS)/include -ffunction-sections -fdata-sections -specs=$(BLOCKSDS)/sys/crts/dldi_arm7.specs
+FLAGS	:= -mthumb -mcpu=arm7tdmi -DDLDI $(if $(PLAIN),-DCARD_PLAIN) -Isource -I$(NDS)/include -ffunction-sections -fdata-sections -specs=$(BLOCKSDS)/sys/crts/dldi_arm7.specs
 SRC	:= $(wildcard source/*.c source/*.s)
 
 game.dldi: build/game.elf

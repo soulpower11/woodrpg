@@ -4,6 +4,13 @@
 #define CARD_DATA_RD REG_CARD_DATA_RD
 #endif
 
+// How the card is asked, 0x40001a4. The one of r4-dsl.net is only safe without encryption: in a DSi it stops with the first encrypted command
+#ifdef CARD_PLAIN
+#define PORT 0x184000
+#else
+#define PORT 0x586000
+#endif
+
 void ioR4CardWaitReady(u32 flags, u8 *command)
 {
   bool ready = false;
@@ -51,12 +58,12 @@ void ioR4LogicCardRead(u32 address, u32 *destination, u32 length)
   command[2] = 0;
   command[1] = 0;
   command[0] = 0;
-  ioR4CardWaitReady(0xa7586000, command);
+  ioR4CardWaitReady(0xa7000000|PORT, command);
   command[7] = 0xba;
   if ((u32)destination & 0x03)
-    ioR4ByteCardPolledTransfer(0xa1586000, destination, length, command);
+    ioR4ByteCardPolledTransfer(0xa1000000|PORT, destination, length, command);
   else
-    cardPolledTransfer(0xa1586000, destination, length, command);
+    cardPolledTransfer(0xa1000000|PORT, destination, length, command);
 }
 
 void ioR4CryptedRead(u32 address,u32* destination,u32 length)
@@ -71,9 +78,9 @@ void ioR4CryptedRead(u32 address,u32* destination,u32 length)
   command[2] = 0;
   command[1] = 0;
   command[0] = 0;
-  ioR4CardWaitReady(0xa7586000, command);
+  ioR4CardWaitReady(0xa7000000|PORT, command);
   command[7] = 0xbf;
-  cardPolledTransfer(0xa1586000, destination, length, command);
+  cardPolledTransfer(0xa1000000|PORT, destination, length, command);
 }
 
 u32 ioR4ReadCardInfo(void)
@@ -89,7 +96,7 @@ u32 ioR4ReadCardInfo(void)
   command[2] = 0;
   command[1] = 0;
   command[0] = 0;
-  cardPolledTransfer(0xa7586000, &ret, 1, command);
+  cardPolledTransfer(0xa7000000|PORT, &ret, 1, command);
   return ret;
 }
 
@@ -107,7 +114,7 @@ void ioR4LogicCardWrite(u32 address, u32 *source, u32 length)
   command[1] = 0;
   command[0] = 0;
   cardWriteCommand(command);
-  REG_ROMCTRL = 0xe1586000;
+  REG_ROMCTRL = 0xe1000000|PORT;
   u32 * target = source + length;
   do {
     // Write data if ready
@@ -123,7 +130,7 @@ void ioR4LogicCardWrite(u32 address, u32 *source, u32 length)
     }
   } while (REG_ROMCTRL & CARD_BUSY);
   command[7] = 0xbc;
-  ioR4CardWaitReady(0xa7586000, command);
+  ioR4CardWaitReady(0xa7000000|PORT, command);
 }
 
 // The boot file for R4 SDHC has an own program for the card (see blocksds/r4sdhc): it answers with this number, and it wants numbers of
@@ -204,7 +211,7 @@ void ioR4SendMap(u32 address)
   command[1] = 0;
   command[0] = 0;
 
-  ioR4CardWaitReady(0xa7586000,command);
+  ioR4CardWaitReady(0xa7000000|PORT,command);
 }
 
 u32 ioVersion(void)

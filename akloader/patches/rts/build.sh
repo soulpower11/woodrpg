@@ -6,12 +6,13 @@ C=${1:-dstt}; P=arm-none-eabi-; OUT=../../arm9/data/$C; T=$(mktemp -d); mkdir -p
 # The menu only fits with the compiler of BlocksDS (E). The loader is made with the normal one (P), but not for EZ-Flash Parallel and EDGE.
 # The files in the repository are made in this way
 D=$C; [ $C = cyclods ] && D="edge -D_KERNEL_cyclods" # hardware of EDGE, other commands
+[ $C = r4-dsl ] && D="r4ds -DCARD_PLAIN" # like R4 SDHC, commands are not encrypted
 E=${WONDERFUL_TOOLCHAIN:-/opt/wonderful}/toolchain/gcc-arm-none-eabi/bin/arm-none-eabi-
 case $C in ezp|edge|cyclods) P=$E;; esac
 for f in $P $E; do command -v ${f}gcc > /dev/null || { echo "${f}gcc is missing"; exit 1; }; done
 F="-Os -ffreestanding -nostdlib -fomit-frame-pointer -fno-builtin -fno-tree-loop-distribute-patterns -fno-jump-tables -Wall -Wno-unused-function -DCARD_$D"
 set -e
-W=0x220d000; case $C in ezp|dspico|r4ds|edge|cyclods) W=0x220da00;; esac # see WORK in draw.h
+W=0x220d000; case $C in ezp|dspico|r4ds|r4-dsl|edge|cyclods) W=0x220da00;; esac # see WORK in draw.h
 ${P}gcc -c -mcpu=arm946e-s -mthumb-interwork -o $T/s.o stub.s
 ${P}gcc -c -mcpu=arm946e-s -mthumb -mthumb-interwork $F -fno-tree-dominator-opts -fno-ivopts -fno-tree-fre -o $T/c.o stub.c
 ${P}gcc -nostdlib -mcpu=arm946e-s -Wl,--use-blx,-Ttext=0,--build-id=none,-z,max-page-size=4,--no-warn-rwx-segments -T stub.ld -o $T/stub.elf $T/s.o $T/c.o

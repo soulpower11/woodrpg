@@ -16,6 +16,13 @@
 #define CARD_CMD    ((volatile uint8_t*)0x40001a8)
 #define CARD_DATA   (*(volatile uint32_t*)0x4100010)
 
+// How the card is asked, 0x40001a4. The one of r4-dsl.net is only safe without encryption: in a DSi it stops with the first encrypted command
+#ifdef CARD_PLAIN
+#define PORT 0x184000
+#else
+#define PORT 0x586000
+#endif
+
 static void command(uint32_t id,uint32_t address)
 {
   CARD_CR1H=0xc0;
@@ -27,7 +34,7 @@ static void command(uint32_t id,uint32_t address)
 static uint32_t answer(void)
 {
   uint32_t data=0xffffffff,state;
-  CARD_ROMCNT=0xa7586000;
+  CARD_ROMCNT=0xa7000000|PORT;
   do
   {
     state=CARD_ROMCNT;
@@ -74,7 +81,7 @@ bool DLDI_ReadSectors(uint32_t sector,uint32_t count,void* buffer)
     uint32_t state;
     ready(0xb9,sector<<bits);
     command(0xba,sector<<bits);
-    CARD_ROMCNT=0xa1586000;
+    CARD_ROMCNT=0xa1000000|PORT;
     do
     {
       state=CARD_ROMCNT;
@@ -100,7 +107,7 @@ bool DLDI_WriteSectors(uint32_t sector,uint32_t count,const void* buffer)
   {
     uint32_t state;
     command(0xbb,sector<<bits);
-    CARD_ROMCNT=0xe1586000;
+    CARD_ROMCNT=0xe1000000|PORT;
     do
     {
       state=CARD_ROMCNT;

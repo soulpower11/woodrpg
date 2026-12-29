@@ -18,4 +18,8 @@
 */
 
 ROMCTRL_R4_Push:
+.ifdef PLAIN @ r4-dsl.net
+	.word	0xe1184000
+.else
 	.word	0xe1586000
+.endif

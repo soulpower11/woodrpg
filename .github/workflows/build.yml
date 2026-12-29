@@ -83,6 +83,7 @@ jobs:
           - {id: r4dspro, zip: R4DSPro}
           - {id: r4sdhc, zip: R4SDHC}
           - {id: r4dsl, zip: r4dsl.net}
+          - {id: r4-dsl, zip: r4-dsl.net}
           - {id: n5, zip: N5}
     steps:
       - uses: actions/checkout@v4

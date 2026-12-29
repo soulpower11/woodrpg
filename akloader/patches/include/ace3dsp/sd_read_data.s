@@ -22,7 +22,11 @@ CARD_COMMAND_0:
 CARD_CR1:
 	.word	0x40001a0
 ROMCTRL_Common:
+.ifdef PLAIN @ r4-dsl.net
+	.word	0xa0184000
+.else
 	.word	0xa0586000
+.endif
 @ check in softreset start
 CARD_DATA_RD:
 	.word	0x4100010
@@ -36,4 +40,8 @@ sddState:
 	.word 	0xc0000000
 	.word 	0
 ROMCTRL_R4:
+.ifdef PLAIN @ r4-dsl.net
+	.word	0xa7184000
+.else
 	.word	0xa7586000
+.endif

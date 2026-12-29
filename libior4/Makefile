@@ -32,7 +32,7 @@ CFLAGS	:=	-g -Wall -Os\
 		-fomit-frame-pointer -ffast-math \
 		$(ARCH)
 
-CFLAGS	+=	$(INCLUDE) -DARM9 -fno-dwarf2-cfi-asm -fno-strict-aliasing
+CFLAGS	+=	$(INCLUDE) -DARM9 $(if $(PLAIN),-DCARD_PLAIN) -fno-dwarf2-cfi-asm -fno-strict-aliasing
 CXXFLAGS	:= $(CFLAGS) -fno-rtti -fno-exceptions
 
 ASFLAGS	:=	-g $(ARCH) -march=armv5te -mtune=arm946e-s
