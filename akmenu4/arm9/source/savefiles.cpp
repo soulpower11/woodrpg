@@ -166,13 +166,19 @@ bool ReplaceFile(const std::string& aSource,const std::string& aDest)
   return false;
 }
 
+static bool Allowed(u8 aSetting,const char* aSection,const char* aTitle,const std::string& aText,u32 aStyle)
+{
+  if(cGlobalSettings::ESavesAsk!=aSetting) return cGlobalSettings::ESavesYes==aSetting;
+  return ID_YES==messageBox(NULL,LANG(aSection,aTitle),aText,aStyle);
+}
+
 void PasteSaves(const std::string& aRom,const std::string& aNewRom,bool aMove)
 {
   const std::string from=Folder(aRom),to=Folder(aNewRom);
   std::vector<SSaveFile> files;
   Find(from,Name(aRom),files);
   if(files.empty()) return;
-  if(!aMove&&ID_YES!=messageBox(NULL,LANG("saves","title"),LANG("saves","copy"),MB_YES|MB_NO)) return;
+  if(!Allowed(gs().copySaves,"saves","title",LANG("saves",aMove?"move":"copy"),MB_YES|MB_NO)) return;
   for(size_t ii=0;ii<files.size();++ii)
   {
     if(!Exists(to+files[ii].name)) continue;
@@ -198,13 +204,13 @@ void DeleteSaves(const std::string& aRom)
   Find(folder,Name(aRom),files);
   u32 count=0;
   for(size_t ii=0;ii<files.size();++ii) if(!files[ii].shared) ++count;
-  if(count&&ID_YES==messageBox(NULL,LANG("saves","title"),formatString(LANG("saves","delete").c_str(),count),MB_DELETE_KEEP))
+  if(count&&Allowed(gs().deleteSaves,"saves","title",formatString(LANG("saves","delete").c_str(),count),MB_DELETE_KEEP))
   {
     for(size_t ii=0;ii<files.size();++ii) if(!files[ii].shared) unlink((folder+files[ii].name).c_str());
   }
   if(!IsGame(Name(aRom))) return;
   const std::string states=StateFile(aRom);
-  if(!states.empty()&&ID_YES==messageBox(NULL,LANG("patches","save states"),formatString(LANG("saves","delete states").c_str(),(getFileSize(states)+524288)>>20),MB_DELETE_KEEP)) unlink(states.c_str());
+  if(!states.empty()&&Allowed(gs().deleteSaves,"patches","save states",formatString(LANG("saves","delete states").c_str(),(getFileSize(states)+524288)>>20),MB_DELETE_KEEP)) unlink(states.c_str());
 }
 
 bool HasOldNames(const std::string& aRom)

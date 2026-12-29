@@ -42,6 +42,12 @@ public:
   {
     EHotkeyCount=5
   };
+  enum TSaves
+  {
+    ESavesAsk=0,
+    ESavesYes=1,
+    ESavesNo=2
+  };
   enum TSlot2Mode
   {
     ESlot2Ask=0,
@@ -91,6 +97,8 @@ public:
     int         slot2mode;
     bool        saveExt;
     bool        sortDown; // Z to A
+    u8          copySaves; // along with the game, TSaves
+    u8          deleteSaves;
     bool        safeMode;
     bool        show12hrClock;
     bool        autorunWithLastRom;

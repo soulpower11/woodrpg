@@ -695,6 +695,12 @@ void cMainWnd::setParam(void)
   _values.push_back(".nds.sav");
   _values.push_back(".sav");
   settingWnd.addSettingItem(LANG("file settings","save extension"),_values,gs().saveExt);
+  _values.clear();
+  _values.push_back(LANG("file settings","ask"));
+  _values.push_back(LANG("file settings","yes"));
+  _values.push_back(LANG("file settings","no"));
+  settingWnd.addSettingItem(LANG("file settings","copy saves"),_values,gs().copySaves);
+  settingWnd.addSettingItem(LANG("file settings","delete saves"),_values,gs().deleteSaves);
 
   //page 4: patches
   settingWnd.addSettingTab(LANG("setting window","patches"));
@@ -755,6 +761,8 @@ void cMainWnd::setParam(void)
   gs().showHiddenFiles=settingWnd.getItemSelection(2,0);
   gs().romTrim=settingWnd.getItemSelection(2,1);
   gs().saveExt=settingWnd.getItemSelection(2,2);
+  gs().copySaves=settingWnd.getItemSelection(2,3);
+  gs().deleteSaves=settingWnd.getItemSelection(2,4);
 
   //page 4: patches
 #if defined(_STORAGE_ace3dsp)

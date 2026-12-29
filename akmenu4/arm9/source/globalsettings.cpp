@@ -55,6 +55,8 @@ cGlobalSettings::cGlobalSettings()
     slot2mode=ESlot2Ask;
     saveExt=false;
     sortDown=false;
+    copySaves=ESavesAsk;
+    deleteSaves=ESavesAsk;
     safeMode=false;
     show12hrClock=false;
     autorunWithLastRom=false;
@@ -139,6 +141,11 @@ void cGlobalSettings::loadSettings()
 
     sortDown=!ini.GetInt("system","sortListAlpha",1); // name of AKAIO
 
+    temp=ini.GetString("system","copySaves","ask");
+    copySaves=(temp=="yes")?ESavesYes:((temp=="no")?ESavesNo:ESavesAsk);
+    temp=ini.GetString("system","deleteSaves","ask");
+    deleteSaves=(temp=="yes")?ESavesYes:((temp=="no")?ESavesNo:ESavesAsk);
+
     struct stat st;
     if(0==stat(SFN_CHEATS,&st)) cheatDB=true;
 
@@ -179,6 +186,8 @@ bool cGlobalSettings::saveSettings()
     ini.SetString( "system", "slot2mode", (slot2mode==ESlot2Gba)?"gba":((slot2mode==ESlot2Nds)?"nds":"ask") );
     ini.SetString( "system", "saveext", saveExt?".sav":".nds.sav" );
     ini.SetInt("system","sortListAlpha",!sortDown);
+    ini.SetString("system","copySaves",(copySaves==ESavesYes)?"yes":((copySaves==ESavesNo)?"no":"ask"));
+    ini.SetString("system","deleteSaves",(deleteSaves==ESavesYes)?"yes":((deleteSaves==ESavesNo)?"no":"ask"));
 
     bool saved=ini.SaveIniFile( SFN_GLOBAL_SETTINGS );
     updateSafeMode();

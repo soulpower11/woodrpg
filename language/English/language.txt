@@ -236,6 +236,11 @@ slow = Slow
 title = File system settings
 show hidden files = Show hidden files
 save extension = Save extension
+copy saves = Copy/Cut saves with game
+delete saves = Delete saves with game
+ask = Ask
+yes = Yes
+no = No
 
 [interface settings]
 title = Interface settings
@@ -292,6 +297,7 @@ no backup = There is no backup.
 done = Done.
 failed = The file "%s" could not be written.
 copy = Copy the saves of this game too?
+move = Move the saves of this game too?
 replace copy = Other saves of this game are in this folder already, replace them?
 replace move = The game was moved. Other saves of it are in this folder already, replace them? With "No" they stay, and the ones of the moved game too, in the old folder.
 delete = Delete the saves and backups of this game too? Files: %d
