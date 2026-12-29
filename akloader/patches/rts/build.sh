@@ -22,9 +22,10 @@ ${P}objcopy -O binary $T/stub.elf $T/rts_stub.bin
 F=$(echo "$F" | sed s/-Os/-O2/)
 ${E}gcc -c -mcpu=arm946e-s -mthumb-interwork -Wa,--defsym,RTS_X=$X -o $T/e.o engine.s
 python3 make_font.py > /dev/null
-for f in engine9 pack menu cheats measure fog session; do ${E}gcc -c -mcpu=arm946e-s -mthumb -mthumb-interwork $(echo "$F" | sed s/-O2/-Os/) -o $T/$f.o $f.c; done
+N=; [ $C = ncard ] && N=nand
+for f in engine9 pack menu cheats measure fog session $N; do ${E}gcc -c -mcpu=arm946e-s -mthumb -mthumb-interwork $(echo "$F" | sed s/-O2/-Os/) -o $T/$f.o $f.c; done
 ${E}gcc -c -mcpu=arm7tdmi -mthumb -mthumb-interwork $(echo "$F" | sed s/-O2/-Os/) -o $T/e7.o engine7.c
-${E}gcc -nostdlib -mcpu=arm946e-s -Wl,--use-blx,--build-id=none,--no-warn-rwx-segments,--no-warn-mismatch -Wl,--defsym=WORK_START=$W -Wl,--defsym=RTS_X=$X -T engine.ld -o $T/engine.elf $T/e.o $T/engine9.o $T/pack.o $T/menu.o $T/cheats.o $T/measure.o $T/fog.o $T/session.o $T/e7.o
+${E}gcc -nostdlib -mcpu=arm946e-s -Wl,--use-blx,--build-id=none,--no-warn-rwx-segments,--no-warn-mismatch -Wl,--defsym=WORK_START=$W -Wl,--defsym=RTS_X=$X -T engine.ld -o $T/engine.elf $T/e.o $T/engine9.o $T/pack.o $T/menu.o $T/cheats.o $T/measure.o $T/fog.o $T/session.o ${N:+$T/nand.o} $T/e7.o
 ${E}objcopy -O binary $T/engine.elf $T/rts_engine.bin
 cp $T/rts_stub.bin $OUT/; cp $T/rts_engine.bin $C/; chmod 644 $C/rts_engine.bin $OUT/rts_stub.bin
 [ -n "$KEEP" ] && cp $T/*.elf "$KEEP"/

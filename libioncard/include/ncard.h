@@ -88,6 +88,10 @@ u32 ncardBlockSize(void);
 // Writes nothing if the data is there already
 bool ncardStore(u32 aSector,const void* aData,u32 aSize);
 
+// Blocks for save states, the game writes them by itself
+bool ncardBlockStart(u32 aSector); //is it the first sector of a block
+bool ncardStateBlock(u32 aSector,u32* aPlace,bool aWrite); //address + number in the file system. aWrite: writes zeros if it is not complete
+
 // The save memory, KNCardSave bytes
 bool ncardReadSave(u8* aData);
 bool ncardWriteSave(const u8* aData,const u8* aCurrent); //only parts which are not the same. aCurrent can be NULL

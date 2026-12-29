@@ -40,6 +40,11 @@ typedef struct
   u32 chip;                 //id of the card, 0 - not known
   u32 saveSectors,saveSum;  //the save file in the state, 0 - it is not there
   u32 list;                 //polygons of 3d the game was sending, see gxSyncList. 0 - not known. 0x40: there were none in memory
+#ifdef CARD_ncard
+  u32 id,serial,hide;       //of SRtsStates, the higher serial is newer, hide: no warning before the next state
+  u32 end,sum,headerSum;    //sectors of the place which are used, sum of them without the header
+  u8 order[RTS_STATES_BLOCKS]; //blocks of the place, without the ones that could not be written
+#endif
 } SHeader;
 typedef union {SHeader h;u32 sector[128];} UHeader;
 
@@ -70,14 +75,27 @@ void fogMeasure(struct SFog* f); //fog.c. Bank A has to be free, matrices are ch
 void measure(struct SMeasure* m); //measure.c. Banks A and G have to be free, G is at 0x6000000
 bool headerValid(const UHeader* h,const SConfig* c);
 
+#ifdef CARD_ncard
+extern u32 slotSector;
+extern bool saveHide;    //the next state has "do not show again"
+bool stateDelete(const SConfig* c);
+void pictureAgain(void); //the game now, on the upper screen
+#endif
+
 // pack.c
 u32 pack(u16* out,const u16* p,u32 limit);
 void unpack(u16* out,u32 sector);
 
 // menu.c
-enum {MENU_BACK,MENU_SAVE,MENU_LOAD,MENU_EXIT,MENU_SAVE_EXIT,MENU_RESTART};
+enum {MENU_BACK,MENU_SAVE,MENU_LOAD,MENU_EXIT,MENU_SAVE_EXIT,MENU_RESTART,MENU_TURN_ON};
+#ifdef CARD_READONLY
+#define isRestart(what) ((what)>=MENU_RESTART)
+#else
+#define isRestart(what) ((what)==MENU_RESTART)
+#endif
 u32 menu(SConfig* c);
 void uiStart(void);
+void menuDraw(void);     //the main window without the upper screen
 void quickStart(SConfig* c,bool save);
 void progressStart(const char* text,const char* top,u32 slot);
 void progress(u32 done,u32 all);

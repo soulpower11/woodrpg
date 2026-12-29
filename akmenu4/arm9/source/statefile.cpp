@@ -255,13 +255,21 @@ static bool WriteTheme(int aFile)
 }
 
 #if defined(_STORAGE_ncard)
+static std::string BaseName(const std::string& aRomPath)
+{
+  std::string name=aRomPath.substr(aRomPath.find_last_of('/')+1);
+  const size_t dot=name.find_last_of('.');
+  if(name.npos!=dot) name.resize(dot);
+  return name;
+}
+
+std::string NCardSlotFile(const std::string& aRomPath) {return FOLDER"/"+BaseName(aRomPath)+".sts";}
+
 // N-Card: only what the in-game menu reads. The loader writes the code of the game into the rest of the file
 std::string NCardStateFile(const std::string& aRomPath,u32 aCheatOffset,u32 aCheatSize)
 {
   enum {KSize=96*16*1024};
-  std::string name=aRomPath.substr(aRomPath.find_last_of('/')+1);
-  const size_t dot=name.find_last_of('.');
-  if(name.npos!=dot) name.resize(dot);
+  const std::string name=BaseName(aRomPath);
   const std::string path=FOLDER"/"+name+".rts";
   union {SRtsInfo i;u8 bytes[512];} info;
   memset(&info,0,sizeof(info));
@@ -297,13 +305,36 @@ std::string NCardStateFile(const std::string& aRomPath,u32 aCheatOffset,u32 aChe
   return res?path:"";
 }
 
+bool NCardWriteStates(const std::string& aFile,const SRtsStates& aStates)
+{
+  int f=open(aFile.c_str(),O_RDWR);
+  if(f<0) return false;
+  union {SRtsStates s;u8 bytes[512];} sector;
+  memset(&sector,0,sizeof(sector));
+  sector.s=aStates;
+  const off_t place=(RTS_STATES_SECTOR-RTS_FILE_SKIP)*512;
+  bool res=lseek(f,place,SEEK_SET)==place&&read(f,&gSector,512)==512;
+  if(res&&memcmp(&gSector,&sector,512)) res=Write(f,RTS_STATES_SECTOR,&sector,512);
+  if(close(f)!=0) res=false;
+  return res;
+}
+
 bool PrepareStateFile(const std::string& aRomPath,const std::string& aSaveName,u32 aCheatOffset,u32 aCheatSize) {return false;}
 u32 StateFileNew(const std::string& aRomPath,u32 aSaveSize) {return 0;}
+static bool turnOn=false;
 bool StateFileRestart(void) //"Reset" in the game leaves two words in memory
 {
   vu32* words=(vu32*)(RTS_RESTART+0x400000); //without cache
-  const bool res=words[0]==RTS_MAGIC&&words[1]==~RTS_MAGIC;
+  const u32 value=words[0];
+  const bool res=(RTS_MAGIC==value||RTS_TURN_ON==value)&&words[1]==~value;
   words[0]=words[1]=0;
+  turnOn=res&&RTS_TURN_ON==value;
+  return res;
+}
+bool NCardTurnOn(void)
+{
+  const bool res=turnOn;
+  turnOn=false;
   return res;
 }
 #else

@@ -34,8 +34,14 @@
 #define RTS_CODE_PARTS     20
 #define RTS_CHEAT_DATA     RTS_SLOT_SECTOR // in the table, after the file: parts of usrcheat.dat with this game
 #define RTS_CHEAT_PARTS    48   // up to
-#define RTS_RESTART        0x27ffdf8 // "Reset" in the game: two words for the menu of Wood
+#define RTS_RESTART        0x27ffdf8 // "Reset" in the game: two words for the menu of Wood, RTS_MAGIC or RTS_TURN_ON and its inverse
+#define RTS_TURN_ON        0x32535452 // the same, and Wood turns save states on
 #define RTS_X              0x02010000 // memory for the engine, 64K. Code of the game, it does not change
+#define RTS_X_ALL          (RTS_CODE_SECTORS*512)
+#define RTS_STATES_SECTOR  RTS_CHEAT_SECTOR // SRtsStates
+#define RTS_STATES_NONE    1    // instead of the magic: turned on, but there is no place on the card
+#define RTS_STATES_BYTES   (5*1024*1024) // for each of the two places. Must be enough for a state which can not be compressed
+#define RTS_SLOTS          1
 #else
 #define RTS_THEME_SECTOR   1472 // SRtsTheme, then bitmaps
 #define RTS_FILE_SKIP      0
@@ -44,6 +50,8 @@
 #define RTS_UNDO_SECTOR    1986 // SRtsUndoHeader, then SRtsUndo: what cheats write over
 #define RTS_SLOT_SECTOR    2048
 #define RTS_X              0x02200000 // memory for the engine, 64K
+#define RTS_X_ALL          RTS_X_SIZE
+#define RTS_SLOTS          5
 #endif
 #define RTS_VRAM_SECTOR    224  // banks A-D of the game while the menu or capture uses them
 #define RTS_NOW_SECTOR     1248 // picture and thumbnail of the game now
@@ -57,7 +65,6 @@
 #define RTS_UNDO_CHECK     0x40000000 // in address: only if the word 8 bytes later is SRtsUndo::check
 #define RTS_UNDO_ON        0x80000000 // in pos: the cheat is on
 #define RTS_SLOT_SECTORS   10240
-#define RTS_SLOTS          5
 #define RTS_QUICK_SLOT     4    // only for the quick keys. Files of older builds end before it
 #define RTS_FILE_SECTORS   (RTS_SLOT_SECTOR+RTS_SLOTS*RTS_SLOT_SECTORS)
 #define RTS_SMALL_SECTORS  (RTS_SLOT_SECTOR+RTS_QUICK_SLOT*RTS_SLOT_SECTORS)
@@ -71,6 +78,19 @@
 #define RTS_SAVE_END(n)    (RTS_SAVE_DATA+(1+RTS_SLOTS)*(n))
 
 // Slot
+#if defined(CARD_ncard)
+// First block of the place. The header is on its last page and is written last. Data starts at the second block: the picture, then
+// the compressed pieces one after another
+#define RTS_S_GX           0
+#define RTS_S_BITMAP       7
+#define RTS_S_PATCHES      10
+#define RTS_S_THUMB        34
+#define RTS_S_REGS9        39
+#define RTS_S_REGS7        40
+#define RTS_S_END          41
+#define RTS_S_LINES        176  // of the picture, a sector for each. The rest of the screen has text
+#define RTS_PATCHES        24
+#else
 #define RTS_S_HEADER       0
 #define RTS_S_BITMAP       1    // 3 sectors, bit is set if the sector of data is not empty. Compressed: places of the pieces
 #define RTS_S_REGS9        4
@@ -81,6 +101,7 @@
 #define RTS_PATCHES        24
 #define RTS_S_LAST         10040 // last piece of compressed data, there is no place for it at the end of the data
 #define RTS_S_PICTURE      9808 // 256x192, then thumbnail
+#endif
 #define RTS_D_PALETTE      0
 #define RTS_D_OAM          4
 #define RTS_D_ITCM         8
@@ -115,6 +136,20 @@ typedef struct
   char name[256];             //of the game, utf-8
   unsigned int saves;         //1 - SRtsSaveMap is there
 } SRtsInfo;
+
+#define RTS_STATES_BLOCKS  40   // of a place if a block has 128 KB
+
+// N-Card: where the states of the game are in the chip, written by the menu of Wood before each start. The engine writes only there
+typedef struct
+{
+  unsigned int magic;         //RTS_MAGIC, RTS_STATES_NONE or 0: turned off
+  unsigned int block,count;   //bytes of a block, blocks of a place
+  unsigned int id;            //of the file. What another file has left on the card is not valid
+  unsigned int warning;       //before a state is saved. 0: until it is hidden, 1: always, 2: never
+  unsigned int bank[2];       //places for the save of 4 Mbit, 0 - smaller save
+  unsigned int save;          //0 - no save, 1 - 4 Mbit, else 2+TNCardSave
+  unsigned int address[2][RTS_STATES_BLOCKS]; //lowest byte: number of the block in the file system, it stays the same in each write
+} SRtsStates;
 
 // Pieces of the save file
 typedef struct

@@ -37,7 +37,7 @@ How it works:
 - `engine*` saves or loads memory, video memory, registers and memory of arm7. Empty sectors are skipped.
 - `menu.c` and `cheats.c` are the menu. It is shown from video memory banks C and D, the content of the game is in the file
   meanwhile. Bitmaps and colors of the skin are put in the file by the Wood menu.
-- N-Card (`ncard`) has only the menu, without states: nothing is written while a game runs, see `libioncard/README.md`.
+- N-Card (`ncard`) has one slot, and writes to the flash memory by itself (`nand.c`), see `libioncard/README.md`.
 - `akmenu4/arm9/source/statefile.cpp` makes the file before the game starts and puts the engine and the map of the file in it.
 
 Matrices of 3D are in a state, they are read from the hardware with a trick (`matricesSave`).

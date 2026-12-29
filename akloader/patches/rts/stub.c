@@ -219,7 +219,7 @@ void rtsMain(u32 keys,SConfig* c,u32* frame)
   *(volatile u16*)io=owner&~0x8800;
   c->port=R16(0x40001a0);
 #ifdef CARD_ncard
-  work(ACTION_MENU,c,frame); //there is nothing else
+  if((c->port&0x2040)!=0x2040) work(ACTION_MENU,c,frame); //there is nothing else. Not while arm7 sends something to the save chip
 #else
   work(c->wish==c->keyMenu?ACTION_MENU:c->wish==c->keySave?ACTION_SAVE:ACTION_LOAD,c,frame);
 #endif

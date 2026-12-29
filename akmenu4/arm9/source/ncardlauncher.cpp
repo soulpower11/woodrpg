@@ -24,10 +24,15 @@
 #include "language.h"
 #include "systemfilenames.h"
 #include "globalsettings.h"
+#include "files.h"
 #include <errno.h>
+#include <time.h>
 #include "../../../akloader/share/kernelfile.h"
 #include "../../../akloader/patches/rts/rts.h"
 #include "statefile.h"
+#include "../../../akloader/patches/rts/font.h"
+#include "loading_bin.h"
+#include "gdi.h"
 
 #define SFN_NCARD_DIR    "fat0:/DSYSTEM"
 #define SFN_NCARD_RECORD "fat0:/DSYSTEM/LASTSAVE.SDB" //the same file as in XMenu, so both can be used
@@ -980,6 +985,151 @@ static bool stateParts(const std::string& aFile,u32* aParts,u32* aCode)
   return true;
 }
 
+//---- save states: two places of whole blocks in a file next to the one of the in-game menu. The game writes there, without the driver
+
+typedef union {struct {u32 magic,id;} h;u8 bytes[512];} TStatesFile; //first sector
+enum {KStatesFile=0x31535453}; //STS1
+
+static bool statePlaces(const std::string& aFile,SRtsStates& aStates) //address: first sectors of the blocks for now
+{
+  struct stat st;
+  if(0!=stat(aFile.c_str(),&st)) return false;
+  const u32 per=ncardBlockSize()/KNCardPart,need=2*aStates.count;
+  CBuffer<u32> sectors(st.st_size/KNCardPart+1);
+  u32 count=0,found=0;
+  if(!sectors||!findParts(aFile,sectors,count)) return false;
+  for(u32 ii=1;ii+per<=count&&found<need;) //the first part has the id
+  {
+    bool res=ncardBlockStart(sectors[ii]);
+    for(u32 jj=1;res&&jj<per;++jj) res=sectors[ii+jj]==sectors[ii]+jj*(KNCardPart/512);
+    if(!res) {++ii;continue;}
+    aStates.address[found/aStates.count][found%aStates.count]=sectors[ii];
+    ++found;
+    ii+=per;
+  }
+  return found==need;
+}
+
+// ---- the picture of the loader, see showMsg() there, and the bar of the Wood Loader under it, see woodloader/states/states.cpp
+static void drawLoading(void)
+{
+  gdi().fillRect(0,0,0,0,SCREEN_WIDTH,SCREEN_HEIGHT,GE_MAIN);
+  gdi().setPenColor(RGB15(31,31,11),GE_MAIN);
+  for(u32 ii=0;ii<256*24;++ii) if((loading_bin[ii/8]>>(7-(ii&7)))&1) gdi().drawPixel(ii&255,84+ii/256,GE_MAIN);
+}
+
+void NCardLoading(void)
+{
+  drawLoading();
+  gdi().present(GE_MAIN);
+}
+
+class CLoadingBar
+{
+  public:
+    CLoadingBar(): iVisible(false),iWidth(0) {}
+    void set(u32 aPart,u32 aAll)
+    {
+      const u32 width=aPart*KBarW/aAll;
+      if(iVisible&&width==iWidth) return;
+      iWidth=width;
+      draw(); //all of it: the picture is empty after present()
+      if(width) fill(KBarX,KBarY,width,KBarH,RGB15(31,31,0));
+      gdi().present(GE_MAIN);
+      if(iVisible) return;
+      iVisible=true;
+      iMain=REG_MASTER_BRIGHT;iSub=REG_MASTER_BRIGHT_SUB;
+      REG_MASTER_BRIGHT=0;REG_MASTER_BRIGHT_SUB=0x8010;
+      iSprites=REG_DISPCNT&DISPLAY_SPR_ACTIVE;REG_DISPCNT&=~DISPLAY_SPR_ACTIVE; //icon of the game
+    }
+    void end(bool aOk) //without an error the picture stays until the loader shows its own one
+    {
+      if(!iVisible) return;
+      iVisible=false;
+      if(aOk) {NCardLoading();return;}
+      REG_MASTER_BRIGHT=iMain;REG_MASTER_BRIGHT_SUB=iSub;
+      REG_DISPCNT|=iSprites;
+    }
+  private:
+    enum {KBarX=28,KBarY=140,KBarW=200,KBarH=8,KTextY=116};
+    static void fill(s32 aX,s32 aY,u32 aW,u32 aH,u16 aColor) {gdi().fillRect(aColor,aColor,aX,aY,aW,aH,GE_MAIN);}
+    static void draw(void)
+    {
+      drawLoading();
+      const char* const text="Making the file for save states.";
+      s32 x=0;
+      for(const char* p=text;*p;++p) x+=font[*p-32+5].width;
+      x=(SCREEN_WIDTH-x)/2;
+      gdi().setPenColor(RGB15(31,31,31),GE_MAIN);
+      for(const char* p=text;*p;++p)
+      {
+        for(s32 yy=0;yy<FONT_HEIGHT;++yy)
+          for(s32 xx=0;xx<16;++xx) if(font[*p-32+5].row[yy]&(0x8000>>xx)) gdi().drawPixel(x+xx,KTextY+yy,GE_MAIN);
+        x+=font[*p-32+5].width;
+      }
+      fill(KBarX-2,KBarY-2,KBarW+4,KBarH+4,RGB15(31,31,31));
+      fill(KBarX-1,KBarY-1,KBarW+2,KBarH+2,0);
+    }
+    bool iVisible;
+    u32 iWidth;
+    u16 iMain,iSub;
+    u32 iSprites;
+};
+
+static bool prepareStates(const std::string& aFile,SRtsStates& aStates)
+{
+  aStates.block=ncardBlockSize();
+  aStates.count=RTS_STATES_BYTES/aStates.block;
+  if(aStates.count>RTS_STATES_BLOCKS) return false;
+  int f=open(aFile.c_str(),O_RDWR|O_CREAT);
+  if(f<0) return false;
+  TStatesFile first;
+  memset(&first,0,sizeof(first));
+  const bool old=read(f,&first,sizeof(first))==(ssize_t)sizeof(first)&&KStatesFile==first.h.magic&&first.h.id;
+  bool res=old&&statePlaces(aFile,aStates);
+  // The file only takes its space here, nothing is written into it. In a card with many pieces it gets bigger, until there are enough blocks
+  for(u32 pass=0;!res&&pass<8;++pass)
+  {
+    struct stat st;
+    u64 total,used,space;
+    const off_t size=2*RTS_STATES_BYTES+2*aStates.block+pass*0x200000;
+    if(fstat(f,&st)||!getDiskSpaceInfo("fat0:/",total,used,space)) break;
+    if(st.st_size<size)
+    {
+      if(space<(u64)(size-st.st_size)+0x200000) break;
+      if(lseek(f,size,SEEK_SET)!=size||fsync(f)||fstat(f,&st)||st.st_size!=size) break;
+    }
+    res=statePlaces(aFile,aStates);
+  }
+  if(res&&!old)
+  {
+    // what was on the card before is not valid with another id
+    memset(&first,0,sizeof(first));
+    first.h.magic=KStatesFile;
+    first.h.id=(((u32)time(NULL)<<9)^(TIMER0_DATA<<16)^(REG_VCOUNT*2654435761u))|1;
+    res=lseek(f,0,SEEK_SET)==0&&write(f,&first,sizeof(first))==(ssize_t)sizeof(first);
+  }
+  if(close(f)!=0) res=false;
+  aStates.id=first.h.id;
+  const u32 all=2*aStates.count;
+  CLoadingBar bar;
+  for(u32 ii=0;res&&ii<all;++ii)
+  {
+    // empty ones are written once. Later only what was cut off when the power was gone
+    unsigned int& address=aStates.address[ii/aStates.count][ii%aStates.count];
+    u32 place;
+    if(!ncardStateBlock(address,&place,false))
+    {
+      bar.set(ii,all);
+      res=ncardStateBlock(address,&place,true);
+    }
+    address=place;
+  }
+  bar.end(res);
+  if(!res&&!ncardFault()) unlink(aFile.c_str());
+  return res;
+}
+
 // Finds the parts of the game and writes one table, or two. aSlots: their places, the second one can be 0
 // aMenu: table with the boot file + its first part there, so a game can start Wood again without the driver. 0: not possible, or NULL
 // aState: file of the in-game menu. aRts: the same as aMenu for it, aCode: see stateParts()
@@ -1089,7 +1239,7 @@ bool NCardTables(const std::string& aRom,u32* aSlots)
 }
 #endif
 
-TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE_TYPE aType,bool aReset,bool aMenu,u32 aCheatOffset,u32 aCheatSize)
+TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE_TYPE aType,bool aReset,bool aMenu,bool aStates,u32 aCheatOffset,u32 aCheatSize)
 {
   TNCardSave chip=ENCard512K;
   if(ST_4K==aType) chip=ENCard4K;
@@ -1107,6 +1257,26 @@ TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE
   // RTS_CHEATS_OFF is only for the menu. Too much for the table: the menu says that there are none
   if(aCheatSize&&(aCheatOffset%KNCardPart+aCheatSize+KNCardPart-1)/KNCardPart>RTS_CHEAT_PARTS) aCheatOffset=aCheatSize=0;
   if(aReset&&aMenu) state=NCardStateFile(aRom,aCheatOffset,aCheatSize);
+  if(!state.empty())
+  {
+    SRtsStates states;
+    memset(&states,0,sizeof(states));
+    if(aStates)
+    {
+      states.warning=gs().stateWarning;
+      states.save=ST_NOSAVE==aType?0:ST_4M==aType?1:2+chip;
+      states.bank[0]=banks.bank[0];states.bank[1]=banks.bank[1];
+      if(prepareStates(NCardSlotFile(aRom),states)) states.magic=RTS_MAGIC;
+      else
+      {
+        if(ncardFault()) return cardError('s');
+        memset(&states,0,sizeof(states));
+        states.magic=RTS_STATES_NONE;
+        akui::messageBox(NULL,"Save states","Could not make the file for save states, it needs 11 MB of free space. The game will start without save states.",MB_OK);
+      }
+    }
+    if(!NCardWriteStates(state,states)) state="";
+  }
   const TLaunchResult result=writeTables(aRom,slots,aReset?&menu:NULL,state,&rts,code,aCheatOffset,aCheatSize);
   if(ELaunchRomOk!=result) return result;
   if(aReset&&!menu)

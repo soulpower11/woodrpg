@@ -124,6 +124,10 @@ public:
     bool        homebrewreset;
     u8          resetHotkey;
     bool        saveStates;
+#if defined(_STORAGE_ncard)
+    bool        gameMenu; //in-game menu, it works without save states
+    u8          stateWarning; //SRtsStates::warning
+#endif
     bool lameboy; //prepare 3in1 for lameboy
 };
 

@@ -150,7 +150,7 @@ static void choiceRead(const SConfig* c)
 // The code is not there now, the stub brings it back and then puts the changes there. True: the address is in it
 static bool undoCode(u32 a,const SRtsUndo* u,u32 width)
 {
-  if(a<RTS_X||a>=RTS_X+RTS_CODE_SECTORS*512) return false;
+  if(a<RTS_X||a>=RTS_X+RTS_X_ALL) return false;
   SChanges* c=config->changes;
   for(u32 ii=0;ii<c->count;++ii)
   {

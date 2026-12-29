@@ -1,7 +1,8 @@
 /*
     card_ncard.h - card access for the in-game menu, N-Card and its clones
-    The menu of Wood puts the state file into the table of the game, so it is read like the game. Nothing is ever written: the engine runs
+    The menu of Wood puts the state file into the table of the game, so it is read like the game. Nothing is written there: the engine runs
     over code of the game which does not change, and the loader has made a copy of this code in the file. See libioncard/README.md
+    Only a save state writes to the chip, into places which are only for that: nand.c
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -12,6 +13,7 @@
 #define CARD_ID 12
 #define CARD_STREAM 0
 #define CARD_READONLY
+#define CARD_PACK 1
 #define CARD_SHIFT(x) 0
 
 // p: the answer. Commands: 0xb7 - data at an address, 0xc1 - settings
@@ -40,7 +42,7 @@ static __attribute__((noinline)) void cardSelect(u32 slot)
 }
 
 #ifndef CARD_STUB
-static u32 cardShift,cardNow;
+static u32 cardNow;
 static inline void cardReadOpen(u32 sector) {cardNow=sector;}
 static inline void cardReadNext(u32 sector) {cardNow=sector;}
 static inline void cardReadData(u32* p) {cardSector512(cardNow,p);}

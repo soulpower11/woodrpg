@@ -8,6 +8,9 @@
 */
 #include "ui.h"
 #include "font.h"
+#ifdef CARD_READONLY
+#include "nand.h"
+#endif
 
 u32 pressed,held;
 s32 touchX,touchY; //-1 - no new touch
@@ -138,7 +141,12 @@ static void imagesLoad(void)
   }
   // progress bar is wide and drawn while the card is used for the state
   const SRtsImage* im=&theme.image[ERtsBar];
-  if(im->sector&&im->w*im->h<=0x1c00)
+#ifdef CARD_READONLY
+  const u32 most=0x1800; //then the page for nand.c
+#else
+  const u32 most=0x1c00;
+#endif
+  if(im->sector&&im->w*im->h<=(s32)most)
   {
     cached[ERtsBar]=SPARE_D;
     for(u32 ii=0;ii*256<(u32)(im->w*im->h);++ii) {readSector(RTS_THEME_SECTOR+im->sector+ii,line);for(u32 kk=0;kk<128;++kk) ((u32*)SPARE_D)[ii*128+kk]=line[kk];}
@@ -339,7 +347,11 @@ static void thumbsLoad(void)
   for(u32 ii=0;ii<RTS_SLOTS;++ii) if(valid(ii)&&headers[ii].h.picture)
     for(u32 jj=0;jj<RTS_THUMB_SECTORS;++jj)
     {
+#ifdef CARD_READONLY
+      readSector(slotSector+RTS_S_THUMB+jj,line);
+#else
       readSector(RTS_SLOT_SECTOR+ii*RTS_SLOT_SECTORS+RTS_S_PICTURE+RTS_PICTURE_SECTORS+jj,line);
+#endif
       for(u32 kk=0;kk<128;++kk) ((u32*)THUMBS)[(ii*RTS_THUMB_SECTORS+jj)*128+kk]=line[kk];
     }
 }
@@ -375,6 +387,15 @@ static void row(u32 slot)
     for(s32 yy=0;yy<RTS_THUMB_H;++yy) for(u32 xx=0;xx<RTS_THUMB_W;++xx) SCREEN[(y+2+yy)*256+4+xx]=*p++;
   }
   else frame(4,y+2,RTS_THUMB_W,RTS_THUMB_H,color);
+#ifdef CARD_READONLY
+  if(states.magic!=RTS_MAGIC)
+  {
+    const bool none=states.magic==RTS_STATES_NONE;
+    text(48,y+5,none?"No space for save states":"Save states are turned off",color,248);
+    text(48,y+16,none?"They need 11 MB on the card":"Press Save to turn them on",color,248);
+    return;
+  }
+#endif
   text(48,y+5,slotText("Slot %",slot),color,248);
   text(48,y+16,full?dateText(&headers[slot]):headers[slot].h.magic==RTS_MAGIC?"Of another card or version":"Empty",color,248);
 }
@@ -413,11 +434,23 @@ static void preview(void)
 {
   const u32 slot=config->slot;
   const bool full=valid(slot);
+#ifdef CARD_READONLY
+  if(!full)
+  {
+    caption(states.magic==RTS_MAGIC?slotText("Slot % is empty",0):states.magic==RTS_STATES_NONE?"No space for save states":"Save states are turned off");
+    if(!now.h.picture) picture(&now,0);
+    return;
+  }
+#endif
   titleBar(TOP,0,176,256);
   const char* name=slotText(full?"Slot %":"Slot % is empty",slot);
   textTo(TOP,8,179,name,theme.formTitle,256);
   if(full) textTo(TOP,24+textWidth(name),179,dateText(&headers[slot]),theme.formTitle,256);
+#ifdef CARD_READONLY
+  picture(headers,slotSector+(states.block>>9));
+#else
   picture(full?&headers[slot]:&now,full?RTS_SLOT_SECTOR+slot*RTS_SLOT_SECTORS+RTS_S_PICTURE:RTS_NOW_SECTOR);
+#endif
 }
 
 static SButton mainButtons[]={{"\1 Load",KEY_A},{"\3 Save",KEY_X},{"\4 Delete",KEY_Y},{"\2 Back",KEY_B}};
@@ -437,6 +470,65 @@ static void home(void)
   ready=false;
 }
 
+static SButton yesNo[]={{"\1 Yes",KEY_A},{"\2 No",KEY_B}};
+bool ask(const char* title,const char* first,const char* second,SButton* b,u32 count,u32* key);
+
+#ifdef CARD_READONLY
+void menuDraw(void) {thumbsLoad();home();}
+
+enum {LINES_X=16,LINES_W=224};
+static void lines(const char* title,s32 y,s32 h,const char* const* s,u32 count,SButton* b)
+{
+  window(LINES_X,y,LINES_W,h,title,false);
+  for(u32 ii=0;ii<count;++ii,++s) text(LINES_X+((s32)(LINES_W-textWidth(*s))>>1),y+22+ii*13,*s,theme.formText,LINES_X+LINES_W);
+  buttonsPlace(b,2,LINES_X+LINES_W-4,y+h-22);
+}
+
+static bool askLines(const char* title,const char* const* s,u32 count,SButton* b)
+{
+  lines(title,44,48+count*13,s,count,b);
+  u32 key;
+  do {input();key=buttonHit(b,2);} while(!key);
+  return key==KEY_A;
+}
+
+// Before a state is saved. The choice is kept in the state, so it needs no write of its own
+static bool askSave(void)
+{
+  static SButton b[]={{"\1 Save",KEY_A},{"\2 Cancel",KEY_B}};
+  static const char* const s[]={"This writes to the flash memory of the card.","Do not power off until it is saved.","Each save wears the flash a little."};
+  static const char again[]="Don't show this again";
+  static const u8 tick[]={5,6,7,6,5,4,3};
+  enum {Y=34,LINE=Y+71,BOX=11,GAP=6,SIGN=9};
+  bool hide=saveHide;
+  u32 key;
+  if(states.warning==2||(!states.warning&&hide)) return !valid(0)||ask("Save","Replace slot 1?",dateText(headers),yesNo,2,&key);
+  lines("Save",Y,114,s,3,b);
+  const s32 all=BOX+GAP+SIGN+GAP+textWidth(again),x=LINES_X+((LINES_W-all)>>1);
+  if(!states.warning)
+  {
+    fill(SCREEN,LINES_X+8,Y+65,LINES_W-16,1,theme.formFrame);
+    text(x+BOX+GAP,LINE+1,"\3",theme.formText,256);
+    text(x+BOX+GAP+SIGN+GAP,LINE,again,theme.formText,256);
+  }
+  do
+  {
+    if(!states.warning)
+    {
+      fill(SCREEN,x,LINE,BOX,BOX,0x7fff);
+      frame(x,LINE,BOX,BOX,theme.formText);
+      for(u32 ii=0;hide&&ii<sizeof(tick);++ii) fill(SCREEN,x+2+ii,LINE+tick[ii]-1,1,2,theme.formText);
+    }
+    input();
+    if((pressed&KEY_X)||inside(x-4,LINE-4,all+8,BOX+8)) hide=!hide;
+    key=buttonHit(b,2);
+  } while(!key);
+  if(key!=KEY_A) return false;
+  if(!states.warning) saveHide=hide;
+  return true;
+}
+#endif
+
 bool ask(const char* title,const char* first,const char* second,SButton* b,u32 count,u32* key)
 {
   const s32 w=count>2?224:192,x=(256-w)/2,y=56,h=74;
@@ -448,17 +540,18 @@ bool ask(const char* title,const char* first,const char* second,SButton* b,u32 c
   return *key==KEY_A;
 }
 
-static SButton yesNo[]={{"\1 Yes",KEY_A},{"\2 No",KEY_B}};
+#ifndef CARD_READONLY
 static SButton exitButtons[]={{"\4 Save first",KEY_Y,true},{"\1 Yes",KEY_A},{"\2 No",KEY_B}};
+#endif
 
 // ---- settings
 
+#ifdef CARD_READONLY
+void keysApply(SConfig* c) {} //there is nothing to choose
+#else
 static const u32 keysMenu[]={0x1fcfb,0x1fcf7,0x1fc7f},keysSave[]={0x1fbfb,0},keysLoad[]={0x1f7fb,0};
 void keysApply(SConfig* c)
 {
-#ifdef CARD_READONLY
-  return; //no settings
-#endif
   if(settings.menu>2) settings.menu=0;
   c->keyMenu=keysMenu[settings.menu];
   c->keySave=keysSave[settings.save&1];
@@ -515,9 +608,17 @@ static void settingsWindow(void)
   flush();
 }
 
+#endif
+
 // ---- START
 
+#ifdef CARD_READONLY
+static const char* const startItems[]={"Cheats","Reset","Exit"};
+enum {ECheats,EReset,EExit,EItems,ESettings};
+#else
 static const char* const startItems[]={"Cheats","Settings","Reset","Exit"};
+enum {ECheats,ESettings,EReset,EExit,EItems};
+#endif
 
 static s32 startMenu(void) //-1 - closed
 {
@@ -532,8 +633,8 @@ static s32 startMenu(void) //-1 - closed
       // transparent places keep what is below, so the list is drawn again first time only
       imageFromFile(ERtsMenu,x,y,192-y);
     }
-    else {fill(SCREEN,x,y,w,theme.itemY*2+4*h,theme.formBody);frame(x,y,w,theme.itemY*2+4*h,theme.formFrame);}
-    for(s32 ii=0;ii<4;++ii)
+    else {fill(SCREEN,x,y,w,theme.itemY*2+EItems*h,theme.formBody);frame(x,y,w,theme.itemY*2+EItems*h,theme.formFrame);}
+    for(s32 ii=0;ii<EItems;++ii)
     {
       const s32 yy=y+theme.itemY+ii*h;
       if(im->sector&&width<w-2*theme.barLeft-4) background(left,yy-2,width,h);
@@ -545,17 +646,18 @@ static s32 startMenu(void) //-1 - closed
       input();
       if(pressed&(KEY_B|KEY_START)) return -1;
       if(pressed&KEY_A) return on;
-      if(pressed&KEY_DOWN) {on=on==3?0:on+1;break;}
-      if(pressed&KEY_UP) {on=on?on-1:3;break;}
+      if(pressed&KEY_DOWN) {on=on==EItems-1?0:on+1;break;}
+      if(pressed&KEY_UP) {on=on?on-1:EItems-1;break;}
       if(touchX>=0)
       {
-        for(s32 ii=0;ii<4;++ii) if(inside(left,y+theme.itemY+ii*h-2,width,h)) return ii;
+        for(s32 ii=0;ii<EItems;++ii) if(inside(left,y+theme.itemY+ii*h-2,width,h)) return ii;
         return -1;
       }
     }
   }
 }
 
+#ifndef CARD_READONLY
 // quick keys: picture of the game or of the slot
 void quickStart(SConfig* c,bool save)
 {
@@ -564,57 +666,10 @@ void quickStart(SConfig* c,bool save)
   else picture(&now,RTS_NOW_SECTOR);
   pictureMore(true);
 }
+#endif
 
 void uiStart(void) {imagesLoad();background(0,0,256,192);flush();}
 
-#ifdef CARD_READONLY
-// Without states: nothing can be written while a game runs
-u32 menu(SConfig* c)
-{
-  enum {EBack,ECheats,ELight,EReset,EExit,ERows,X=48,Y=36,W=160,H=20};
-  static const char* const rows[ERows]={"Back to the game","Cheats","Light","Reset","Exit to Wood"};
-  u32 on=EBack;
-  config=c;
-  held=0x3ff;touchX=touchY=-1; //keys which opened the menu do nothing
-  while(1)
-  {
-    inWindow=false;
-    background(0,0,256,192);
-    text(theme.folderX,theme.folderY,info.name,theme.folderColor,theme.lightX-2);
-    window(X,Y,W,16+6+ERows*H,"Game paused",false);
-    bool chosen=false;
-    u32 shown=ERows;
-    while(!chosen)
-    {
-      for(u32 ii=0;shown!=on&&ii<ERows;++ii)
-      {
-        const s32 y=Y+19+ii*H;
-        fill(SCREEN,X+3,y,W-6,H,theme.formBody);
-        if(ii==on) bar(X+3,y,W-6,H,theme.listBar1,theme.listBar2,100);
-        text(X+12,y+5,rows[ii],ii==on?theme.listHigh:theme.formText,X+W-4);
-      }
-      shown=on;
-      flush();
-      input();
-      if(pressed&(KEY_B|KEY_L)) return MENU_BACK;
-      if(pressed&KEY_DOWN) on=on+1==ERows?0:on+1;
-      if(pressed&KEY_UP) on=on?on-1:ERows-1;
-      if(pressed&KEY_A) chosen=true;
-      for(u32 ii=0;ii<ERows;++ii) if(inside(X+3,Y+19+ii*H,W-6,H)) {on=ii;chosen=true;}
-    }
-    u32 key;
-    if(on==EBack) return MENU_BACK;
-    if(on==ECheats)
-    {
-      const u32 no=cheatsOpen(c);
-      if(no) {message("Cheats",no==2?"Cheats are turned off.":"No cheats for this game.");waitFrames(70);}
-    }
-    else if(on==ELight) arm7(CMD_LIGHT,0,0,0);
-    else if(on==EReset) {if(ask("Reset","Reset the game?","Unsaved progress is lost.",yesNo,2,&key)) return MENU_RESTART;}
-    else if(ask("Exit","Exit the game?","Unsaved progress is lost.",yesNo,2,&key)) return MENU_EXIT;
-  }
-}
-#else
 u32 menu(SConfig* c)
 {
   config=c;
@@ -650,6 +705,30 @@ u32 menu(SConfig* c)
     if(inside(theme.lightX,theme.lightY,16,16)) arm7(CMD_LIGHT,0,0,0);
     u32 key=buttonHit(mainButtons,4);
     if(key==KEY_B||(pressed&KEY_L)) return MENU_BACK;
+#ifdef CARD_READONLY
+    if((key==KEY_X||key==KEY_A)&&!states.magic)
+    {
+      static const char* const s[]={"Save states are turned off.","Turn them on for this game and reset it?","Unsaved progress is lost."};
+      if(askLines("Save states",s,3,yesNo)) return MENU_TURN_ON;
+    }
+    else if(states.magic!=RTS_MAGIC) ;
+    else if(key==KEY_X&&askSave()) {home();return MENU_SAVE;}
+    else if(key==KEY_A&&valid(0))
+    {
+      // it can be older than the save of the game
+      const char* const s[]={"Load slot 1?",dateText(headers),"You saved in the game after this state.","The next save in the game may not work."};
+      const u32 sum=headers[0].h.saveSum?saveMemorySum(c):0;
+      if(sum&&sum!=headers[0].h.saveSum?askLines("Load",s,4,yesNo):ask("Load",s[0],s[1],yesNo,2,&key)) {home();return MENU_LOAD;}
+    }
+    else if(key==KEY_Y&&valid(0)&&ask("Delete",slotText("Delete slot %?",0),dateText(headers),yesNo,2,&key))
+    {
+      message("Delete","Deleting, do not power off");
+      if(!stateDelete(c)) {message("Delete","It could not be deleted.");waitFrames(90);}
+      if(!valid(0)) pictureAgain();
+      preview();
+      key=KEY_Y;
+    }
+#else
     if(key==KEY_X&&(!valid(slot)||settings.ask||ask("Save",slotText("Replace slot %?",slot),dateText(&headers[slot]),yesNo,2,&key))) {home();return MENU_SAVE;}
     if(key==KEY_A&&valid(slot)&&ask("Load",slotText("Load slot %?",slot),dateText(&headers[slot]),yesNo,2,&key)) {home();return MENU_LOAD;}
     if(key==KEY_Y&&headers[slot].h.magic&&ask("Delete",slotText("Delete slot %?",slot),valid(slot)?dateText(&headers[slot]):"",yesNo,2,&key))
@@ -659,29 +738,35 @@ u32 menu(SConfig* c)
       preview();
       key=KEY_Y;
     }
+#endif
     if((pressed&KEY_START)||inside(theme.startX,theme.startY,theme.startW,theme.startH))
     {
       const s32 item=startMenu();
       if(item>=0) home();
-      if(item==0)
+      if(item==ECheats)
       {
         const u32 no=cheatsOpen(c);
         if(no) {message("Cheats",no==2?"Cheats are turned off.":"No cheats for this game.");waitFrames(70);}
       }
-      else if(item==1) settingsWindow();
-      else if(item==2)
+#ifndef CARD_READONLY
+      else if(item==ESettings) settingsWindow();
+#endif
+      else if(item==EReset)
       {
         if(ask("Reset","Reset the game?","Unsaved progress is lost.",yesNo,2,&key)) return MENU_RESTART;
       }
-      else if(item==3)
+      else if(item==EExit)
       {
+#ifdef CARD_READONLY
+        if(ask("Exit","Exit the game?","Unsaved progress is lost.",yesNo,2,&key)) return MENU_EXIT;
+#else
         ask("Exit","Exit the game? Unsaved progress is lost.",slotText("Save first uses slot %.",slot),exitButtons,3,&key);
         if(key==KEY_A) return MENU_EXIT;
         if(key==KEY_Y) {home();return MENU_SAVE_EXIT;}
+#endif
       }
       home();
     }
     else if(key) home();
   }
 }
-#endif

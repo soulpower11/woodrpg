@@ -683,3 +683,45 @@ bool ncardStore(u32 aSector,const void* aData,u32 aSize)
   return res&&sameBlock(address,data,aSize);
 #endif
 }
+
+bool ncardBlockStart(u32 aSector)
+{
+  return nrio_sector_capacity&&!((aSector+nrio_sector_base)&(ncardBlockSize()/512-1));
+}
+
+static bool stateBlock(u32 aSector,u32* aPlace)
+{
+  const u32 block=ncardBlockSize();
+  u32 last;
+  if(!ncardAddress(aSector,aPlace)||(*aPlace&(block-1))||!nrio_lookup_mapped_sector(aSector+block/512-1,&last)||last!=*aPlace+block-512) return false;
+  const u8 number=nrio_block_in_zone((aSector+nrio_sector_base)/(block/512),nrio_current_zone);
+  nrio_cached_logical_page=~0u;
+  for(u32 ii=0;ii<2;++ii) //the first page and the last one tell that a block is complete
+  {
+    const u8* spare=(const u8*)tableSpare;
+    if(!readPage(*aPlace+(ii?block-KPage:0),tablePage,tableSpare)||(tableSpare[0]&0xffff)!=0xaa55) return false;
+    if(number!=(spare[7]==spare[15]?spare[7]:spare[11])) return false;
+  }
+  *aPlace|=number;
+  return true;
+}
+
+bool ncardStateBlock(u32 aSector,u32* aPlace,bool aWrite)
+{
+  if(!ncardBlockStart(aSector)) return false;
+#if !defined(NCARD_READONLY)
+  if(aWrite)
+  {
+    const u32 pages=nrio_pages_per_block;
+    for(u32 ii=0;ii<pages;++ii)
+    {
+      memset(tablePage,0,KPage);
+      if(!nrio_ftl_write((aSector<<9)+ii*KPage,tablePage,KPage)) return false;
+    }
+    if(!ncardFlush()) return false;
+  }
+#else
+  (void)aWrite;
+#endif
+  return stateBlock(aSector,aPlace);
+}
