@@ -14,12 +14,12 @@ TOP	:= ..
 B	?= build
 IO	:= $(TOP)/libio$(STORAGE:r4ds=r4)
 NDS	:= $(BLOCKSDS)/libs/libnds
-DEFINES	:= -D__NDS__ -D__BLOCKSDS__ -D_STORAGE_r4 -D_STORAGE_ace3dsp $(if $(CARD),-D_STORAGE_$(CARD)) $(if $(KERNEL),-D_KERNEL_$(KERNEL)) $(if $(PLAIN),-DCARD_PLAIN) -DKERNEL_ID=$(or $(KERNEL),$(STORAGE)) $(if $(filter ncardtest,$(KERNEL)),-DNCARD_READONLY) -Dstricmp=strcasecmp -Dvasiprintf=vasprintf
+DEFINES	:= -D__NDS__ -D__BLOCKSDS__ -D_STORAGE_r4 -D_STORAGE_ace3dsp $(if $(CARD),-D_STORAGE_$(CARD)) $(if $(KERNEL),-D_KERNEL_$(KERNEL)) $(if $(PLAIN),-DCARD_PLAIN) -DKERNEL_ID=$(or $(KERNEL),$(STORAGE)) $(if $(filter ncardtest ncarddual,$(KERNEL)),-DNCARD_READONLY) $(if $(filter ncarddual,$(KERNEL)),-DNCARD_DUALTEST) -Dstricmp=strcasecmp -Dvasiprintf=vasprintf
 COMMON	:= -Iinclude -I$(NDS)/include -MMD -MP -ffunction-sections -fdata-sections -fomit-frame-pointer -Os -w $(DEFINES)
 
 # ---- arm9
 M9	:= $(TOP)/akmenu4/arm9
-CPP9	:= $(filter-out %/crtsmall.cpp %/testcases.cpp $(if $(filter ncard,$(STORAGE)),,%/ncardlauncher.cpp),$(wildcard $(M9)/source/*.cpp $(M9)/source/ui/*.cpp $(M9)/source/font/*.cpp $(TOP)/akmenu4/share/*.cpp))
+CPP9	:= $(filter-out %/crtsmall.cpp %/testcases.cpp $(if $(filter ncard,$(STORAGE)),,%/ncardlauncher.cpp %/ncarddual.cpp),$(wildcard $(M9)/source/*.cpp $(M9)/source/ui/*.cpp $(M9)/source/font/*.cpp $(TOP)/akmenu4/share/*.cpp))
 C9	:= arm9/filesystem.c $(IO)/source/iointerface.c
 S9	:= arm9/reset.s
 ifneq ($(filter dstt ak2,$(CARD)),)
@@ -37,7 +37,7 @@ LDRBIN	:= $(LOADER_DIR)/akloader_arm9.bin $(LOADER_DIR)/akloader_arm7.bin
 endif
 # engine of save states
 RTSBIN	:= $(wildcard $(TOP)/akloader/patches/rts/$(or $(filter cyclods,$(KERNEL)),$(if $(PLAIN),r4-dsl),$(STORAGE))/rts_engine.bin)
-BIN9	:= $(wildcard $(M9)/data/*.bin) $(LDRBIN) $(RTSBIN) $(B)/loader/english.bin $(B)/loader/font.bin
+BIN9	:= $(wildcard $(M9)/data/*.bin) $(LDRBIN) $(RTSBIN) $(B)/loader/english.bin $(B)/loader/font.bin $(if $(filter ncarddual,$(KERNEL)),$(TOP)/akloader/arm9/data/ncard/ncard_dual.bin)
 OBJ9	:= $(addprefix $(B)/9/,$(notdir $(CPP9:=.o) $(C9:=.o) $(S9:=.o) $(BIN9:=.o)))
 HDR9	:= $(addprefix $(B)/bin/,$(notdir $(BIN9:.bin=_bin.h)))
 ARCH9	:= -mthumb -mcpu=arm946e-s+nofp

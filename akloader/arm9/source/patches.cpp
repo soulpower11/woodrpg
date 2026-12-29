@@ -257,6 +257,9 @@ void CDsPatcher::Patch(void)
 #if defined(_STORAGE_ezp) || defined(_KERNEL_r4dspro)
   PatchCard7();
 #endif
+#if defined(_STORAGE_ncard)
+  PatchDual(KMemSoftReset);
+#endif
   if(IsDMA())
   {
     PatchDMA4();
@@ -335,6 +338,9 @@ void CDsiPatcher::Patch(void)
   }
 #if defined(_STORAGE_ezp) || defined(_KERNEL_r4dspro)
   PatchCard7();
+#endif
+#if defined(_STORAGE_ncard)
+  PatchDual(iPatchArm9Entry);
 #endif
   if(IsDMA())
   {

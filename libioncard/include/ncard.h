@@ -26,6 +26,7 @@ enum
   KNCardParamSlot=0x23fd90c,
   KNCardParamSave=0x23fd910,
   KNCardParamBanks=0x23fd914,  //TNCardBanks
+  KNCardParamSlot2=0x23fd924,  //second table, 0: the game has only one
   KNCardBankFirst=0x400000,    //the area for banks
   KNCardBankEnd=0x600000
 };
@@ -64,6 +65,9 @@ bool ncardFlush(void); //the card did not answer. Only a restart helps
 // The table. All files have to be written before this, a write can move the parts of the game
 bool ncardAddress(u32 aSector,u32* anAddress); //place in the chip of 16 KB from this sector on. false: not in one piece
 u32 ncardPublish(const u32* aMap,u32 aCount);  //writes the table, or finds the same one. 0 - error
+// Games of more than 256 MB have two tables of KNCardParts, see akloader/patches/ncard/dual.c
+bool ncardPublish2(const u32* aMap,u32* aSlots);  //2*KNCardParts places
+bool ncardCheckTables(const u32* aSlots);        //does the card show the right data with both of them. For the loader, before ncardActivate()
 bool ncardActivate(u32 aSlot,TNCardSave aSave); //the card has no files after this, only the game
 bool ncardReadGame(u32 anOffset,u32* aBuffer);  //512 bytes, after ncardActivate()
 

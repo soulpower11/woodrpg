@@ -60,6 +60,7 @@ class CPatcher
 #if defined(_STORAGE_ncard)
   public:
     static TNCardBanks iBanks; //for saves of 4 Mbit
+    static u32 iSlots[2]; //tables of the game, the second one only for games of more than 256 MB
     static u32 iBanksEnd; //end of the memory for its code and the lists after it, or 0
 #endif
   public:
@@ -183,6 +184,7 @@ class CPatcher
     void PatchSDSave_Copy(u32 aPatchMem);
 #if defined(_STORAGE_ncard)
     void PatchBanks(void);
+    void PatchDual(u32 anEntry);
 #endif
     void PatchSDSave_MainFunc(u32 aPatchMem,u32 aPatchInstruction,u32* aCall,TOpType aType,bool aStyle);
     void PatchSDSave_MainFuncThumb(u32 aPatchMem,u32 aPatchInstruction,s32 aCall,TOpType aType,bool anOldStyle);

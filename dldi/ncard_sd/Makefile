@@ -5,7 +5,7 @@ export BLOCKSDS
 PREFIX	:= $(WONDERFUL_TOOLCHAIN)/toolchain/gcc-arm-none-eabi/bin/arm-none-eabi-
 NDS	:= $(BLOCKSDS)/libs/libnds
 NRIO	:= ../../libioncard
-FLAGS	:= -mthumb -mcpu=arm7tdmi -DDLDI $(if $(filter ncardtest,$(KERNEL)),-DNCARD_READONLY) -Isource -I$(NDS)/include -ffreestanding -ffunction-sections -fdata-sections -specs=$(BLOCKSDS)/sys/crts/dldi_arm7.specs
+FLAGS	:= -mthumb -mcpu=arm7tdmi -DDLDI $(if $(filter ncardtest ncarddual,$(KERNEL)),-DNCARD_READONLY) -Isource -I$(NDS)/include -ffreestanding -ffunction-sections -fdata-sections -specs=$(BLOCKSDS)/sys/crts/dldi_arm7.specs
 SRC	:= $(wildcard source/*.c source/*.s) $(NRIO)/source/iointerface.c $(wildcard $(NRIO)/nrio/*/*.c)
 
 game.dldi: build/game.elf

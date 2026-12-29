@@ -633,7 +633,7 @@ void cMainWnd::launchSelected()
 #if defined(_STORAGE_ncard)
       case ELaunchTooBig:
         title="N-Card";
-        text="This game is bigger than 256 MB. Such games do not work yet.";
+        text="This game is bigger than 512 MB, or it has data up to the end of these 512 MB. It does not work on this card.";
         break;
       case ELaunchBigSave:
         title="N-Card";

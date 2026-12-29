@@ -155,7 +155,7 @@ static bool sameTable(u32 aSlot,const u32* aMap,u32 aCount)
   return true;
 }
 
-#if !defined(NCARD_READONLY)
+#if !defined(NCARD_READONLY) || defined(NCARD_DUALTEST)
 // A block is marked as bad with a byte of the spare data in its first pages. Other programs for the card leave random data
 // there when they write a table, so a page with a table is no mark.
 static bool usable(u32 aBlock)
@@ -176,7 +176,22 @@ static bool usable(u32 aBlock)
   return true;
 }
 
-static bool writeTable(u32 aBlock,u32 aBlockSize,const u32* aMap,u32 aCount)
+static bool writePages(u32 aSlot,const u32* aMap,u32 aCount)
+{
+  for(u32 pos=0;pos<aCount;pos+=KPageWords)
+  {
+    for(u32 ii=0;ii<KPageWords;++ii) tablePage[ii]=pos+ii<aCount?aMap[pos+ii]:0;
+    memset(tableSpare,0xff,sizeof(tableSpare));
+    nrio_set_nand_address(aSlot+pos*4);
+    for(u32 ii=0;ii<4&&!nrio_bus_fault;++ii) nrio_write_nand_sector_raw((const u8*)(tablePage+ii*128),ii);
+    nrio_finish_nand_write(tableSpare);
+    if(nrio_bus_fault||nrio_decode_nand_status()) return false;
+  }
+  return true;
+}
+
+// aSecond: another table for the same block, in the next slot. Can be NULL
+static bool writeTable(u32 aBlock,u32 aBlockSize,const u32* aMap,u32 aCount,const u32* aSecond)
 {
   if(!usable(aBlock)) return false;
   nrio_set_nand_address(aBlock);
@@ -186,42 +201,42 @@ static bool writeTable(u32 aBlock,u32 aBlockSize,const u32* aMap,u32 aCount)
   {
     if(!readPage(aBlock+pos,tablePage,tableSpare)||!empty(tablePage,KPageWords)||!empty(tableSpare,KSpareWords)) return false;
   }
-  for(u32 pos=0;pos<aCount;pos+=KPageWords)
-  {
-    for(u32 ii=0;ii<KPageWords;++ii) tablePage[ii]=pos+ii<aCount?aMap[pos+ii]:0;
-    memset(tableSpare,0xff,sizeof(tableSpare));
-    nrio_set_nand_address(aBlock+pos*4);
-    for(u32 ii=0;ii<4&&!nrio_bus_fault;++ii) nrio_write_nand_sector_raw((const u8*)(tablePage+ii*128),ii);
-    nrio_finish_nand_write(tableSpare);
-    if(nrio_bus_fault||nrio_decode_nand_status()) return false;
-  }
-  return sameTable(aBlock,aMap,aCount);
+  if(!writePages(aBlock,aMap,aCount)||(aSecond&&!writePages(aBlock+KSlotStep,aSecond,aCount))) return false;
+  return sameTable(aBlock,aMap,aCount)&&(!aSecond||sameTable(aBlock+KSlotStep,aSecond,aCount));
 }
 #endif
 
-static u32 publish(const u32* aMap,u32 aCount)
+static bool mapValid(const u32* aMap,u32 aCount)
 {
   const u32 block=nrio_pages_per_block*KPage;
   // only the area for tables is ever written here
-  if(!nrio_sector_capacity||(block!=0x20000&&block!=0x40000)||nrio_nand_data_base<KEndSlot||nrio_block_table_address<KEndSlot) return 0;
-  if(!aCount||aCount>KNCardParts) return 0;
-  for(u32 ii=0;ii<aCount;++ii) if(!validAddress(aMap[ii])) return 0;
+  if(!nrio_sector_capacity||(block!=0x20000&&block!=0x40000)||nrio_nand_data_base<KEndSlot||nrio_block_table_address<KEndSlot) return false;
+  if(!aCount) return false;
+  for(u32 ii=0;ii<aCount;++ii) if(!validAddress(aMap[ii])) return false;
+  return true;
+}
 
-  for(u32 slot=KFirstSlot;slot<KEndSlot;slot+=KSlotStep)
+// aSecond: see writeTable(). aKeep: this block is not written, it has the other table of the same game
+static u32 publish(const u32* aMap,u32 aCount,const u32* aSecond,u32 aKeep)
+{
+  const u32 block=nrio_pages_per_block*KPage;
+  for(u32 slot=KFirstSlot;slot<KEndSlot;slot+=aSecond?block:(u32)KSlotStep)
   {
-    if(sameTable(slot,aMap,aCount)) return slot;
+    if(sameTable(slot,aMap,aCount)&&(!aSecond||sameTable(slot+KSlotStep,aSecond,aCount))) return slot;
     if(nrio_bus_fault) return 0;
   }
-#if !defined(NCARD_READONLY)
+#if !defined(NCARD_READONLY) || defined(NCARD_DUALTEST)
   const u32 blocks=(KEndSlot-KFirstSlot)/block;
   u32 tried=0;
   for(u32 ii=0;ii<blocks;++ii) //empty ones first
   {
     const u32 slot=KFirstSlot+ii*block;
+    if(slot==aKeep) tried|=1<<ii;
+    if(tried&(1<<ii)) continue;
     if(!readPage(slot,tablePage,tableSpare)) return 0;
     if(!empty(tablePage,KPageWords)||!empty(tableSpare,KSpareWords)) continue;
     tried|=1<<ii;
-    if(writeTable(slot,block,aMap,aCount)) return slot;
+    if(writeTable(slot,block,aMap,aCount,aSecond)) return slot;
     if(nrio_bus_fault) return 0;
   }
   const u32 start=aMap[0]/KNCardPart; //not always the same one, each write wears the chip
@@ -229,7 +244,7 @@ static u32 publish(const u32* aMap,u32 aCount)
   {
     const u32 index=(start+ii)%blocks,slot=KFirstSlot+index*block;
     if(tried&(1<<index)) continue;
-    if(writeTable(slot,block,aMap,aCount)) return slot;
+    if(writeTable(slot,block,aMap,aCount,aSecond)) return slot;
     if(nrio_bus_fault) return 0;
   }
 #endif
@@ -239,10 +254,34 @@ static u32 publish(const u32* aMap,u32 aCount)
 u32 ncardPublish(const u32* aMap,u32 aCount)
 {
   nrio_use_stock_map_transfers(true);
-  const u32 result=publish(aMap,aCount);
+  const u32 result=(aCount<=KNCardParts&&mapValid(aMap,aCount))?publish(aMap,aCount,NULL,0):0;
   nrio_use_stock_map_transfers(false);
   nrio_cached_logical_page=~0u; //other page is selected in the chip
   return result;
+}
+
+bool ncardPublish2(const u32* aMap,u32* aSlots)
+{
+  const u32* second=aMap+KNCardParts;
+  aSlots[0]=aSlots[1]=0;
+  nrio_use_stock_map_transfers(true);
+  if(mapValid(aMap,2*KNCardParts))
+  {
+    if(nrio_pages_per_block*KPage==2*KSlotStep) //both are in one block, so there is only one erase
+    {
+      aSlots[0]=publish(aMap,KNCardParts,second,0);
+      if(aSlots[0]) aSlots[1]=aSlots[0]+KSlotStep;
+    }
+    else
+    {
+      aSlots[0]=publish(aMap,KNCardParts,NULL,0);
+      if(aSlots[0]) aSlots[1]=publish(second,KNCardParts,NULL,aSlots[0]);
+      if(aSlots[1]&&!sameTable(aSlots[0],aMap,KNCardParts)) aSlots[1]=0;
+    }
+  }
+  nrio_use_stock_map_transfers(false);
+  nrio_cached_logical_page=~0u; //other page is selected in the chip
+  return aSlots[1]!=0;
 }
 
 static bool selectSave(TNCardSave aSave)
@@ -265,6 +304,43 @@ bool ncardActivate(u32 aSlot,TNCardSave aSave)
 bool ncardReadGame(u32 anOffset,u32* aBuffer)
 {
   return command(0xb7,anOffset,KNCardTimingGame,aBuffer,128);
+}
+
+static bool selectTable(u32 aSlot)
+{
+  return set(0x07000000)&&set(0x08000000|aSlot)&&set(0x09000000)&&set(0x0fb40000);
+}
+
+// Compares some places of both tables with the flash memory. Chips can have single wrong bits, a wrong table gives something else
+bool ncardCheckTables(const u32* aSlots)
+{
+  static const u16 parts[]={2,1000,8191,KNCardParts-3,KNCardParts-2,KNCardParts-1};
+  enum {KCount=sizeof(parts)/sizeof(parts[0])};
+  static u32 good[2][KCount][128];
+  for(u32 half=0;half<2;++half)
+  {
+    if(aSlots[half]<KFirstSlot||aSlots[half]>=KEndSlot||(aSlots[half]&(KSlotStep-1))) return false;
+    for(u32 ii=0;ii<KCount;++ii)
+    {
+      if(!readPage(aSlots[half]+(parts[ii]*4&~(KPage-1)),tablePage,tableSpare)) return false;
+      const u32 address=tablePage[parts[ii]&(KPageWords-1)];
+      if(!validAddress(address)||!readPage(address,tablePage,tableSpare)) return false;
+      memcpy(good[half][ii],tablePage,512);
+    }
+  }
+  nrio_cached_logical_page=~0u;
+  for(u32 pass=0;pass<4;++pass)
+  {
+    if(!selectTable(aSlots[pass&1])) return false;
+    for(u32 ii=0;ii<KCount;++ii)
+    {
+      if(!ncardReadGame(parts[ii]*KNCardPart,tablePage)) return false;
+      u32 bits=0;
+      for(u32 jj=0;jj<128;++jj) for(u32 value=tablePage[jj]^good[pass&1][ii][jj];value;value&=value-1) ++bits;
+      if(bits>8) return false;
+    }
+  }
+  return true;
 }
 
 //---- save memory. Each byte is in a word of 16 bits, the bus of it has only 8

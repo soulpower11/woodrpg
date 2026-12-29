@@ -19,6 +19,10 @@
 // The save of the last game: from the memory of the card to its file. At the start of the menu, and before the next game.
 // false: it is still only in the card, a new game would overwrite it
 bool NCardBackup(void);
+#if defined(NCARD_DUALTEST)
+bool NCardTables(const std::string& aRom,u32* aSlots); //finds the parts of the game and writes its tables
+void NCardDual(const std::string& aRom,u32 aSize); //test of a game of more than 256 MB, ncarddual.cpp
+#endif
 #if defined(NCARD_READONLY)
 void NCardTest(void); //shows what is known about the card
 #endif

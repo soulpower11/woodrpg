@@ -247,6 +247,7 @@ int main(void)
     // The card reads games by itself, and saves are in its own memory. Everything which needs files while a game runs is off
     patchParams[0]&=~(PATCH_DMA|PATCH_SD_SAVE|PATCH_SOFT_RESET|PATCH_RTS);
     const u32 slot=*(u32*)KNCardParamSlot;
+    const u32 slots[2]={slot,*(u32*)KNCardParamSlot2};
     const TNCardSave slotSave=*(TNCardSave*)KNCardParamSave;
     const TNCardBanks banks=*(TNCardBanks*)KNCardParamBanks;
     if(banks.bank[0]) patchParams[0]=(patchParams[0]&~PATCH_SAVE_MASK)|PATCH_SD_SAVE|(10<<PATCH_SAVE_SHIFT); //4 Mbit, see PatchSDSave_Copy()
@@ -379,6 +380,7 @@ int main(void)
             Decrypt();
 #if defined(_STORAGE_ncard)
             CPatcher::iBanks=banks;
+            memcpy(CPatcher::iSlots,slots,sizeof(slots));
 #endif
             if( patchParams[0] & PATCH_DOWNLOAD_PLAY ) {
                 if( !(hasRSA && __NDSHeader->cardControl13 != originSpeed) ) {
@@ -418,6 +420,11 @@ int main(void)
             rpgBuildMaps((char*)filename,((patchParams[0]&PATCH_PROTECTION)?true:false));
 #elif defined(_STORAGE_ncard)
             // The last access to the card. The game is there now, and no files
+            if(slots[1]&&!ncardCheckTables(slots))
+            {
+                showMsg( MSGID_TABLE_ERROR, MSG_ERROR_MAP_COLOR );
+                while(true) swiWaitForVBlank();
+            }
             bool ready=ncardActivate(slot,slotSave);
             if(ready)
             {

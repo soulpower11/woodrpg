@@ -17,6 +17,8 @@ build/
 /out-dspico/
 /out-ncard/
 /out-ncard-test/
+/out-ncard-dual/
+/blocksds/build-ncard-dual/
 /blocksds/build-ncard-test/
 /blocksds/build-ncard/
 /out-edge/

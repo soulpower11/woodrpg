@@ -20,6 +20,18 @@ Build: `./build_blocksds.sh ncard`. The result is `out-ncard/xmenu.dat` and the 
 - If the save can not be written to its file, no other game with a save starts. If the file name is not known, the save goes to `__rpg/lastsave.sav`
 - The driver never writes below 0x40000: the programs which start the card are there
 
+## Games of more than 256 MB
+Tested on a DSLinker with Pokemon Black 2. Restart, Pokedex and Wi-Fi settings of this game are tested in an emulator. White 2 is not tested.
+
+The card shows a game with a table of 256 MB. Bigger games get two tables, and code in the game changes them before it reads something in the
+other half (`akloader/patches/ncard/dual.c`). The way to do it is from XuluMenu.
+- Both tables are compared with the flash memory before the game starts. If something is wrong, or the read function of the game is not
+  known, the game does not start
+- If the card gives no answer while the game runs, the change is tried again. After that the game stops with a red picture, because wrong
+  data could get into the save
+- The last 48 KB of a full 512 MB game have to be empty, the card can not show all of them
+- A game that also reads the card with own code, not with the function of Nintendo, can get wrong data
+
 ## Saves of 4 Mbit (Pokemon)
 
 The memory has only 256 KB, half of it. The other half is in the flash memory, in one of two places ("banks") of 256 KB between 0x400000 and
@@ -33,7 +45,7 @@ The memory has only 256 KB, half of it. The other half is in the flash memory, i
 
 ## What does not work
 
-- Games bigger than 256 MB, saves of 8 Mbit or more, and 4 Mbit if the card has no places for them. The menu shows a message
+- Games bigger than 512 MB, saves of 8 Mbit or more, and 4 Mbit if the card has no places for them. The menu shows a message
 - Soft reset, in-game menu and save states: files can not be used while a game runs. Their settings are not in the menu
 - Homebrew needs 16 KB for its driver. Very old programs can have less, they start without files
 
@@ -45,3 +57,4 @@ If the battery is empty, a save is lost when the DS is off.
   was made from the original driver, ask its authors before a release. Changes: smaller tables, so it has space in homebrew
 - `source/ncard.c`: table and save memory, own code. The commands are as described in XuluMenu
 - `./build_blocksds.sh ncardtest`: never writes or erases, for a first test. It shows the type of the chip, if a game has the right place, and the places for saves of 4 Mbit
+- `./build_blocksds.sh ncarddual`: test for games of more than 256 MB. Only writes the two tables, then reads with the code for games. It also looks for places where a game reads the card with own code

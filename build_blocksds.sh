@@ -3,7 +3,7 @@
 #   ttmenu (original DSTT), scfw (SuperCard DSONE SDHC, DSONEi), ezp (EZ-Flash Parallel)
 #   dspico (DSpico), ex4ds (EX4DS), edge (EDGE), cyclods (CycloDS Evolution)
 #   ak2 (Acekard 2 / 2.1 / 2i), r4ids (r4ids.cn), ak2clone (R4iTT and others with BL2CK OS)
-#   amaze3ds (Amaze3DS), edgei (EDGEi), r4dspro (r4dspro.com), r4sdhc (r4sdhc.com, ndslr4.com), r4dsl (r4dsl.net), r4-dsl (r4-dsl.net), n5 (dsn5.com), ncard (N-Card, DSLinker) or ncardtest (the same, only reads)
+#   amaze3ds (Amaze3DS), edgei (EDGEi), r4dspro (r4dspro.com), r4sdhc (r4sdhc.com, ndslr4.com), r4dsl (r4dsl.net), r4-dsl (r4-dsl.net), n5 (dsn5.com), ncard (N-Card, DSLinker), ncardtest (the same, only reads) or ncarddual (the same, test of big games)
 # loader: only the game loader, for other menus such as Pico Launcher (see woodloader/README.md). Result: out-loader-<card>/
 # Builds the game loader (arm-none-eabi-gcc, newlib), the menu (BlocksDS) and folder __rpg.
 # BLOCKSDS and WONDERFUL_TOOLCHAIN may be set. bdftopcf is needed for the fonts.
@@ -31,6 +31,7 @@ case $CARD in
   r4dspro) OUT=out-r4dspro; BUILD=build-r4dspro; FILES=_DS_MENU.DAT; CARD=ak2; KERNEL=r4dspro;; # like ak2, but writes of many sectors break the file system
   ncard) OUT=out-ncard; BUILD=build-ncard; FILES=xmenu.dat;; # N-Card, DSLinker and other clones
   ncardtest) OUT=out-ncard-test; BUILD=build-ncard-test; FILES=xmenu.dat; CARD=ncard; KERNEL=ncardtest;; # only reads, for a first test on a card
+  ncarddual) OUT=out-ncard-dual; BUILD=build-ncard-dual; FILES=xmenu.dat; CARD=ncard; KERNEL=ncarddual;; # test of games of more than 256 MB, only writes the tables
   dspico) OUT=out-dspico; BUILD=build-dspico; FILES=_picoboot.nds;;
   edge) OUT=out-edge; BUILD=build-edge; FILES=WOOD.NDS;; # started from the menu of the card
   cyclods) OUT=out-cyclods; BUILD=build-cyclods; FILES=WOOD.NDS; CARD=edge; KERNEL=cyclods;; # CycloDS Evolution: hardware of EDGE, other commands

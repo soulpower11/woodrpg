@@ -27,7 +27,9 @@ enum MSG_IDS
 {
     MSGID_FAT_ERROR = 0,
     MSGID_LOADING,
-    MSGID_SYS_FILE_MISSING
+    MSGID_SYS_FILE_MISSING,
+    MSGID_NOT_SUPPORTED, //these two are only in data/ncard/msgs.bin
+    MSGID_TABLE_ERROR
 };
 
 void initMsg();

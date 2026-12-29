@@ -596,6 +596,10 @@ std::string CDiskTest::Run(void)
 
 void NCardTest(void)
 {
+#if defined(NCARD_DUALTEST)
+  message("Test 5, no game starts. Select a game of more than 256 MB. Your files and saves are not changed.");
+  return;
+#endif
   TNCardInfo info;
   ncardInfo(&info);
   char text[256];
@@ -741,13 +745,32 @@ static bool createBanks(void)
   return false;
 }
 
+// Games of more than 256 MB: the card never shows the first 32 KB of a table. For the second table they are in the place of its last 32 KB.
+// The code in the game reads the part before that for them, so the last 3 parts have to be the same. That is empty space in games
+static bool tailFits(const std::string& aRom,u32 aSize)
+{
+  const u32 start=2u*KNCardPart*KNCardParts-3*KNCardPart;
+  if(aSize<=start+KNCardPart) return true;
+  CBuffer<u8> first(KNCardPart),other(KNCardPart);
+  int f=open(aRom.c_str(),O_RDONLY);
+  if(f<0) return false;
+  bool res=first&&other&&aSize==start+3*KNCardPart&&lseek(f,start,SEEK_SET)==(off_t)start&&read(f,first,KNCardPart)==KNCardPart;
+  for(u32 ii=0;res&&ii<2;++ii) res=read(f,other,KNCardPart)==KNCardPart&&!memcmp(first,other,KNCardPart);
+  close(f);
+  return res;
+}
+
 TLaunchResult NCardCheck(const std::string& aRom,const std::string& aSave,SAVE_TYPE& aType)
 {
   struct stat st;
   if(stat(aRom.c_str(),&st)||!st.st_size) return ELaunchCardError;
-  if((u32)st.st_size>(u32)KNCardPart*KNCardParts) return ELaunchTooBig;
+  if((u32)st.st_size>2u*KNCardPart*KNCardParts||!tailFits(aRom,st.st_size)) return ELaunchTooBig;
 #if defined(NCARD_READONLY)
+#if defined(NCARD_DUALTEST)
+  NCardDual(aRom,st.st_size);
+#else
   testGame(aRom);
+#endif
   return ELaunchCancelled;
 #endif
   const bool exists=!stat(aSave.c_str(),&st);
@@ -844,25 +867,17 @@ static bool loadSave(const std::string& aSave,u32 aSize)
   return loadMemory(data)&&writeRecord(aSave);
 }
 
-TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE_TYPE aType)
+// Finds the parts of the game and writes one table, or two. aSlots: their places, the second one can be 0
+static TLaunchResult writeTables(const std::string& aRom,u32* aSlots)
 {
-  TNCardSave chip=ENCard512K;
-  if(ST_4K==aType) chip=ENCard4K;
-  else if(ST_1M==aType||ST_2M==aType||ST_4M==aType) chip=ENCard2M;
-  TNCardBanks banks;
-  memset(&banks,0,sizeof(banks));
-  CBuffer<u32> sectors(KNCardParts),map(KNCardParts);
+  aSlots[0]=aSlots[1]=0;
+  CBuffer<u32> sectors(2*KNCardParts),map(2*KNCardParts);
   u32 count=0;
   if(!sectors||!map) return ELaunchCardError;
-  if(ST_4M==aType)
-  {
-    if(!loadBig(aSave,banks)) return ELaunchRestoreFail;
-  }
-  else if(ST_NOSAVE!=aType&&!loadSave(aSave,typeSize(aType))) return ELaunchRestoreFail;
   if(!findParts(aRom,sectors,count)) return ELaunchNotAligned;
   // To look up a place can finish a write in this block. So look until nothing changes
   bool same=false;
-  memset(map,0,KNCardParts*sizeof(u32));
+  memset(map,0,2*KNCardParts*sizeof(u32));
   for(u32 pass=0;pass<4&&!same;++pass)
   {
     same=true;
@@ -874,9 +889,42 @@ TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE
       map[ii]=address;
     }
   }
-  const u32 slot=same?ncardPublish(map,count):0;
-  if(!slot) return ELaunchCardError;
-  *(u32*)KNCardParamSlot=slot;
+  if(!same) return ELaunchCardError;
+  if(count>KNCardParts)
+  {
+    for(u32 ii=count;ii<2*KNCardParts;++ii) map[ii]=map[count-1]; //after the end of the file. Tables have no empty places
+    map[2*KNCardParts-2]=map[KNCardParts]; //see tailFits()
+    map[2*KNCardParts-1]=map[KNCardParts+1];
+    if(!ncardPublish2(map,aSlots)) return ELaunchCardError;
+  }
+  else if(!(aSlots[0]=ncardPublish(map,count))) return ELaunchCardError;
+  return ELaunchRomOk;
+}
+
+#if defined(NCARD_DUALTEST)
+bool NCardTables(const std::string& aRom,u32* aSlots)
+{
+  return ELaunchRomOk==writeTables(aRom,aSlots);
+}
+#endif
+
+TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE_TYPE aType)
+{
+  TNCardSave chip=ENCard512K;
+  if(ST_4K==aType) chip=ENCard4K;
+  else if(ST_1M==aType||ST_2M==aType||ST_4M==aType) chip=ENCard2M;
+  TNCardBanks banks;
+  memset(&banks,0,sizeof(banks));
+  if(ST_4M==aType)
+  {
+    if(!loadBig(aSave,banks)) return ELaunchRestoreFail;
+  }
+  else if(ST_NOSAVE!=aType&&!loadSave(aSave,typeSize(aType))) return ELaunchRestoreFail;
+  u32 slots[2];
+  const TLaunchResult result=writeTables(aRom,slots);
+  if(ELaunchRomOk!=result) return result;
+  *(u32*)KNCardParamSlot=slots[0];
+  *(u32*)KNCardParamSlot2=slots[1];
   *(u32*)KNCardParamSave=chip;
   *(TNCardBanks*)KNCardParamBanks=banks;
   return ELaunchRomOk;

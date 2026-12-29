@@ -31,7 +31,7 @@ enum TLaunchResult
   ELaunchFragmented, //save file is in too many pieces
   ELaunchCancelled,
   // N-Card
-  ELaunchTooBig,     //more than 256 MB
+  ELaunchTooBig,     //more than 512 MB
   ELaunchBigSave,    //more than 4 Mbit
   ELaunchNoBanks,    //4 Mbit, but the card has no places for it
   ELaunchNotAligned, //parts of the file are not where the card can read them
