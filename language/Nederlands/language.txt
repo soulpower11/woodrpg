@@ -211,6 +211,7 @@ sd save = Rechtstreeks opslaan naar microSD
 homebrew reset = Reset in Homebrew
 reset hotkey = Reset Hotkey
 rts = Real Time Save
+save states = Save States
 
 [switches]
 Enable = aan

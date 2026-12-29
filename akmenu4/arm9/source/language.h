@@ -39,12 +39,13 @@ class cLanguageFile : public CIniFile
       LoadIniFile(SFN_LANGUAGE_TEXT);
     }
     ~cLanguageFile() {};
+    std::string Text(const std::string& aSection,const std::string& aItem); // English if the file does not have it
 };
 
 typedef t_singleton<cLanguageFile> languageFile_s;
 inline cLanguageFile& lang() {return languageFile_s::instance();}
-#define LANG(i,t) lang().GetString(i,t,t)
-#define LANGDEF(i,t,d) lang().GetString(i,t,d) //for texts that older language files do not have
+#define LANG(i,t) lang().Text(i,t)
+#define LANGDEF(i,t,d) lang().GetString(i,t,d) // with another text than the English one if the file does not have it
 
 bool stringComp(const std::string& item1,const std::string& item2);
 

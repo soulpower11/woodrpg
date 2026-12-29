@@ -45,6 +45,7 @@ class CIniFile
     void GetStringVector(const std::string& Section,const std::string& Item,std::vector<std::string>& strings,char delimiter=',');
     void SetStringVector(const std::string& Section,const std::string& Item,std::vector<std::string>& strings,char delimiter=',');
   protected:
+    std::string GetString(const std::string& Section,const std::string& Item);
     std::string m_sFileName;
     typedef std::vector<std::string> cStringArray;
     cStringArray m_FileContainer;
@@ -60,7 +61,6 @@ class CIniFile
     void SetFileString(const std::string& Section,const std::string& Item,const std::string& Value);
     std::string GetFileString(const std::string& Section,const std::string& Item);
 
-    std::string GetString(const std::string& Section,const std::string& Item);
     int GetInt(const std::string& Section,const std::string& Item);
 };
 

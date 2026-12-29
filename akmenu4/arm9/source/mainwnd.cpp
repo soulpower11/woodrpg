@@ -639,13 +639,17 @@ void cMainWnd::setParam(void)
     dirclose(dir);
     dir=NULL;
   }
-  if(_values.empty()) _values.push_back(gs().langDirectory); //without an item the ones below would move up
   std::sort(_values.begin(),_values.end());
   for(size_t ii=0;ii<_values.size();++ii)
   {
     if(0==stricmp(_values[ii].c_str(),gs().langDirectory.c_str())) langIndex=ii;
   }
   langNames=_values;
+  if(_values.empty()) //the texts are from language.cpp. Without an item the ones below would move up
+  {
+    langNames.push_back(gs().langDirectory);
+    _values.push_back("English");
+  }
   settingWnd.addSettingItem(LANG("language","text"),_values,langIndex);
 
   //file list type
@@ -668,7 +672,7 @@ void cMainWnd::setParam(void)
   _values.push_back(LANG("interface settings","oldschool"));
   _values.push_back(LANG("interface settings","modern"));
   _values.push_back(LANG("interface settings","internal"));
-  _values.push_back(LANGDEF("interface settings","small","Small icons"));
+  _values.push_back(LANG("interface settings","small"));
   settingWnd.addSettingItem(LANG("interface settings","filelist style"),_values,gs().viewMode);
   _values.clear();
   _values.push_back(LANG("switches","Disable"));
@@ -697,7 +701,7 @@ void cMainWnd::setParam(void)
   _values.push_back(LANG("hotkeys","l-r-a-b-x-y"));
   _values.push_back(LANG("hotkeys","b-y-touch"));
   _values.push_back(LANG("hotkeys","start-r-touch"));
-  settingWnd.addSettingItem(LANGDEF("patches","reset hotkey","Reset Hotkey"),_values,gs().resetHotkey);
+  settingWnd.addSettingItem(LANG("patches","reset hotkey"),_values,gs().resetHotkey);
 #endif
   _values.clear();
   _values.push_back(LANG("switches","Disable"));
@@ -706,7 +710,7 @@ void cMainWnd::setParam(void)
   settingWnd.addSettingItem(LANG("patches","reset in game"),_values,gs().softreset);
   settingWnd.addSettingItem(LANG("patches","homebrew reset"),_values,gs().homebrewreset);
 #if defined(_STORAGE_ace3dsp)
-  settingWnd.addSettingItem(LANGDEF("patches","save states","Save States"),_values,gs().saveStates);
+  settingWnd.addSettingItem(LANG("patches","save states"),_values,gs().saveStates);
 #endif
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)
   settingWnd.addSettingItem(LANG("patches","dma"),_values,gs().dma);

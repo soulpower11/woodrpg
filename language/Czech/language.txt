@@ -211,6 +211,7 @@ sd save = Uložit přímo na SD kartu
 homebrew reset = Reset v homebrew
 reset hotkey = Resetovací klávesová zkratka
 rts = Real Time Save
+save states = Save States
 
 [switches]
 Enable = zapnuto

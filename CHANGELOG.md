@@ -19,6 +19,8 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - The menu has a look of its own if there is no skin on the memory card, for example because `__rpg/ui` was deleted: the colors of the in-game menu, with
   clock and calendar. Before, the upper screen was white, names were hard to read and the START menu could not be seen. With a skin nothing changes
   - The settings show "Built-in" as the style then. Before, with an empty folder `ui` or `language` the settings of that page were mixed up
+- Without the folder `__rpg/language`, or if a text is missing in the file of a language, the English text is shown. Before there were words such as "title"
+  and "text"
 - CycloDS Evolution: saving in a game is much faster. Games write parts that did not change, and many parts twice. Wood now looks first and only
   writes what is different. The save file is the same as before. A new save, or one where everything changes, takes as long as before
 - All cards: Wood has a place of 32 KB for a driver (DLDI). If the menu of the card or another program puts its driver there, the menu of Wood uses it,

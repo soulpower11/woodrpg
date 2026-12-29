@@ -211,6 +211,7 @@ sd save = Salva direttamente nella SD
 homebrew reset = Reset durante l'Homebrew
 reset hotkey = Combinazione di Reset
 rts = Real Time Save
+save states = Save States
 
 [switches]
 Enable = on

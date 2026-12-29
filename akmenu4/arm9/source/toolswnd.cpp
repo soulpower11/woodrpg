@@ -40,7 +40,7 @@ cToolsWnd::cToolsWnd(const std::string& aFullPath,const std::string& aShowName):
 {
   initButton(_buttonExpansion,"\x01 "+LANG("exp window","button"),20);
   _buttonExpansion.clicked.connect(this,&cToolsWnd::onExpansion);
-  initButton(_buttonCRC32,"\x03 "+LANGDEF("crc32","crc32","CRC32"),42);
+  initButton(_buttonCRC32,"\x03 "+LANG("crc32","crc32"),42);
   _buttonCRC32.clicked.connect(this,&cToolsWnd::onCRC32);
   initButton(_buttonClose,"\x02 "+LANG("setting window","close"),68);
   _buttonClose.clicked.connect(this,&cToolsWnd::onCancel);
@@ -133,7 +133,7 @@ void cToolsWnd::onCRC32()
   if(buffer)
   {
     u32 crc=0xffffffff,done=0; bool ok=true;
-    progressWnd().setTipText(LANGDEF("crc32","calculation","Calculating CRC32"));
+    progressWnd().setTipText(LANG("crc32","calculation"));
     progressWnd().show();
     progressWnd().setPercent(0);
     while(done<(u32)st.st_size)
@@ -146,7 +146,7 @@ void cToolsWnd::onCRC32()
     }
     progressWnd().hide();
     free(buffer);
-    if(ok) messageBox(this,LANGDEF("crc32","crc32","CRC32"),_showName+formatString("\n\n%08X",(unsigned int)~crc),MB_OK);
+    if(ok) messageBox(this,LANG("crc32","crc32"),_showName+formatString("\n\n%08X",(unsigned int)~crc),MB_OK);
   }
   close(file);
 }
