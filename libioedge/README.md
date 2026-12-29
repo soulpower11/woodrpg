@@ -7,8 +7,9 @@ Not for iEDGE. EDGEi has the hardware of Acekard 2 and its own kernel.
 |---|---|---|---|---|---|---|---|
 | CycloDS Evolution | `C0` | `C1` | `C2` | `C6` | `C7` | `C3` | `C5` |
 
-- It writes every sector on its own, with SDHC too: CMD25 is not tested there.
-- Menu and games work on a real card, the rest is tested in a simulator.
+- It writes many sectors at once with SDHC, like the EDGE. Measured on a real card: 74 ms for a sector on its own, 0.19 ms with 128 at once. 88168 sectors
+  were written this way, none was wrong or without an answer. Saves of games still write one sector at a time.
+- Tested on a real card with SDHC: menu, games, saves, copying files and save states. Without SDHC only in a simulator.
 - Its menu takes `WOOD.NDS` for a game if the header has 0x4000 bytes. As `autoload.nds` it stopped with "save memory related error" then. With 0x200
   bytes the menu writes its own driver into the program and there is no place for it: "data abort". So the header is 0x200, and the marks of the places
   for a driver are cleared (`blocksds/pack.py`).

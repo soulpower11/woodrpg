@@ -20,6 +20,10 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
     does not read, so the program for memory cards with more than 4 GB was not used
   - Commands to the card are not encrypted. In a DSi it stops with the first encrypted one, and Wood said "The memory card can not be used"
   - Only `_DS_MENU.DAT` and `__rpg` are needed. `_R4__III.DAT` of the old build can be deleted
+- **CycloDS Evolution** with an SDHC memory card: save states and copying files in the menu are much faster. Many sectors are written at once now, as on the EDGE.
+  One sector takes 0.19 ms this way and not 74 ms, measured on a real card
+  - Saves of games are as fast as before. Memory cards of 2 GB or less too
+  - Save states of 1.65.4 still work
 
 ## 1.65.4
 

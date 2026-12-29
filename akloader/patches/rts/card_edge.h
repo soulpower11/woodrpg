@@ -11,13 +11,8 @@
 #include "../../../libioedge/include/edge_commands.h"
 #define EC_TEXT_(x) #x
 #define EC_TEXT(x) EC_TEXT_(x)
-#ifdef _KERNEL_cyclods
-#define CARD_ONE(shift) 1 // always one sector at a time: more is not tested
-#define CARD_SLOW true
-#else
 #define CARD_ONE(shift) CARD_SHIFT(shift)
 #define CARD_SLOW (shift!=0) // not SDHC: 25 to 32 ms for each sector. SDHC writes many in one go, 0.3 ms
-#endif
 #define CARD_ID 6
 #define CARD_SHIFT(x) ((u8)(x)) // the upper half is the address of the memory card
 #define CARD_PACK 1 // states are compressed, but only if CARD_SLOW

@@ -220,7 +220,6 @@ static edg32 edgWriteOne(edg32 sector,const edg8* from)
 
 static edg32 edgWrite(edg32 sector,edg32 count,const edg8* from)
 {
-#ifndef _KERNEL_cyclods // not tested there
   // Many sectors at once: only with SDHC, there no write was ever seen without an answer. After a failure all of them are
   // written again, one by one
   if(!edgBytes&&count>7)
@@ -238,7 +237,6 @@ static edg32 edgWrite(edg32 sector,edg32 count,const edg8* from)
     EDG_COUNT(3);
     if(!edgStart()) return 0;
   }
-#endif
   for(;count;--count,++sector,from+=512) if(!edgWriteOne(sector,from)) return 0;
   return 1;
 }
