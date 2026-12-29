@@ -12,6 +12,7 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.65.2: N5, r4dsl.net and r4-dsl.net
 - 1.65.3: EDGE and CycloDS Evolution
 - 1.65.4: important fix for save states on CycloDS Evolution, start with nds-miniboot
+- 1.65.5: own build for r4-dsl.net, faster writing on CycloDS Evolution
 
 ## 1.65.5
 
