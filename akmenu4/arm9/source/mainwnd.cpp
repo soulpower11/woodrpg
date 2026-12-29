@@ -43,6 +43,9 @@
 #include "toolswnd.h"
 #include "gbaloader.h"
 #include "romlauncher.h"
+#if defined(_STORAGE_ncard)
+#include "ncardlauncher.h"
+#endif
 #include "openwithwnd.h"
 #include "sdidentify.h"
 #include "favorites.h"
@@ -653,7 +656,7 @@ void cMainWnd::launchSelected()
         break;
       case ELaunchCardError:
         title="N-Card";
-        text="Could not prepare the card for this game. Please restart and try again.";
+        text="Could not prepare the card for this game. Please restart and try again. Code: "+NCardErrorCode();
         break;
 #endif
       case ELaunchNoFreeSpace:
@@ -802,7 +805,7 @@ void cMainWnd::setParam(void)
 
   //page 4: patches
   settingWnd.addSettingTab(LANG("setting window","patches"));
-#if defined(_STORAGE_ace3dsp) && !defined(_STORAGE_ncard)
+#if defined(_STORAGE_ace3dsp)
   _values.clear();
   _values.push_back(LANG("hotkeys","l-r-a-b-\xe2\x86\x93"));
   _values.push_back(LANG("hotkeys","l-r-b-y-\xe2\x86\x93"));
@@ -815,8 +818,8 @@ void cMainWnd::setParam(void)
   _values.push_back(LANG("switches","Disable"));
   _values.push_back(LANG("switches","Enable"));
   settingWnd.addSettingItem(LANG("patches","cheating system"),_values,gs().cheats);
-#if !defined(_STORAGE_ncard)
   settingWnd.addSettingItem(LANG("patches","reset in game"),_values,gs().softreset);
+#if !defined(_STORAGE_ncard)
   settingWnd.addSettingItem(LANG("patches","homebrew reset"),_values,gs().homebrewreset);
 #endif
 #if defined(_STORAGE_ace3dsp) && !defined(_STORAGE_ncard)
@@ -897,7 +900,9 @@ void cMainWnd::setParam(void)
 
   //page 4: patches
 #if defined(_STORAGE_ncard)
-  gs().cheats=settingWnd.getItemSelection(3,0);
+  gs().resetHotkey=settingWnd.getItemSelection(3,0);
+  gs().cheats=settingWnd.getItemSelection(3,1);
+  gs().softreset=settingWnd.getItemSelection(3,2);
 #elif defined(_STORAGE_ace3dsp)
   gs().resetHotkey=settingWnd.getItemSelection(3,0);
   gs().cheats=settingWnd.getItemSelection(3,1);

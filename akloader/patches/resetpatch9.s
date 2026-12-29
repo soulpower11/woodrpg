@@ -55,6 +55,11 @@ rts_back:
 .else
 	cmp	r0, #0x7c
 .endif
+.ifdef NCARD
+	@ arm7 stores a save of 4 Mbit in the flash memory now, see bankMain() in ncard/bank.c
+	ldreq	r1, [r3, #-0x9c]
+	cmpeq	r1, #0
+.endif
 	@ is card ready?
 	ldreq	r0, [r2, #-0x64]
 	@is swap buffers finished?
@@ -80,6 +85,11 @@ reset_card:
 	ldr	r0, [r2, #0x3fc]
 	cmp	r0, #0
 	bne	reset_return
+.ifdef NCARD
+	ldr	r0, [r3, #-0x9c]
+	cmp	r0, #0
+	bne	reset_return
+.endif
 	@ set state
 	mov	r1, #0
 	str	r1, [r3, #-0x94]

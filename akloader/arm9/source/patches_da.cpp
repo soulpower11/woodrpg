@@ -1064,6 +1064,23 @@ void CDsiPatcher::PatchFlashCardCheck3(void)
 
 #if defined(_STORAGE_ncard)
 u32 CPatcher::iSlots[2]={0,0};
+u32 CPatcher::iMenuSlot=0;
+
+// Games have the memory of the driver for the card up to the code for arm7, or up to the code against protections (0x2003c00).
+// In games with two tables the reset is at the end of it
+u32 CPatcher::MemoryEnd(u32 aStart)
+{
+  const u32 end=(iPatchArm7Entry>aStart)?iPatchArm7Entry:0x2003c00;
+  return (iSlots[1]&&IsSoftReset())?(end-KMemResetSize):end;
+}
+
+// The usual place of the reset has other code in some games: PatchDual() and, for Pokemon games, PatchBanks()
+u32 CPatcher::ResetTarget(u32 aUsual)
+{
+  if(iSlots[1]) return MemoryEnd(iPatchDMA4Entry);
+  if(IsPokemonGame()&&iBanks.bank[0]) return KMemPokemon7-KMemResetSize;
+  return aUsual;
+}
 
 // Games of more than 256 MB: all functions which read the card first select the right table, see patches/ncard/dual.c. The places are the
 // same as in PatchDMA4(), but the game still reads by itself. anEntry: memory for the reset on other cards, 1 KB

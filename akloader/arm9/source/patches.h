@@ -62,6 +62,7 @@ class CPatcher
     static TNCardBanks iBanks; //for saves of 4 Mbit
     static u32 iSlots[2]; //tables of the game, the second one only for games of more than 256 MB
     static u32 iBanksEnd; //end of the memory for its code and the lists after it, or 0
+    static u32 iMenuSlot; //table with the boot file and its first part there, for the way back to the menu
 #endif
   public:
     inline const char* FileName(void) {return iFileName;};
@@ -185,6 +186,8 @@ class CPatcher
 #if defined(_STORAGE_ncard)
     void PatchBanks(void);
     void PatchDual(u32 anEntry);
+    u32 MemoryEnd(u32 aStart);
+    u32 ResetTarget(u32 aUsual);
 #endif
     void PatchSDSave_MainFunc(u32 aPatchMem,u32 aPatchInstruction,u32* aCall,TOpType aType,bool aStyle);
     void PatchSDSave_MainFuncThumb(u32 aPatchMem,u32 aPatchInstruction,s32 aCall,TOpType aType,bool anOldStyle);
@@ -292,6 +295,10 @@ class CPatcher
       KMemSoftReset=0x23fc000,
       KMemSoftResetITCM=0x1007c00,
       KMemDma=0x23fc800,
+#if defined(_STORAGE_ncard)
+      KMemResetSize=0x400,
+      KMemPokemon7=0x23fd000+KMemResetSize, //Pokemon games with 4 Mbit: the reset is before the code for arm7
+#endif
       KMemRts=0x23feb80, //save states, up to 0x23ff000
       KMemRtsLow=0x2003780, //the same for DSi enhanced games with code at 0x2000000, up to 0x2003c00
       KMemRtsSize=0x480,

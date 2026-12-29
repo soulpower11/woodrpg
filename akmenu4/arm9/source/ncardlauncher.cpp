@@ -25,12 +25,27 @@
 #include "systemfilenames.h"
 #include "globalsettings.h"
 #include <errno.h>
+#include "../../../akloader/share/kernelfile.h"
 
 #define SFN_NCARD_DIR    "fat0:/DSYSTEM"
 #define SFN_NCARD_RECORD "fat0:/DSYSTEM/LASTSAVE.SDB" //the same file as in XMenu, so both can be used
 #define SFN_NCARD_RESCUE "fat0:/__rpg/lastsave.sav"
 #define SFN_NCARD_OLD    "fat0:/__rpg/oldsave.sav" //the last save of 4 Mbit before it was replaced
 #define SFN_NCARD_BANKS  "fat0:/DSYSTEM/SAVETYPE.SDB" //list of XMenu, the banks are in it
+
+static char errorStep='-';
+enum {KMenuParts=64}; //1 MB for the boot file
+
+static TLaunchResult cardError(char aStep)
+{
+  errorStep=aStep;
+  return ELaunchCardError;
+}
+
+std::string NCardErrorCode(void)
+{
+  return std::string(1,errorStep)+(ncardFault()?"!":"")+" "+ncardTableStates();
+}
 
 // At the end of the save memory, if the save of the game is smaller. It is lost with the save when the battery is empty.
 static const char saveMark[17]="WOOD N-CARD SAVE";
@@ -763,7 +778,7 @@ static bool tailFits(const std::string& aRom,u32 aSize)
 TLaunchResult NCardCheck(const std::string& aRom,const std::string& aSave,SAVE_TYPE& aType)
 {
   struct stat st;
-  if(stat(aRom.c_str(),&st)||!st.st_size) return ELaunchCardError;
+  if(stat(aRom.c_str(),&st)||!st.st_size) return cardError('8');
   if((u32)st.st_size>2u*KNCardPart*KNCardParts||!tailFits(aRom,st.st_size)) return ELaunchTooBig;
 #if defined(NCARD_READONLY)
 #if defined(NCARD_DUALTEST)
@@ -796,15 +811,15 @@ TLaunchResult NCardCheck(const std::string& aRom,const std::string& aSave,SAVE_T
   if(!size||(exists&&(u32)st.st_size>=size)) return ELaunchRomOk;
   // new, or too small. Empty chips have ff everywhere
   CBuffer<u8> data(size>KNCardSave?KBigSave:KNCardSave);
-  if(!data) return ELaunchCardError;
+  if(!data) return cardError('b');
   memset(data,0xff,size>KNCardSave?KBigSave:KNCardSave);
   if(exists)
   {
     int f=open(aSave.c_str(),O_RDONLY);
-    if(f<0) return ELaunchCardError;
+    if(f<0) return cardError('a');
     const bool read_=read(f,data,st.st_size)==(ssize_t)st.st_size;
     close(f);
-    if(!read_) return ELaunchCardError;
+    if(!read_) return cardError('c');
   }
   return replaceFile(aSave,data,size,size)?ELaunchRomOk:ELaunchNoFreeSpace;
 }
@@ -867,48 +882,131 @@ static bool loadSave(const std::string& aSave,u32 aSize)
   return loadMemory(data)&&writeRecord(aSave);
 }
 
-// Finds the parts of the game and writes one table, or two. aSlots: their places, the second one can be 0
-static TLaunchResult writeTables(const std::string& aRom,u32* aSlots)
+static bool publishGame(const u32* aMap,u32 aCount,u32* aSlots)
 {
+  if(aCount>KNCardParts) return ncardPublish2(aMap,aSlots);
+  return (aSlots[0]=ncardPublish(aMap,aCount))!=0;
+}
+
+// Can this part of the game be used for something else: only empty space
+static bool emptyParts(const std::string& aRom,u32 aFirst,u32 aEnd)
+{
+  CBuffer<u32> data(KNCardPart/4);
+  int f=open(aRom.c_str(),O_RDONLY);
+  if(f<0) return false;
+  bool res=data&&lseek(f,aFirst*KNCardPart,SEEK_SET)==(off_t)(aFirst*KNCardPart);
+  for(u32 part=aFirst;res&&part<aEnd;++part)
+  {
+    const int size=read(f,data,KNCardPart);
+    if(size<=0) res=false;
+    for(int ii=0;res&&ii<size/4;++ii) if(~data[ii]) res=false;
+  }
+  close(f);
+  return res;
+}
+
+// The end of most games is empty, so the boot file can be there in the table of the game. aMap: the game, then the boot file.
+// Returns the first part of it, 0: no space. aCount: parts of the game, gets bigger if the boot file is after them
+static u32 menuInGame(const std::string& aRom,u32* aMap,u32& aCount,u32 aMenu)
+{
+  u32 parts[KMenuParts];
+  memcpy(parts,aMap+aCount,aMenu*sizeof(u32));
+  const bool two=aCount>KNCardParts;
+  // The last 3 parts have to stay the same for games with two tables, see tailFits()
+  const u32 end=two?2*KNCardParts-3:(u32)KNCardParts,last=end-aMenu;
+  const u32 first=(!two&&aCount<last)?aCount:last;
+  if(first<(two?KNCardParts:0)+2u) return 0;
+  if(first<aCount&&!emptyParts(aRom,first,aCount<end?aCount:end)) return 0;
+  const u32 tail=aMap[aCount-1];
+  for(u32 ii=aCount;ii<first;++ii) aMap[ii]=tail; //tables have no empty places
+  memcpy(aMap+first,parts,aMenu*sizeof(u32));
+  if(aCount<first+aMenu) aCount=first+aMenu;
+  return first;
+}
+
+// Finds the parts of the game and writes one table, or two. aSlots: their places, the second one can be 0
+// aMenu: table with the boot file + its first part there, so a game can start Wood again without the driver. 0: not possible, or NULL
+static TLaunchResult writeTables(const std::string& aRom,u32* aSlots,u32* aMenu)
+{
+  enum {KHidden=2}; //the card does not show the first 32 KB of a table, only the header
   aSlots[0]=aSlots[1]=0;
-  CBuffer<u32> sectors(2*KNCardParts),map(2*KNCardParts);
+  CBuffer<u32> sectors(2*KNCardParts+KMenuParts),map(2*KNCardParts+KMenuParts);
   u32 count=0;
-  if(!sectors||!map) return ELaunchCardError;
+  if(!sectors||!map) return cardError('1');
   if(!findParts(aRom,sectors,count)) return ELaunchNotAligned;
+  u32 menu=0;
+  if(aMenu)
+  {
+    *aMenu=0;
+    errorStep='f';
+    const char* name=findWoodFile(SFN_KERNEL,SFN_KERNEL_SECOND);
+    struct stat st;
+    if(name&&0==stat(name,&st)&&st.st_size<=(KMenuParts-KHidden)*KNCardPart&&!findParts(name,sectors+count,menu))
+    {
+      menu=0;
+      errorStep='p';
+    }
+  }
   // To look up a place can finish a write in this block. So look until nothing changes
   bool same=false;
-  memset(map,0,2*KNCardParts*sizeof(u32));
+  memset(map,0,(2*KNCardParts+KMenuParts)*sizeof(u32));
   for(u32 pass=0;pass<4&&!same;++pass)
   {
     same=true;
-    for(u32 ii=0;ii<count;++ii)
+    for(u32 ii=0;ii<count+menu;++ii)
     {
       u32 address;
-      if(!ncardAddress(sectors[ii],&address)) return ncardFault()?ELaunchCardError:ELaunchNotAligned;
+      if(!ncardAddress(sectors[ii],&address)) return ncardFault()?cardError(ii<count?'2':'3'):ELaunchNotAligned;
       if(address!=map[ii]) same=false;
       map[ii]=address;
     }
   }
-  if(!same) return ELaunchCardError;
+  if(!same) return cardError('4');
+  u32 parts[KMenuParts];
+  const u32 tail=map[count-1];
+  const u32 inGame=menu?menuInGame(aRom,map,count,menu):0;
+  if(inGame) menu=0; //no other table
+  if(menu)
+  {
+    for(u32 ii=0;ii<KHidden;++ii) parts[ii]=map[count];
+    memcpy(parts+KHidden,map+count,menu*sizeof(u32));
+    menu+=KHidden;
+  }
+  // The card can have only one good place for a table. The game gets it, and it is not written at each start
+  const bool found=ncardKeepMenu(parts,menu);
+  if(ncardFault()) return cardError('5');
   if(count>KNCardParts)
   {
-    for(u32 ii=count;ii<2*KNCardParts;++ii) map[ii]=map[count-1]; //after the end of the file. Tables have no empty places
+    for(u32 ii=count;ii<2*KNCardParts;++ii) map[ii]=tail; //after the end of the file. Tables have no empty places
     map[2*KNCardParts-2]=map[KNCardParts]; //see tailFits()
     map[2*KNCardParts-1]=map[KNCardParts+1];
-    if(!ncardPublish2(map,aSlots)) return ELaunchCardError;
   }
-  else if(!(aSlots[0]=ncardPublish(map,count))) return ELaunchCardError;
+  if(!publishGame(map,count,aSlots))
+  {
+    if(!found||ncardFault()) return cardError('6');
+    ncardKeepMenu(NULL,0);
+    if(!publishGame(map,count,aSlots)) return cardError('7');
+  }
+  if(inGame) *aMenu=aSlots[inGame/KNCardParts]+inGame%KNCardParts;
+  if(menu)
+  {
+    ncardKeep(aSlots);
+    const u32 slot=ncardPublish(parts,menu); //0: only the way back does not work
+    if(ncardFault()) return cardError('9');
+    if(slot) *aMenu=slot+KHidden;
+    else errorStep='t';
+  }
   return ELaunchRomOk;
 }
 
 #if defined(NCARD_DUALTEST)
 bool NCardTables(const std::string& aRom,u32* aSlots)
 {
-  return ELaunchRomOk==writeTables(aRom,aSlots);
+  return ELaunchRomOk==writeTables(aRom,aSlots,NULL);
 }
 #endif
 
-TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE_TYPE aType)
+TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE_TYPE aType,bool aReset)
 {
   TNCardSave chip=ENCard512K;
   if(ST_4K==aType) chip=ENCard4K;
@@ -920,11 +1018,17 @@ TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE
     if(!loadBig(aSave,banks)) return ELaunchRestoreFail;
   }
   else if(ST_NOSAVE!=aType&&!loadSave(aSave,typeSize(aType))) return ELaunchRestoreFail;
-  u32 slots[2];
-  const TLaunchResult result=writeTables(aRom,slots);
+  u32 slots[2],menu=0;
+  const TLaunchResult result=writeTables(aRom,slots,aReset?&menu:NULL);
   if(ELaunchRomOk!=result) return result;
+  if(aReset&&!menu)
+  {
+    if(progressWnd().isVisible()) progressWnd().hide();
+    akui::messageBox(NULL,"N-Card","You can not go back to the menu from this game with the hotkey. The game works. To hide this message, turn off \"Reset in Game\" for it. Code: "+NCardErrorCode(),MB_OK);
+  }
   *(u32*)KNCardParamSlot=slots[0];
   *(u32*)KNCardParamSlot2=slots[1];
+  *(u32*)KNCardParamMenu=menu;
   *(u32*)KNCardParamSave=chip;
   *(TNCardBanks*)KNCardParamBanks=banks;
   return ELaunchRomOk;

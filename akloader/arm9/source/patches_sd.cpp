@@ -1536,8 +1536,7 @@ void CPatcher::PatchBanks(void)
   memcpy(state,&iBanks,sizeof(iBanks));
   state[4]=buffer;
   iPatchDMA4Ptr=code+((ncard_bank_bin_size+3)&~3); //PatchRepatch() puts its lists there
-  // Other games have the memory of the driver for the card up to the code for arm7, or up to the code against protections (0x2003c00)
-  iBanksEnd=IsPokemonGame()?(code+KBuffer):(iPatchArm7Entry>code)?iPatchArm7Entry:0x2003c00;
+  iBanksEnd=IsPokemonGame()?(code+KBuffer):MemoryEnd(code);
   for(u32* ii=(u32*)sd_save_bin;ii<(u32*)(sd_save_bin+sd_save_bin_size);++ii) if(0xefc0de20==*ii) *ii=code+1;
 }
 

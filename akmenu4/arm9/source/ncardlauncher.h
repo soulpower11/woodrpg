@@ -28,8 +28,9 @@ void NCardTest(void); //shows what is known about the card
 #endif
 // Can the game be started, and which size has its save. Makes the save file
 TLaunchResult NCardCheck(const std::string& aRom,const std::string& aSave,SAVE_TYPE& aType);
-// Save to the card, table for the game. No file may be written after this
-TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE_TYPE aType);
+// Save to the card, table for the game and for Wood (aReset: way back from the game). No file may be written after this
+std::string NCardErrorCode(void); //for ELaunchCardError: the step, and the blocks for tables
+TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE_TYPE aType,bool aReset);
 
 #endif
 

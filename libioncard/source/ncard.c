@@ -187,19 +187,27 @@ static bool writePages(u32 aSlot,const u32* aMap,u32 aCount)
   return true;
 }
 
+static char states[9];
+
+static bool state(u32 aBlock,u32 aBlockSize,char aState)
+{
+  states[(aBlock-KFirstSlot)/aBlockSize]=aState;
+  return aState=='k';
+}
+
 // aSecond: another table for the same block, in the next slot. Can be NULL
 static bool writeTable(u32 aBlock,u32 aBlockSize,const u32* aMap,u32 aCount,const u32* aSecond)
 {
-  if(!usable(aBlock)) return false;
+  if(!usable(aBlock)) return state(aBlock,aBlockSize,'b');
   nrio_set_nand_address(aBlock);
   nrio_erase_nand_block();
-  if(nrio_bus_fault||nrio_decode_nand_status()) return false;
+  if(nrio_bus_fault||nrio_decode_nand_status()) return state(aBlock,aBlockSize,'e');
   for(u32 pos=0;pos<aBlockSize;pos+=KPage)
   {
-    if(!readPage(aBlock+pos,tablePage,tableSpare)||!empty(tablePage,KPageWords)||!empty(tableSpare,KSpareWords)) return false;
+    if(!readPage(aBlock+pos,tablePage,tableSpare)||!empty(tablePage,KPageWords)||!empty(tableSpare,KSpareWords)) return state(aBlock,aBlockSize,'n');
   }
-  if(!writePages(aBlock,aMap,aCount)||(aSecond&&!writePages(aBlock+KSlotStep,aSecond,aCount))) return false;
-  return sameTable(aBlock,aMap,aCount)&&(!aSecond||sameTable(aBlock+KSlotStep,aSecond,aCount));
+  if(!writePages(aBlock,aMap,aCount)||(aSecond&&!writePages(aBlock+KSlotStep,aSecond,aCount))) return state(aBlock,aBlockSize,'w');
+  return state(aBlock,aBlockSize,sameTable(aBlock,aMap,aCount)&&(!aSecond||sameTable(aBlock+KSlotStep,aSecond,aCount))?'k':'v');
 }
 #endif
 
@@ -213,8 +221,9 @@ static bool mapValid(const u32* aMap,u32 aCount)
   return true;
 }
 
-// aSecond: see writeTable(). aKeep: this block is not written, it has the other table of the same game
-static u32 publish(const u32* aMap,u32 aCount,const u32* aSecond,u32 aKeep)
+static u32 kept[3]; //tables which are not overwritten: menu, game
+
+static u32 find(const u32* aMap,u32 aCount,const u32* aSecond)
 {
   const u32 block=nrio_pages_per_block*KPage;
   for(u32 slot=KFirstSlot;slot<KEndSlot;slot+=aSecond?block:(u32)KSlotStep)
@@ -222,13 +231,29 @@ static u32 publish(const u32* aMap,u32 aCount,const u32* aSecond,u32 aKeep)
     if(sameTable(slot,aMap,aCount)&&(!aSecond||sameTable(slot+KSlotStep,aSecond,aCount))) return slot;
     if(nrio_bus_fault) return 0;
   }
+  return 0;
+}
+
+// aSecond: see writeTable()
+static u32 publish(const u32* aMap,u32 aCount,const u32* aSecond)
+{
+  const u32 same=find(aMap,aCount,aSecond);
+  if(same||nrio_bus_fault) return same;
 #if !defined(NCARD_READONLY) || defined(NCARD_DUALTEST)
+  const u32 block=nrio_pages_per_block*KPage;
   const u32 blocks=(KEndSlot-KFirstSlot)/block;
   u32 tried=0;
+  memset(states,0,sizeof(states));
+  memset(states,'-',blocks);
   for(u32 ii=0;ii<blocks;++ii) //empty ones first
   {
     const u32 slot=KFirstSlot+ii*block;
-    if(slot==aKeep) tried|=1<<ii;
+    for(u32 jj=0;jj<3;++jj)
+    {
+      if(slot!=(kept[jj]&~(block-1))) continue;
+      tried|=1<<ii;
+      state(slot,block,'m');
+    }
     if(tried&(1<<ii)) continue;
     if(!readPage(slot,tablePage,tableSpare)) return 0;
     if(!empty(tablePage,KPageWords)||!empty(tableSpare,KSpareWords)) continue;
@@ -251,10 +276,36 @@ static u32 publish(const u32* aMap,u32 aCount,const u32* aSecond,u32 aKeep)
 u32 ncardPublish(const u32* aMap,u32 aCount)
 {
   nrio_use_stock_map_transfers(true);
-  const u32 result=(aCount<=KNCardParts&&mapValid(aMap,aCount))?publish(aMap,aCount,NULL,0):0;
+  const u32 result=(aCount<=KNCardParts&&mapValid(aMap,aCount))?publish(aMap,aCount,NULL):0;
   nrio_use_stock_map_transfers(false);
   nrio_cached_logical_page=~0u; //other page is selected in the chip
   return result;
+}
+
+void ncardKeep(const u32* aSlots)
+{
+  kept[1]=aSlots[0];
+  kept[2]=aSlots[1];
+}
+
+bool ncardKeepMenu(const u32* aMap,u32 aCount)
+{
+  kept[0]=kept[1]=kept[2]=0;
+  if(!aCount) return false;
+  nrio_use_stock_map_transfers(true);
+  if(mapValid(aMap,aCount)) kept[0]=find(aMap,aCount,NULL);
+  nrio_use_stock_map_transfers(false);
+  nrio_cached_logical_page=~0u; //other page is selected in the chip
+  return kept[0]!=0;
+}
+
+const char* ncardTableStates(void)
+{
+#if !defined(NCARD_READONLY) || defined(NCARD_DUALTEST)
+  return states;
+#else
+  return "";
+#endif
 }
 
 bool ncardPublish2(const u32* aMap,u32* aSlots)
@@ -266,13 +317,15 @@ bool ncardPublish2(const u32* aMap,u32* aSlots)
   {
     if(nrio_pages_per_block*KPage==2*KSlotStep) //both are in one block, so there is only one erase
     {
-      aSlots[0]=publish(aMap,KNCardParts,second,0);
+      aSlots[0]=publish(aMap,KNCardParts,second);
       if(aSlots[0]) aSlots[1]=aSlots[0]+KSlotStep;
     }
     else
     {
-      aSlots[0]=publish(aMap,KNCardParts,NULL,0);
-      if(aSlots[0]) aSlots[1]=publish(second,KNCardParts,NULL,aSlots[0]);
+      aSlots[0]=publish(aMap,KNCardParts,NULL);
+      kept[1]=aSlots[0]; //the second one must not overwrite it
+      if(aSlots[0]) aSlots[1]=publish(second,KNCardParts,NULL);
+      kept[1]=0;
       if(aSlots[1]&&!sameTable(aSlots[0],aMap,KNCardParts)) aSlots[1]=0;
     }
   }

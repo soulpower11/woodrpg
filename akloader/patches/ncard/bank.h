@@ -26,6 +26,7 @@ typedef volatile u32 vu32;
 #define ROMCTRL (*(vu32*)0x40001a4)
 #define FIFO    (*(vu32*)0x4100010)
 #define EXMEM   (*(vu16*)0x4000204)
+#define BUSY    (*(vu32*)0x27fff64) //no way back to the menu now, see resetpatch9.s. Other cards have the state of their driver there
 
 enum
 {

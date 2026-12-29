@@ -245,11 +245,14 @@ int main(void)
     patchParams[0]|=(PATCH_DMA|PATCH_SD_SAVE|PATCH_DOWNLOAD_PLAY);
 #if defined(_STORAGE_ncard)
     // The card reads games by itself, and saves are in its own memory. Everything which needs files while a game runs is off
-    patchParams[0]&=~(PATCH_DMA|PATCH_SD_SAVE|PATCH_SOFT_RESET|PATCH_RTS);
+    patchParams[0]&=~(PATCH_DMA|PATCH_SD_SAVE|PATCH_RTS);
+    const u32 menuSlot=*(u32*)KNCardParamMenu;
     const u32 slot=*(u32*)KNCardParamSlot;
     const u32 slots[2]={slot,*(u32*)KNCardParamSlot2};
     const TNCardSave slotSave=*(TNCardSave*)KNCardParamSave;
     const TNCardBanks banks=*(TNCardBanks*)KNCardParamBanks;
+    if(!menuSlot) patchParams[0]&=~PATCH_SOFT_RESET;
+    memset((void*)0x23fd900,0,0x100+2*MAX_FILENAME_LENGTH); //code for the game can be there
     if(banks.bank[0]) patchParams[0]=(patchParams[0]&~PATCH_SAVE_MASK)|PATCH_SD_SAVE|(10<<PATCH_SAVE_SHIFT); //4 Mbit, see PatchSDSave_Copy()
 #endif
 #elif defined(_STORAGE_ak2i)
@@ -381,6 +384,8 @@ int main(void)
 #if defined(_STORAGE_ncard)
             CPatcher::iBanks=banks;
             memcpy(CPatcher::iSlots,slots,sizeof(slots));
+            CPatcher::iMenuSlot=menuSlot;
+            *(vu32*)0x27fff64=0; //see bank.c
 #endif
             if( patchParams[0] & PATCH_DOWNLOAD_PLAY ) {
                 if( !(hasRSA && __NDSHeader->cardControl13 != originSpeed) ) {

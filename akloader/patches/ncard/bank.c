@@ -296,6 +296,8 @@ void bankMain(TState* aState,TInfo* anInfo,TType aType)
 {
   if(!(EXMEM&0x800)) return; //the card belongs to arm9
   SPICNT=0xc0;
+  BUSY=1;
   const bool read=ERead==aType;
   if(run(aState,aType,(u8*)(read?anInfo->target:anInfo->source),read?anInfo->source:anInfo->target,anInfo->size)) anInfo->result=1;
+  BUSY=0;
 }

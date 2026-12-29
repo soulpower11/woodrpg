@@ -344,15 +344,16 @@ void cRomInfoWnd::onShow()
 #define ITEM_SDSAVE       1,_cheatRow+1
 #define ITEM_ICON         1,_cheatRow+2
 #define ITEM_LANGUAGE     1,_cheatRow+3
-#elif defined(_STORAGE_ncard) //without reset and save states, no files while a game runs
+#elif defined(_STORAGE_ncard) //without save states, no files while a game runs
 #define ITEM_SAVETYPE     0,0
 #define ITEM_LINKAGE      0,1
 #define ITEM_RUMBLE       0,2
 
 #define ITEM_CHEATS       1,0
-#define ITEM_SAVESLOT     1,_cheatRow+0
-#define ITEM_ICON         1,_cheatRow+1
-#define ITEM_LANGUAGE     1,_cheatRow+2
+#define ITEM_SOFTRESET    1,_cheatRow+0
+#define ITEM_SAVESLOT     1,_cheatRow+1
+#define ITEM_ICON         1,_cheatRow+2
+#define ITEM_LANGUAGE     1,_cheatRow+3
 #elif defined(_STORAGE_ace3dsp)
 #define ITEM_SAVETYPE     0,0
 #define ITEM_DMA          0,1
@@ -456,14 +457,13 @@ void cRomInfoWnd::pressSaveType(void)
       settingWnd.addSettingItem( LANG("patches", "cheating system" ), _values, _romInfo.saveInfo().getCheat() );
     }
 
-#if !defined(_STORAGE_ncard)
     _values.clear();
     _values.push_back( LANG("switches", "Disable" ) );
     _values.push_back( LANG("switches", "Enable" ) );
     _values.push_back(formatString(LANG("switches","Global").c_str(),gs().softreset?LANG("switches","Enable").c_str():LANG("switches","Disable").c_str()));
     settingWnd.addSettingItem( LANG("patches", "reset in game" ), _values, _romInfo.saveInfo().getSoftReset() );
 
-#if defined(_STORAGE_ace3dsp)
+#if defined(_STORAGE_ace3dsp) && !defined(_STORAGE_ncard)
     _values.clear();
     _values.push_back( LANG("switches", "Disable" ) );
     _values.push_back( LANG("switches", "Enable" ) );
@@ -471,7 +471,6 @@ void cRomInfoWnd::pressSaveType(void)
     settingWnd.addSettingItem( LANG("patches","rts"), _values, _romInfo.saveInfo().getStates() );
     settingWnd.setNeeds(ITEM_STATES,ITEM_SOFTRESET,gs().saveStates,gs().softreset);
 #endif
-#endif //_STORAGE_ncard
 
 #if defined(_STORAGE_rpg)
     _values.clear();
@@ -517,11 +516,7 @@ void cRomInfoWnd::pressSaveType(void)
 #elif defined(_STORAGE_r4) || defined(_STORAGE_r4idsn)
       0,
 #endif
-#if defined(_STORAGE_ncard)
-      _romInfo.saveInfo().getSoftReset(),
-#else
       settingWnd.getItemSelection(ITEM_SOFTRESET),
-#endif
       _cheatRow?settingWnd.getItemSelection(ITEM_CHEATS):_romInfo.saveInfo().getCheat(),
       _romInfo.saveInfo().getSlot(),
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)

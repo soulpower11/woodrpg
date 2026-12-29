@@ -27,6 +27,7 @@ enum
   KNCardParamSave=0x23fd910,
   KNCardParamBanks=0x23fd914,  //TNCardBanks
   KNCardParamSlot2=0x23fd924,  //second table, 0: the game has only one
+  KNCardParamMenu=0x23fd928,   //table with the boot file of Wood + number of its first part there, 0: no way back from the game
   KNCardBankFirst=0x400000,    //the area for banks
   KNCardBankEnd=0x600000
 };
@@ -67,6 +68,12 @@ bool ncardAddress(u32 aSector,u32* anAddress); //place in the chip of 16 KB from
 u32 ncardPublish(const u32* aMap,u32 aCount);  //writes the table, or finds the same one. 0 - error
 // Games of more than 256 MB have two tables of KNCardParts, see akloader/patches/ncard/dual.c
 bool ncardPublish2(const u32* aMap,u32* aSlots);  //2*KNCardParts places
+// Table for the boot file of Wood, for the way back from a game. The next tables do not overwrite what is kept
+bool ncardKeepMenu(const u32* aMap,u32 aCount);  //keeps this table if it is there already, writes nothing. 0 parts: keeps nothing
+void ncardKeep(const u32* aSlots);               //both tables of the game
+// The last search for a place, a letter for each block. k: written, m: kept for the menu or the game, -: not tried,
+// b: marked as bad or data of another program, e: not erased, n: not empty after it, w: not written, v: wrong data after it
+const char* ncardTableStates(void);
 bool ncardCheckTables(const u32* aSlots);        //does the card show the right data with both of them. For the loader, before ncardActivate()
 bool ncardActivate(u32 aSlot,TNCardSave aSave); //the card has no files after this, only the game
 bool ncardReadGame(u32 anOffset,u32* aBuffer);  //512 bytes, after ncardActivate()

@@ -43,10 +43,24 @@ The memory has only 256 KB, half of it. The other half is in the flash memory, i
 - The bank of the half in the memory is empty. So after a power cut it is clear where each half is
 - The save file before the last one stays as `__rpg/oldsave.sav`
 
+## Back to the menu from a game
+
+Works on a DSLinker with Pokemon Black 2, other games are only tested in an emulator. L+R+A+B+Down, or the keys from the settings.
+
+The driver is too big for this. So the menu puts its own file (`xmenu.dat`) into the table of the game, and the card shows it like a part of the
+game. It is after the end of the game, or in empty space at the end of it. The menu reads this space first, it has to be all FF. The code in the
+game only starts the file (`akloader/patches/include/ncard`). The table is written again only if one of the files has moved.
+While a save of 4 Mbit goes to the flash memory the keys do nothing.
+
+A game without empty space needs one more table for the file. There are only 4 to 8 blocks for tables, and some can be bad. The game gets its
+place first. If no other block is good, the game starts without the way back, and the menu says so. Messages have a code: the step, then a letter
+for each block (see `ncardTableStates` in `ncard.h`).
+
 ## What does not work
 
 - Games bigger than 512 MB, saves of 8 Mbit or more, and 4 Mbit if the card has no places for them. The menu shows a message
-- Soft reset, in-game menu and save states: files can not be used while a game runs. Their settings are not in the menu
+- In-game menu and save states: files can not be used while a game runs. Their settings are not in the menu
+- The way back to the menu from homebrew
 - Homebrew needs 16 KB for its driver. Very old programs can have less, they start without files
 
 If the battery is empty, a save is lost when the DS is off.

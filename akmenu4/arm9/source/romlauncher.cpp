@@ -489,7 +489,7 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
 #if defined(_STORAGE_ncard)
   if(!aRomInfo.isHomebrew())
   {
-    const TLaunchResult ready=NCardPrepare(aFullPath,saveName,ncardSave);
+    const TLaunchResult ready=NCardPrepare(aFullPath,saveName,ncardSave,flags&PATCH_SOFT_RESET);
     if(ELaunchRomOk!=ready) return ready;
   }
 #endif

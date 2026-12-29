@@ -147,7 +147,14 @@ u32 CPatcher::Hotkey(u32 aFlags)
 
 void CPatcher::InstallReset(u32 anISR,s32 anISRAddress,u32 aDestination)
 {
+#if defined(_STORAGE_ncard)
+  aDestination=ResetTarget(aDestination);
+  bool free=anISRAddress!=0;
+  for(const u32* ii=(const u32*)aDestination;free&&aDestination>=0x2000000&&ii<(const u32*)(aDestination+KMemResetSize);++ii) if(*ii) free=false; //something else is there
+  if(!free) return;
+#else
   if(!gAceMap.BuildKernel()) return; //only reset does not work
+#endif
   PatchMem(KArm9,anISRAddress,aDestination);
   memcpy((void*)aDestination,resetpatch9_bin,resetpatch9_bin_size);
   u32* end=(u32*)(aDestination+resetpatch9_bin_size);
@@ -167,8 +174,14 @@ void CPatcher::InstallReset(u32 anISR,s32 anISRAddress,u32 aDestination)
     // arm9 of DSi enhanced games has shared words without cache at 0x2ffff60 only
     else if(0xe3a0350a==*ii&&2==__NDSHeader->unitCode) *ii=0xe3a03403; //mov r3, #0x2800000 -> #0x3000000
     else if(0xEFC0DE11==*ii) *ii=iPatchDMA4Entry+1;
+#if defined(_STORAGE_ncard)
+    else if(0xdc0defa3==*ii) *ii=0x08000000|(iMenuSlot&~(KNCardParts-1));
+    else if(0xdc0defa4==*ii) *ii=(iMenuSlot&(KNCardParts-1))*KNCardPart;
+#endif
   }
+#if !defined(_STORAGE_ncard)
   gAceMap.Apply((u32*)aDestination,end);
+#endif
 }
 
 #if defined(_STORAGE_ace3dsp)
@@ -623,13 +636,23 @@ void CPatcher::SearchArm7(void)
   if(thumb)
   {
     PatchMem(KArm7,s32(getid),0x47704800); //ldr r0, =0xfc2
+#if defined(_STORAGE_ncard)
+    PatchMem(KArm7,s32(getid+1),*(vu32*)0x27ffc00); //the id which arm7 compares it with
+#else
     PatchMem(KArm7,s32(getid+1),0xfc2);    //bx lr
+#endif
   }
   else
   {
+#if defined(_STORAGE_ncard)
+    PatchMem(KArm7,s32(getid),0xe59f0000);   // ldr r0, =id
+    PatchMem(KArm7,s32(getid+1),0xe12fff1e); // bx lr
+    PatchMem(KArm7,s32(getid+2),*(vu32*)0x27ffc00);
+#else
     PatchMem(KArm7,s32(getid),0xe1df00b0);   // ldrh r0, =0xfc2
     PatchMem(KArm7,s32(getid+1),0xe12fff1e); // bx lr
     PatchMem(KArm7,s32(getid+2),0xfc2);
+#endif
   }
 }
 
