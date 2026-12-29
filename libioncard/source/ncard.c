@@ -132,12 +132,9 @@ bool ncardAddress(u32 aSector,u32* anAddress)
     if(!nrio_lookup_mapped_sector(aSector,anAddress)) return false;
   }
 #endif
-  for(u32 ii=1;ii<KNCardPart/512;++ii)
-  {
-    u32 address;
-    if(!nrio_lookup_mapped_sector(aSector+ii,&address)||address!=*anAddress+ii*512) return false;
-  }
-  return validAddress(*anAddress);
+  // The start is at a multiple of 16 KB, so all of the part is in one block. If the last sector fits, all of them do
+  u32 last;
+  return validAddress(*anAddress)&&nrio_lookup_mapped_sector(aSector+KNCardPart/512-1,&last)&&last==*anAddress+KNCardPart-512;
 }
 
 static u32 tablePage[KPageWords],tableSpare[KSpareWords];
