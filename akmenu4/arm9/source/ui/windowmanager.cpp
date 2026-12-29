@@ -108,14 +108,20 @@ namespace akui
   const cWindowManager& cWindowManager::updateBackground(void)
   {
     gdi().setMainEngineLayer(MEL_DOWN);
-    for(cWindows::iterator it=_backgroundWindows.begin();it!=_backgroundWindows.end();++it)
+    // the list of files, and of the menus over it only the last one
+    cWindows::iterator top=_backgroundWindows.end();
+    if(_currentWindow()&&!_currentWindow()->hidesOthers())
     {
-      (*it)()->update();
+      while(top!=_backgroundWindows.begin())
+      {
+        --top;
+        if((*top)()->hidesOthers()) break;
+      }
     }
-    for(cWindows::iterator it=_backgroundWindows.begin();it!=_backgroundWindows.end();++it)
-    {
-      (*it)()->render();
-    }
+    if(top!=_backgroundWindows.begin()) (*_backgroundWindows.begin())()->update();
+    for(cWindows::iterator it=top;it!=_backgroundWindows.end();++it) (*it)()->update();
+    if(top!=_backgroundWindows.begin()) (*_backgroundWindows.begin())()->render();
+    for(cWindows::iterator it=top;it!=_backgroundWindows.end();++it) (*it)()->render();
     gdi().setMainEngineLayer(MEL_UP);
     update();
     gdi().present();

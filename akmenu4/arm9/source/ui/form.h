@@ -42,6 +42,8 @@ public:
 
     u32 doModal();
 
+    bool hidesOthers() const { return true; }
+
     cForm& addChildWindow(cWindow* aWindow);
 
     cForm& removeChildWindow(cWindow* aWindow);

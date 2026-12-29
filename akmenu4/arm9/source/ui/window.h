@@ -119,6 +119,9 @@ public:
 
     virtual void update() {}
 
+    //! menus are shown alone, message boxes with the window behind them
+    virtual bool hidesOthers() const { return false; }
+
     virtual bool process( const cMessage & msg );
 
     bool isFocusable() { return _isFocusable; }

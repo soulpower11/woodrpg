@@ -55,6 +55,8 @@ public:
 
     void draw();
 
+    bool hidesOthers() const { return false; }
+
     bool process( const cMessage & msg );
 
     cWindow& loadAppearance(const std::string& aFileName );
