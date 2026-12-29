@@ -147,7 +147,7 @@ text = Устройство в SLOT-2 отсутствует
 [filelist type]
 text = Показывать файлы
 item0 = NDS
-item1 = NDS + SAV
+item1 = NDS/SAV/BAK
 item2 = Все
 
 [rom trim]

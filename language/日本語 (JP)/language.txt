@@ -147,7 +147,7 @@ text = スロット２にカートリッジがありません
 [filelist type]
 text = リストタイプ選択
 item0 = NDS
-item1 = NDS + SAV
+item1 = NDS/SAV/BAK
 item2 = ALL
 
 [rom trim]

@@ -147,7 +147,7 @@ text = Nincs eszköz a SLOT-2-ben.
 [filelist type]
 text = Megjelenítendő típusok
 item0 = NDS
-item1 = NDS + SAV
+item1 = NDS/SAV/BAK
 item2 = Összes
 
 [rom trim]

@@ -152,7 +152,7 @@ text = There is no device in SLOT-2
 [filelist type]
 text = Set file list type
 item0 = NDS
-item1 = NDS + SAV
+item1 = NDS/SAV/BAK
 item2 = ALL
 
 [rom trim]

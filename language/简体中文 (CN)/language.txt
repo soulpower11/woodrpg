@@ -147,7 +147,7 @@ text = SLOT2 并没有插入设备
 [filelist type]
 text = 设置文件列表方式
 item0 = NDS图标
-item1 = NDS 和 SAV
+item1 = NDS/SAV/BAK
 item2 = 显示所有
 
 [rom trim]

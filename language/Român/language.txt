@@ -147,7 +147,7 @@ text = Ne este dispozitiv în SLOT-2.
 [filelist type]
 text = Setează tipurile de fişiere
 item0 = NDS
-item1 = NDS + SAV
+item1 = NDS/SAV/BAK
 item2 = Toate
 
 [rom trim]

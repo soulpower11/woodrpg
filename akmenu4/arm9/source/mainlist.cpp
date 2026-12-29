@@ -223,8 +223,10 @@ bool cMainList::enterDir( const std::string & dirName )
     extNames.push_back( ".ids" );
     if( gs().showGbaRoms > 0 )
         extNames.push_back( ".gba" );
-    if( gs().fileListType > 0 )
+    if( gs().fileListType > 0 ) {
         extNames.push_back( ".sav" );
+        extNames.push_back( ".bak" );
+    }
     associations().AddVisible( extNames );
     if( _showAllFiles || gs().fileListType > 1 )
         extNames.clear();

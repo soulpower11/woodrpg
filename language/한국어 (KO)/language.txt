@@ -147,7 +147,7 @@ text = 슬롯2에 장치가 없습니다.
 [filelist type]
 text = 표시할 파일 설정
 item0 = NDS
-item1 = NDS + SAV
+item1 = NDS/SAV/BAK
 item2 = 모두보임
 
 [rom trim]

@@ -147,7 +147,7 @@ text = Er is geen apparaat gedetecteerd in SLOT-2.
 [filelist type]
 text = Bestandenlijst
 item0 = NDS
-item1 = NDS + SAV
+item1 = NDS/SAV/BAK
 item2 = ALLES
 
 [rom trim]
@@ -246,7 +246,7 @@ animation = Animatie
 [gba settings]
 title = GBA instellingen
 sleephack = Universele sleep
-autosave = Back-up maken van save bij het opstarten
+autosave = Back-up save bij start
 mode = SLOT-2 mode
 modegba = gba
 modends = nds

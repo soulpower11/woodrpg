@@ -147,7 +147,7 @@ text = Nessuna cartuccia nello SLOT-2
 [filelist type]
 text = Imposta il tipo di lista file
 item0 = NDS
-item1 = NDS + SAV
+item1 = NDS/SAV/BAK
 item2 = TUTTI
 
 [rom trim]
@@ -246,7 +246,7 @@ animation = Animazione
 [gba settings]
 title = Impostazioni GBA
 sleephack = Sleep Universale
-autosave = Backup del salvataggio all'avvio
+autosave = Backup save all'avvio
 mode = Modalità Slot-2
 modegba = gba
 modends = nds

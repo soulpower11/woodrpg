@@ -147,7 +147,7 @@ text = Não há dispositivo no Slot-2.
 [filelist type]
 text = Selecione o tipo de lista
 item0 = NDS
-item1 = NDS + SAV
+item1 = NDS/SAV/BAK
 item2 = TODOS
 
 [rom trim]

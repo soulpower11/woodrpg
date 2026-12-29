@@ -147,7 +147,7 @@ text = SLOT-2 je prázdný
 [filelist type]
 text = Zobrazovat soubory
 item0 = NDS
-item1 = NDS + SAV
+item1 = NDS/SAV/BAK
 item2 = VŠE
 
 [rom trim]

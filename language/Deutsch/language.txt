@@ -147,7 +147,7 @@ text = Kein Gerät im SLOT-2 vorhanden
 [filelist type]
 text = Setze Filelist Typ
 item0 = NDS
-item1 = NDS + SAV
+item1 = NDS/SAV/BAK
 item2 = ALLE
 
 [rom trim]

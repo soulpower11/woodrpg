@@ -85,7 +85,8 @@ _buttonY(0,0,76,18,this,"\x04 Common")
   _currentTab=0;
   _maxLabelLength=0;
   CIniFile ini(SFN_UI_SETTINGS);
-  _spinBoxWidth=ini.GetInt("setting window","spinBoxWidth",108);
+  _spinBoxWidth=ini.GetInt("setting window","spinBoxWidth",112);
+  if(_spinBoxWidth<112) _spinBoxWidth=112; // for "NDS/SAV/BAK", skins have 108
   _simpleTabs=ini.GetInt("setting window","simpleTabs",0);;
   _maxTabSize=0;
   _confirmMessage=LANG("setting window","confirm text");
