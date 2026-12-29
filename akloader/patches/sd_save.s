@@ -86,6 +86,12 @@ ProcessSave_skip_small_size:
 	cmp	r3, #1
 	bne	ProcessSave_HeadVerify
 ProcessSave_HeadWrite:
+.ifdef SAVE_COMPARE
+	@ a write is slow, and most of a save is the same as before
+	bl	memcmp
+	cmp	r0, #0
+	beq	ProcessSave_loop
+.endif
 	mov	r0, r1
 	mov	r1, r7
 	bl	memcpy
@@ -149,6 +155,11 @@ ProcessSave_tail:
 	bne	ProcessSave_TailVerify
 
 ProcessSave_TailWrite:
+.ifdef SAVE_COMPARE
+	bl	memcmp
+	cmp	r0, #0
+	beq	ProcessSave_exit
+.endif
 	mov	r0, sp	@ buffer
 	mov	r1, r7
 	bl	memcpy

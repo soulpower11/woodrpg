@@ -18,6 +18,8 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 
 - The menu has a look of its own if there is no skin on the memory card, for example because `__rpg/ui` was deleted: the colors of the in-game menu, with
   clock and calendar. Before, the upper screen was white, names were hard to read and the START menu could not be seen. With a skin nothing changes
+- CycloDS Evolution: saving in a game is much faster. Games write parts that did not change, and many parts twice. Wood now looks first and only
+  writes what is different. The save file is the same as before. A new save, or one where everything changes, takes as long as before
 
 ## 1.65.5
 
