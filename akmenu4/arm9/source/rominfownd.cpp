@@ -30,7 +30,7 @@
 #include "files.h"
 #include "gbaloader.h"
 #include "cheatwnd.h"
-#include "savefiles.h"
+#include "saveswnd.h"
 #include "ui/binaryfind.h"
 
 using namespace akui;
@@ -555,97 +555,14 @@ std::string cRomInfoWnd::SlotName(u8 slot,bool mark)
   return name;
 }
 
-// Backup, restore and copy of the save slot that is selected in the settings of the game
 void cRomInfoWnd::pressSaves(void)
 {
   if(!_settingWnd) return;
-  enum {EBackup,ERestore,ECopy,ERename};
-  const u8 slot=_settingWnd->getItemSelection(ITEM_SAVESLOT);
-  const std::string save=cSaveManager::generateSaveName(_fullName,slot);
-
-  cSettingWnd settingWnd(0,0,252,188,NULL,LANG("saves","backup"));
-  settingWnd.setRows(5); // hides the settings of the game behind it
-  std::vector<std::string> values;
-  for(u32 ii=1;ii<=SAVE_BACKUPS;++ii) values.push_back(formatString("%d%s",ii,FileDate(BackupName(save,ii)).empty()?"":"*"));
-  settingWnd.addSettingItem(LANG("saves","number"),values,0);
-
-  settingWnd.addSettingTab(LANG("saves","restore"));
-  std::vector<u32> backups;
-  values.clear();
-  for(u32 ii=0;ii<=SAVE_BACKUPS;++ii)
-  {
-    const u32 number=(ii+1)%(SAVE_BACKUPS+1); // the one of save states is the last
-    if(FileDate(BackupName(save,number)).empty()) continue;
-    backups.push_back(number);
-    values.push_back(number?formatString("%d",number):LANG("saves","state"));
-  }
-  if(values.empty()) values.push_back(LANG("saves","none"));
-  settingWnd.addSettingItem(LANG("saves","number"),values,0);
-
-  settingWnd.addSettingTab(LANG("rom info","copy slot"));
-  values.clear();
-  for(size_t ii=0;ii<4;++ii) if(slot!=ii) values.push_back(SlotName(ii,true));
-  settingWnd.addSettingItem(LANG("saveslot","target slot"),values,0);
-
-  if(HasOldNames(_fullName))
-  {
-    settingWnd.addSettingTab(LANG("saves","rename"));
-    values.clear();
-    values.push_back(gs().saveExt?".sav":".nds.sav");
-    settingWnd.addSettingItem(LANG("file settings","save extension"),values,0);
-  }
-  settingWnd.setConfirmMessage("");
-  if(ID_CANCEL==settingWnd.doModal()) return;
-
-  const size_t action=settingWnd.currentTab();
-  const std::string title=LANG("saves","title")+": "+SlotName(slot,false);
-  if(ERename==action)
-  {
-    if(ID_YES!=messageBox(NULL,title,formatString(LANG("saves","rename text").c_str(),gs().saveExt?".sav":".nds.sav"),MB_YES|MB_NO)) return;
-    if(!RenameSaves(_fullName)) return;
-    _saves=NULL;
-    _savesChanged=true;
-    messageBox(NULL,title,LANG("saves","done"),MB_OK);
-    return;
-  }
-
-  std::string source=save,dest,question;
-  if(EBackup==action)
-  {
-    const u32 number=settingWnd.getItemSelection(EBackup,0)+1;
-    dest=BackupName(save,number);
-    const std::string date=FileDate(dest);
-    question=date.empty()?formatString(LANG("saves","backup text").c_str(),number):formatString(LANG("saves","backup replace").c_str(),number,date.c_str());
-  }
-  else if(ERestore==action)
-  {
-    if(backups.empty())
-    {
-      messageBox(NULL,title,LANG("saves","no backup"),MB_OK);
-      return;
-    }
-    source=BackupName(save,backups[settingWnd.getItemSelection(ERestore,0)]);
-    dest=save;
-    question=formatString(LANG("saves","restore text").c_str(),FileDate(source).c_str());
-  }
-  else
-  {
-    u8 target=settingWnd.getItemSelection(ECopy,0);
-    if(target>=slot) ++target;
-    dest=cSaveManager::generateSaveName(_fullName,target);
-    question=LANG("saveslot","confirm");
-    if(!FileDate(dest).empty()) question+=" "+LANG("copy file exists","text");
-  }
-  if(FileDate(source).empty())
-  {
-    messageBox(NULL,title,LANG("saves","no save"),MB_OK);
-    return;
-  }
-  if(ID_YES!=messageBox(NULL,title,question,MB_YES|MB_NO)) return;
-  const bool res=ReplaceFile(source,dest);
+  cSavesWnd savesWnd(_fullName,_settingWnd->getItemSelection(ITEM_SAVESLOT));
+  savesWnd.doModal();
+  if(!savesWnd.changed()) return;
   _saves=NULL; // look at the card from now on
   _savesChanged=true;
-  messageBox(NULL,title,res?LANG("saves","done"):formatString(LANG("saves","failed").c_str(),source.substr(source.find_last_of('/')+1).c_str()),MB_OK);
 }
 
 void cRomInfoWnd::pressFlash(void)

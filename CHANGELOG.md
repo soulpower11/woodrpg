@@ -38,8 +38,9 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   - Delete asks for the saves, and then for the file of the save states. Only X deletes them, A and B keep them
   - Settings "Copy/Cut saves with game" and "Delete saves with game" on the page File system settings: Ask, Yes or No. The second is for save states too
   - A file `<game>.sav` that can be the save of other game in the same folder too, is not deleted
-- Backups of saves: in the settings of a game Y opens "Saves" for the selected slot, with pages for back up, restore, copy to other slot and rename
-  - Three backups for each slot, `<save file>.1.bak` to `<save file>.3.bak`. A `*` marks those in use
+- Backups of saves: in the settings of a game Y opens "Saves": a list of the backups with their dates. A backs up, Y restores, X copies to other slot, Left/Right
+  changes the slot. If saves have the other ending (`.sav` or `.nds.sav`), the last line renames them
+  - Three backups for each slot, `<save file>.1.bak` to `<save file>.3.bak`.
   - Restore has "Before a state" too: the save that was there before a save state was loaded, `<save file>.bak`
   - "Rename" is shown if the game has saves with the ending which is not selected in the settings (`.nds.sav` and `.sav`), and gives them the selected one
   - The old file is only deleted when the new one is complete
