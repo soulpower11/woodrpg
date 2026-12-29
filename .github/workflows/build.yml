@@ -59,6 +59,7 @@ jobs:
     needs: version
     name: ${{ matrix.out.what }}, ${{ matrix.card.id }}
     runs-on: ubuntu-24.04
+    timeout-minutes: 25 # normally about 3
     strategy:
       fail-fast: false
       matrix:
@@ -91,8 +92,13 @@ jobs:
           ref: ${{ needs.version.outputs.commit }}
       - name: Compiler of the loader, fonts
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib xfonts-utils zip
+          # sometimes this hangs for ever: stop it after 4 minutes and try again
+          for try in 1 2 3; do
+            sudo timeout -k 10 240 sh -c 'dpkg --configure -a && apt-get update &&
+              apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib xfonts-utils zip' && exit 0
+            echo "::warning::Installing did not work, try $try of 3"; sleep 10
+          done
+          exit 1
       - name: BlocksDS
         run: |
           docker create --name blocksds "$IMAGE"
