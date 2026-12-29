@@ -245,6 +245,7 @@ internal = Internal
 small = Small icons
 animation = Animation
 12 hour = 12-hour clock
+sorting = Sorting
 
 [gba settings]
 title = GBA settings

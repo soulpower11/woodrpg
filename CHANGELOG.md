@@ -27,6 +27,7 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   and Help shows its name. Without one nothing changes. Games always use the driver of Wood
   - **CycloDS iEvolution**: the menu of the CycloDS build starts there now, tested on a real card. Games and homebrew do not start yet, there is a message
   - Do not use a build for another card because of this, some of them stop when a game is started
+- File list: capital letters do not matter for the order any more, "alpha" is before "Zeta". New setting "Sorting" on the page Interface settings: A-Z or Z-A
 
 ## 1.65.5
 

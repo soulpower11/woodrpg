@@ -107,6 +107,13 @@ int cMainList::init()
   return 1;
 }
 
+static bool nameComp( const std::string & item1, const std::string & item2 )
+{
+    int ret = strcasecmp( item1.c_str(), item2.c_str() );
+    if( 0 == ret ) ret = item1.compare( item2 );
+    return gs().sortDown ? ret > 0 : ret < 0;
+}
+
 static bool itemSortComp( const cListView::itemVector & item1, const cListView::itemVector & item2 ) {
     const std::string & fn1 = item1[cMainList::SHOWNAME_COLUMN].text();
     const std::string & fn2 = item2[cMainList::SHOWNAME_COLUMN].text();
@@ -115,13 +122,13 @@ static bool itemSortComp( const cListView::itemVector & item1, const cListView::
     if( "../" == fn2 )
         return false;
     if( '/' == fn1[fn1.size()-1] && '/' == fn2[fn2.size()-1] )
-        return fn1 < fn2;
+        return nameComp( fn1, fn2 );
     if( '/' == fn1[fn1.size()-1] )
         return true;
     if( '/' == fn2[fn2.size()-1] )
         return false;
 
-    return fn1 < fn2;
+    return nameComp( fn1, fn2 );
 }
 
 static bool extnameFilter( const std::vector<std::string> & extNames, std::string extName )

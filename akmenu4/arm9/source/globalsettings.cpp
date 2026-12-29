@@ -54,6 +54,7 @@ cGlobalSettings::cGlobalSettings()
     cheatDB=false;
     slot2mode=ESlot2Ask;
     saveExt=false;
+    sortDown=false;
     safeMode=false;
     show12hrClock=false;
     autorunWithLastRom=false;
@@ -136,6 +137,8 @@ void cGlobalSettings::loadSettings()
     temp = ini.GetString( "system", "saveext", ".nds.sav" );
     saveExt = (temp==".sav");
 
+    sortDown=!ini.GetInt("system","sortListAlpha",1); // name of AKAIO
+
     struct stat st;
     if(0==stat(SFN_CHEATS,&st)) cheatDB=true;
 
@@ -175,6 +178,7 @@ bool cGlobalSettings::saveSettings()
     ini.SetString( "system", "viewMode", (viewMode==EViewList)?"list":((viewMode==EViewIcon)?"icon":((viewMode==EViewSmall)?"smallicon":"internal")) );
     ini.SetString( "system", "slot2mode", (slot2mode==ESlot2Gba)?"gba":((slot2mode==ESlot2Nds)?"nds":"ask") );
     ini.SetString( "system", "saveext", saveExt?".sav":".nds.sav" );
+    ini.SetInt("system","sortListAlpha",!sortDown);
 
     bool saved=ini.SaveIniFile( SFN_GLOBAL_SETTINGS );
     updateSafeMode();

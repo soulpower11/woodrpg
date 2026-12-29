@@ -90,6 +90,7 @@ public:
     bool        cheatDB;
     int         slot2mode;
     bool        saveExt;
+    bool        sortDown; // Z to A
     bool        safeMode;
     bool        show12hrClock;
     bool        autorunWithLastRom;
