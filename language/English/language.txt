@@ -115,6 +115,7 @@ tab2 = Features
 [system setting]
 title = System settings
 safe mode = Safe Mode
+autorun = Start last game at power on
 
 [rom info]
 title = File Information

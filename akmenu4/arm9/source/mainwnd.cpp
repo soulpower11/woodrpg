@@ -665,6 +665,7 @@ void cMainWnd::setParam(void)
   _values.push_back(LANG("switches","Disable"));
   _values.push_back(LANG("switches","Enable"));
   settingWnd.addSettingItem(LANG("system setting","safe mode"),_values,gs().safeMode);
+  settingWnd.addSettingItem(LANG("system setting","autorun"),_values,gs().autorunWithLastRom);
 
   //page 2: interface
   settingWnd.addSettingTab(LANG("interface settings","title"));
@@ -754,6 +755,7 @@ void cMainWnd::setParam(void)
   u32 langIndexAfter=settingWnd.getItemSelection(0,1);
   gs().fileListType=settingWnd.getItemSelection(0,2);
   gs().safeMode=settingWnd.getItemSelection(0,3);
+  gs().autorunWithLastRom=settingWnd.getItemSelection(0,4);
 
   //page 2: interface
   gs().viewMode=settingWnd.getItemSelection(1,0);

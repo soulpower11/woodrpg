@@ -178,6 +178,7 @@ bool cGlobalSettings::saveSettings()
     ini.SetInt("system","sdsave",sdsave);
     ini.SetInt("system","safemode",safeMode);
     ini.SetInt("system","Show12hrClock",show12hrClock);
+    ini.SetInt("system","autorunWithLastRom",autorunWithLastRom);
     ini.SetInt("system","homebrewreset",homebrewreset);
     ini.SetInt("system","resethotkey",resetHotkey);
 #if defined(_STORAGE_ace3dsp)
