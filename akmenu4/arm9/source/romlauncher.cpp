@@ -201,9 +201,6 @@ static bool DsiOnly(const std::string& aPath)
 
 static bool StatesOn(const std::string& aPath,DSRomInfo& aRomInfo)
 {
-#if defined(_STORAGE_ncard)
-  return false; //no files while a game runs
-#endif
   return aRomInfo.saveInfo().isStates()&&aRomInfo.saveInfo().isSoftReset()&&!DsiOnly(aPath);
 }
 #endif
@@ -447,7 +444,9 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
       }
     }
     if(aRomInfo.saveInfo().isSoftReset()) flags|=PATCH_SOFT_RESET|((gs().resetHotkey<<PATCH_HOTKEY_SHIFT)&PATCH_HOTKEY_MASK);
-#if defined(_STORAGE_ace3dsp)
+#if defined(_STORAGE_ncard)
+    if(StatesOn(aFullPath,aRomInfo)) flags|=PATCH_RTS; //only the in-game menu
+#elif defined(_STORAGE_ace3dsp)
     if(StatesOn(aFullPath,aRomInfo))
     {
       const bool cheats=flags&PATCH_CHEATS; //without them the in-game menu tells if they are only turned off
@@ -489,7 +488,8 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
 #if defined(_STORAGE_ncard)
   if(!aRomInfo.isHomebrew())
   {
-    const TLaunchResult ready=NCardPrepare(aFullPath,saveName,ncardSave,flags&PATCH_SOFT_RESET);
+    const TLaunchResult ready=NCardPrepare(aFullPath,saveName,ncardSave,flags&PATCH_SOFT_RESET,flags&PATCH_RTS,
+      cheatSize?cheatOffset:(!aRomInfo.saveInfo().isCheat()&&cCheatWnd::hasCheats(aFullPath))?RTS_CHEATS_OFF:0,cheatSize);
     if(ELaunchRomOk!=ready) return ready;
   }
 #endif

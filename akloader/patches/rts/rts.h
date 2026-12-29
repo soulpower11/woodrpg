@@ -20,21 +20,42 @@
 #define RTS_SWAP_SECTOR    96   // memory of the game where the engine runs
 #define RTS_SWAP_SECTORS   128
 #define RTS_FIRST_SECTORS  224  // this part must be in one piece on the card
-#define RTS_VRAM_SECTOR    224  // banks A-D of the game while the menu or capture uses them
-#define RTS_NOW_SECTOR     1248 // picture and thumbnail of the game now
+#if defined(CARD_ncard) || defined(_STORAGE_ncard)
+// N-Card: nothing is written while a game runs. The state file is only this, and it is shown in the table of the game
+#define RTS_CODE_SECTORS   640  // memory from RTS_X on: the engine, then the place for two banks of video memory
+#define RTS_THEME_SECTOR   736
+#define RTS_FILE_SKIP      RTS_CODE_SECTORS // the code is at the end of the file, not before the theme
+#define RTS_INFO_SECTOR    1248
+#define RTS_CHEAT_SECTOR   1249
+#define RTS_UNDO_SECTOR    1250
+#define RTS_SLOT_SECTOR    1312
+#define RTS_NCARD_PARTS    41   // of 16 KB
+#define RTS_CODE_PART      3    // RTS_SWAP_SECTOR
+#define RTS_CODE_PARTS     20
+#define RTS_CHEAT_DATA     RTS_SLOT_SECTOR // in the table, after the file: parts of usrcheat.dat with this game
+#define RTS_CHEAT_PARTS    48   // up to
+#define RTS_RESTART        0x27ffdf8 // "Reset" in the game: two words for the menu of Wood
+#define RTS_X              0x02010000 // memory for the engine, 64K. Code of the game, it does not change
+#else
 #define RTS_THEME_SECTOR   1472 // SRtsTheme, then bitmaps
-#define RTS_THEME_SECTORS  512
+#define RTS_FILE_SKIP      0
 #define RTS_INFO_SECTOR    1984 // SRtsInfo
-#define RTS_CHEATS_OFF     1
 #define RTS_CHEAT_SECTOR   1985 // SRtsCheats
 #define RTS_UNDO_SECTOR    1986 // SRtsUndoHeader, then SRtsUndo: what cheats write over
+#define RTS_SLOT_SECTOR    2048
+#define RTS_X              0x02200000 // memory for the engine, 64K
+#endif
+#define RTS_VRAM_SECTOR    224  // banks A-D of the game while the menu or capture uses them
+#define RTS_NOW_SECTOR     1248 // picture and thumbnail of the game now
+#define RTS_THEME_SECTORS  512
+#define RTS_CHEATS_OFF     1
+#define RTS_UNDO_FILE      (RTS_UNDO_SECTOR-RTS_FILE_SKIP) // place in the file
 #define RTS_UNDO_MAGIC     0x31444e55 // UND1
 #define RTS_UNDO_RULES     2 // of WriteCheatUndo(), only for the menu of Wood: a list with older rules is made again
 #define RTS_UNDO_IN_SECTOR 25
 #define RTS_UNDO_COUNT     (61*RTS_UNDO_IN_SECTOR)
 #define RTS_UNDO_CHECK     0x40000000 // in address: only if the word 8 bytes later is SRtsUndo::check
 #define RTS_UNDO_ON        0x80000000 // in pos: the cheat is on
-#define RTS_SLOT_SECTOR    2048
 #define RTS_SLOT_SECTORS   10240
 #define RTS_SLOTS          5
 #define RTS_QUICK_SLOT     4    // only for the quick keys. Files of older builds end before it
@@ -73,7 +94,6 @@
 #define RTS_THUMB_W        38
 #define RTS_THUMB_H        28
 
-#define RTS_X              0x02200000 // memory for the engine, 64K
 #define RTS_X_SIZE         0x10000
 
 #ifndef __ASSEMBLER__

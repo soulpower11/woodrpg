@@ -26,4 +26,7 @@ void InGameSettings(u8* aValues);
 bool SetInGameSettings(const u8* aValues);
 // File with the states of the game, empty if there is none
 std::string StateFile(const std::string& aRomPath);
+#if defined(_STORAGE_ncard)
+std::string NCardStateFile(const std::string& aRomPath,u32 aCheatOffset,u32 aCheatSize); //makes the file for the in-game menu, empty: error
+#endif
 #endif

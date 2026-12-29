@@ -62,6 +62,9 @@ class CPatcher
     static TNCardBanks iBanks; //for saves of 4 Mbit
     static u32 iSlots[2]; //tables of the game, the second one only for games of more than 256 MB
     static u32 iBanksEnd; //end of the memory for its code and the lists after it, or 0
+    static u32 iRtsSlot; //the same for the file of the in-game menu, 0: no menu
+    static bool StoreCode(const u32* aSectors); //before the card has no files: the code of the game where this menu will run
+    static bool CheckCode(void);  //after it: can the menu read it, otherwise it stays off
     static u32 iMenuSlot; //table with the boot file and its first part there, for the way back to the menu
 #endif
   public:
@@ -84,6 +87,9 @@ class CPatcher
     inline u32 Hotkey(void) {return Hotkey(iParam);}
 #if defined(_STORAGE_ace3dsp)
     void PatchRts(void);
+#if defined(_STORAGE_ncard)
+    bool RtsCode(void);
+#endif
     bool OpenRts(u32& aSector);
 #endif
 #else

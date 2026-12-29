@@ -187,9 +187,16 @@ reset_extra:
 	blx	memset
 	mov	r1, #0x7000000
 	blx	memset
+.ifdef NCARD
+	mov	r2, #0x10000	@ black until Wood is loaded. Without this bit the screens are white
+	str	r2, [r4]
+	mov	r1, #0x1000
+	str	r2, [r4,r1]
+.else
 	str	r0, [r4]
 	mov	r1, #0x1000
 	str	r0, [r4,r1]
+.endif
 	str	r0, [r4,#0x240]
 	ldr	r1, Power_value
 	str	r1, [r4,#0x304]

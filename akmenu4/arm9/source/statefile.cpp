@@ -6,12 +6,7 @@
     the Free Software Foundation, either version 3 of the License, or
     (at your option) any later version.
 */
-#if defined(_STORAGE_ncard) //no files while a game runs
-#include "statefile.h"
-bool PrepareStateFile(const std::string& aRomPath,const std::string& aSaveName,u32 aCheatOffset,u32 aCheatSize) {return false;}
-u32 StateFileNew(const std::string& aRomPath,u32 aSaveSize) {return 0;}
-bool StateFileRestart(void) {return false;}
-#elif defined(_STORAGE_ace3dsp)
+#if defined(_STORAGE_ace3dsp)
 #include "plainskin.h"
 #include "statefile.h"
 #include "savefiles.h"
@@ -40,6 +35,9 @@ static union {SRtsFile file;SRtsInfo info;SRtsCheats cheats;SRtsTheme theme;SRts
 
 static bool Write(int aFile,u32 aSector,const void* aData,u32 aSize)
 {
+#if defined(_STORAGE_ncard)
+  if(aSector>=RTS_THEME_SECTOR) aSector-=RTS_FILE_SKIP; //the code of the game is at the end of the file, see NCardStateParts()
+#endif
   return lseek(aFile,aSector*512,SEEK_SET)==(off_t)(aSector*512)&&write(aFile,aData,aSize)==(ssize_t)aSize;
 }
 
@@ -256,6 +254,59 @@ static bool WriteTheme(int aFile)
   return Write(aFile,RTS_THEME_SECTOR,&gSector,512);
 }
 
+#if defined(_STORAGE_ncard)
+// N-Card: only what the in-game menu reads. The loader writes the code of the game into the rest of the file
+std::string NCardStateFile(const std::string& aRomPath,u32 aCheatOffset,u32 aCheatSize)
+{
+  enum {KSize=96*16*1024};
+  std::string name=aRomPath.substr(aRomPath.find_last_of('/')+1);
+  const size_t dot=name.find_last_of('.');
+  if(name.npos!=dot) name.resize(dot);
+  const std::string path=FOLDER"/"+name+".rts";
+  union {SRtsInfo i;u8 bytes[512];} info;
+  memset(&info,0,sizeof(info));
+  strncpy(info.i.name,name.c_str(),sizeof(info.i.name)-1);
+  info.i.cheatStart=aCheatOffset;info.i.cheatSize=aCheatSize;
+  u32 content[2];
+  Content(content);
+  mkdir(FOLDER,0777);
+  int f=open(path.c_str(),O_RDWR|O_CREAT);
+  if(f<0) return "";
+  bool res=true;
+  if(!(lseek(f,0,SEEK_END)==KSize&&ReadIndex(f)&&gSector.file.magic==RTS_MAGIC&&gSector.file.version==RTS_VERSION&&!memcmp(gSector.file.content,content,sizeof(content))))
+  {
+    const u32 part=32*1024;
+    u8* zero=new u8[part];
+    memset(zero,0,part);
+    lseek(f,0,SEEK_SET);
+    for(u32 pos=0;res&&pos<KSize;pos+=part) res=write(f,zero,part)==(ssize_t)part; //all of it, so each block is complete
+    delete[] zero;
+    res=res&&WriteEngine(f)&&WriteTheme(f);
+    memset(&gSector,0,sizeof(gSector));
+    gSector.file.magic=RTS_MAGIC;
+    gSector.file.version=RTS_VERSION;
+    gSector.file.runs=1;
+    gSector.file.content[0]=content[0];gSector.file.content[1]=content[1];
+    res=res&&fsync(f)==0&&Write(f,0,&gSector,512);
+  }
+  const off_t place=(RTS_INFO_SECTOR-RTS_FILE_SKIP)*512;
+  if(res&&!(lseek(f,place,SEEK_SET)==place&&read(f,&gSector,512)==512&&!memcmp(&gSector,&info,512))) res=Write(f,RTS_INFO_SECTOR,&info,512);
+  res=res&&WriteCheatUndo(f,aRomPath,aCheatOffset,aCheatSize);
+  if(close(f)!=0) res=false;
+  if(!res) unlink(path.c_str());
+  return res?path:"";
+}
+
+bool PrepareStateFile(const std::string& aRomPath,const std::string& aSaveName,u32 aCheatOffset,u32 aCheatSize) {return false;}
+u32 StateFileNew(const std::string& aRomPath,u32 aSaveSize) {return 0;}
+bool StateFileRestart(void) //"Reset" in the game leaves two words in memory
+{
+  vu32* words=(vu32*)(RTS_RESTART+0x400000); //without cache
+  const bool res=words[0]==RTS_MAGIC&&words[1]==~RTS_MAGIC;
+  words[0]=words[1]=0;
+  return res;
+}
+#else
 // The same settings for all games. Returns their sector on the card
 static u32 SettingsSector(void)
 {
@@ -604,4 +655,5 @@ bool StateFileRestart(void)
   gRestart=res;
   return res;
 }
+#endif
 #endif

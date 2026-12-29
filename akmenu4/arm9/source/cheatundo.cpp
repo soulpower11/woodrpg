@@ -259,7 +259,7 @@ void Collect(int aRom,const std::vector<SWrite>& aList,TUndo& aResult)
 bool WriteCheatUndo(int aFile,const std::string& aRomPath,u32 aCheatOffset,u32 aCheatSize)
 {
   union {SRtsUndoHeader h;u32 sector[128];} head;
-  if(!Read(aFile,RTS_UNDO_SECTOR*512,&head,512)) return false;
+  if(!Read(aFile,RTS_UNDO_FILE*512,&head,512)) return false;
   int cheats=aCheatSize?open(SFN_CHEATS,O_RDONLY):-1;
   int rom=cheats<0?-1:open(aRomPath.c_str(),O_RDONLY);
   SRtsUndoHeader key;
@@ -287,7 +287,7 @@ bool WriteCheatUndo(int aFile,const std::string& aRomPath,u32 aCheatOffset,u32 a
     for(u32 ii=0,left=key.count;left;++ii)
     {
       const u32 part=std::min<u32>(left,RTS_UNDO_IN_SECTOR);
-      if(!Read(aFile,(RTS_UNDO_SECTOR+1+ii)*512,&undo[ii*RTS_UNDO_IN_SECTOR],part*sizeof(SRtsUndo))) {undo.clear();break;}
+      if(!Read(aFile,(RTS_UNDO_FILE+1+ii)*512,&undo[ii*RTS_UNDO_IN_SECTOR],part*sizeof(SRtsUndo))) {undo.clear();break;}
       left-=part;
     }
   }
@@ -311,7 +311,7 @@ bool WriteCheatUndo(int aFile,const std::string& aRomPath,u32 aCheatOffset,u32 a
   const size_t sectors=(undo.size()+RTS_UNDO_IN_SECTOR-1)/RTS_UNDO_IN_SECTOR;
   if(sectors)
   {
-    const u32 start=(RTS_UNDO_SECTOR+1)*512;
+    const u32 start=(RTS_UNDO_FILE+1)*512;
     std::vector<u32> list(sectors*128,0),old(sectors*128,0);
     for(size_t ii=0;ii<sectors;++ii)
     {
@@ -331,5 +331,5 @@ bool WriteCheatUndo(int aFile,const std::string& aRomPath,u32 aCheatOffset,u32 a
   memset(&head,0,sizeof(head));
   key.count=undo.size();
   head.h=key;
-  return lseek(aFile,RTS_UNDO_SECTOR*512,SEEK_SET)==RTS_UNDO_SECTOR*512&&write(aFile,&head,512)==512;
+  return lseek(aFile,RTS_UNDO_FILE*512,SEEK_SET)==RTS_UNDO_FILE*512&&write(aFile,&head,512)==512;
 }

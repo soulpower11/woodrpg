@@ -56,10 +56,33 @@ A game without empty space needs one more table for the file. There are only 4 t
 place first. If no other block is good, the game starts without the way back, and the menu says so. Messages have a code: the step, then a letter
 for each block (see `ncardTableStates` in `ncard.h`).
 
+## In-game menu
+
+Turn on "In-Game Menu" in the settings (page Patches), or for one game with Y. "Reset in Game" has to be on too. L+R+Select opens it, also while
+an arrow is held: back to the game, cheats, light, reset, exit to Wood. Works on a DSLinker with Pokemon Black 2. The code is
+`akloader/patches/rts`, the same as the save states of other cards.
+
+On other cards this menu writes a part of the memory to the card each time it opens. Here it writes nothing while a game runs:
+
+- The menu runs in 320 KB of the memory where the code of the game is (0x2010000 to 0x205FFFF), because this code never changes. The two banks of
+  video memory which it needs are kept there too
+- `__rpg/rts/<game>.rts` (1.5 MB) has the menu, the skin and a copy of this code. It is in the table of the game, after `xmenu.dat`. At the end the
+  card gives the code back, and its sum is compared
+- The loader writes the copy, because it knows all changes in the code. It uses the same two blocks of the chip again (`ncardStore()`), so the
+  table stays right. This is only at the first start, or if the code is different
+- Cheats can change this code. The small part in the game compares it with the copy, remembers what is different and puts it back at the end. With
+  more than 63 different words (191 if the save is 4 Mbit) the menu does not open
+- Cheats are read from `usrcheat.dat`, the part with the game is in the table too (up to 768 KB). What you choose there is not written to the file: it
+  is there until the game ends. Choose cheats in Wood (Y) to keep them
+- Reset goes back to Wood, which starts the game again by itself. The save stays in the save memory of the card then, and nothing is written. The next
+  normal start of Wood copies it to the `.sav` file. If the game can not start again, or its save there is not complete, it is copied at once
+
+Games without this menu: less than 320 KB of code there, or no empty space for the file at the end of the game.
+
 ## What does not work
 
 - Games bigger than 512 MB, saves of 8 Mbit or more, and 4 Mbit if the card has no places for them. The menu shows a message
-- In-game menu and save states: files can not be used while a game runs. Their settings are not in the menu
+- Save states, and settings in the in-game menu
 - The way back to the menu from homebrew
 - Homebrew needs 16 KB for its driver. Very old programs can have less, they start without files
 

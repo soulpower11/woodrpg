@@ -37,7 +37,7 @@ LDRBIN	:= $(LOADER_DIR)/akloader_arm9.bin $(LOADER_DIR)/akloader_arm7.bin
 endif
 # engine of save states
 RTSBIN	:= $(wildcard $(TOP)/akloader/patches/rts/$(or $(filter cyclods,$(KERNEL)),$(if $(PLAIN),r4-dsl),$(STORAGE))/rts_engine.bin)
-BIN9	:= $(wildcard $(M9)/data/*.bin) $(LDRBIN) $(RTSBIN) $(B)/loader/english.bin $(B)/loader/font.bin $(if $(filter ncarddual,$(KERNEL)),$(TOP)/akloader/arm9/data/ncard/ncard_dual.bin)
+BIN9	:= $(wildcard $(M9)/data/*.bin) $(LDRBIN) $(RTSBIN) $(B)/loader/english.bin $(B)/loader/font.bin $(if $(filter ncarddual,$(KERNEL)),$(TOP)/akloader/arm9/data/ncard/ncard_dual.bin) $(if $(filter ncard,$(STORAGE)),$(B)/loader/loading.bin)
 OBJ9	:= $(addprefix $(B)/9/,$(notdir $(CPP9:=.o) $(C9:=.o) $(S9:=.o) $(BIN9:=.o)))
 HDR9	:= $(addprefix $(B)/bin/,$(notdir $(BIN9:.bin=_bin.h)))
 ARCH9	:= -mthumb -mcpu=arm946e-s+nofp
@@ -200,6 +200,9 @@ $(B)/loader/akloader_arm9.bin: $(TOP)/akloader/arm9/$(STORAGE)/akloader.arm9
 	@mkdir -p $(@D); cp $< $@
 $(B)/loader/akloader_arm7.bin: $(TOP)/akloader/arm7/$(STORAGE)/akloader.arm7
 	@mkdir -p $(@D); cp $< $@
+# picture "Loading" of the loader, MSGID_LOADING in msgdisplay.h
+$(B)/loader/loading.bin: $(TOP)/akloader/arm9/data/ncard/msgs.bin
+	@mkdir -p $(@D); tail -c +769 $< | head -c 768 > $@
 $(B)/bin/akloader_%_bin.h: $(dir $(firstword $(LDRBIN)))akloader_%.bin bin2h.sh lz.py
 	@mkdir -p $(@D); python3 lz.py $< $(B)/bin/akloader_$*.lz && sh bin2h.sh $(B)/bin/akloader_$*.lz $(B)/bin/akloader_$*_bin
 $(B)/loader/english.bin: $(TOP)/language/English/language.txt

@@ -17,6 +17,9 @@
 #elif defined(CARD_edge)
 #define CARD_STUB
 #include "card_edge.h"
+#elif defined(CARD_ncard)
+#define CARD_STUB
+#include "card_ncard.h"
 #elif defined(CARD_ak2)
 #include "card_ak2.h"
 #elif defined(CARD_r4ds)
@@ -33,11 +36,30 @@
 #include "rts.h"
 #include "config.h"
 void flushAll(void);
+#ifdef CARD_ncard
+#define HOLD 5 //frames. The same in stub.s
+#else
+#define HOLD 8
+#endif
 
 #define SHARED (c->shared) // keys of arm7, +4 sdState, +12 state of the handler of arm7, +16 its place
 
 typedef void (*TEngine)(u32 anAction,SConfig* aConfig,u32* aFrame,u32 aFinish);
 
+#ifdef CARD_ncard
+// start is in sectors of the table, shift is the place of the table
+static __attribute__((noinline)) u32 read(u32 sector,u32 count,u32 shift) //gives the sum of the data, the same as in the loader
+{
+  u32 sum=0;
+  const u32 end=sector+count;
+  for(u32* p=(u32*)RTS_X;sector<end;++sector)
+  {
+    cardSector512(sector,p);
+    for(u32 ii=128;ii;--ii) sum=sum*33+*p++;
+  }
+  return sum;
+}
+#else
 static void read(u32 sector,u32 count,u32 shift)
 {
   u32* p=(u32*)RTS_X;
@@ -55,6 +77,20 @@ static void read(u32 sector,u32 count,u32 shift)
   cardReadStop();
 #endif
 }
+#endif
+
+#ifdef CARD_ncard
+static __attribute__((noinline)) void end(SConfig* c)
+{
+  const u32* tables=(const u32*)c->lastTarget;
+  if(tables) cardSelect(tables[tables[2]]);
+  // the game can be about to read the id of the card, other commands are always written again
+  volatile u32* card=(volatile u32*)0x40001a0;
+  card[2]=0xb8;
+  *(volatile u16*)card=c->port;
+  *(volatile u32*)(SHARED+12)=-2;
+}
+#endif
 
 static void work(u32 action,SConfig* c,u32* frame)
 {
@@ -65,6 +101,9 @@ static void work(u32 action,SConfig* c,u32* frame)
   // Command of the card for the next read of the game is ready
 #if CARD_STREAM
   const u32 ready=*sdState;
+#elif defined(CARD_ncard)
+  const u32 ready=0; //the game reads by itself
+  if(R32(SHARED+4)) return; //arm7 stores a save of 4 Mbit now, see ncard/bank.c
 #else
   // The driver leaves this value when the command to read a sector is there, see setupTransfer. The game writes its own
   // with the start of the transfer. The command itself (0x40001a8) can not be read in melonDS, maybe on consoles as well
@@ -101,6 +140,24 @@ static void work(u32 action,SConfig* c,u32* frame)
   *sdState=0;
 #endif
   flushAll();
+#ifdef CARD_ncard
+  if(c->lastTarget) cardSelect(c->shift);
+  // What the game or its cheats have changed there, compared to the copy
+  SChanges* changes=c->changes;
+  u32 count=0;
+  u32* memory=(u32*)RTS_X;
+  for(u32 sector=c->start+RTS_SWAP_SECTOR;memory<(u32*)(RTS_X+RTS_CODE_SECTORS*512);++sector)
+  {
+    cardSector512(sector,changes->sector);
+    for(u32 ii=0;ii<128;++ii,++memory) if(changes->sector[ii]!=*memory)
+    {
+      if(count==c->changesMax) {end(c);return;} //it could not come back
+      changes->word[count].address=(u32)memory;
+      changes->word[count++].value=*memory;
+    }
+  }
+  changes->count=count;
+#else
   const u32* p=(const u32*)RTS_X;
   u32 sector=c->start+RTS_SWAP_SECTOR;
 #ifdef CARD_BLOCK
@@ -114,6 +171,7 @@ static void work(u32 action,SConfig* c,u32* frame)
   for(u32 ii=RTS_SWAP_SECTORS;ii;--ii,p+=128,++sector) cardWriteData(sector<<c->shift,p);
   cardWriteStop();
 #endif
+#endif
   read(c->start+RTS_ENGINE_SECTOR,RTS_ENGINE_SECTORS,c->shift);
   flushAll();
   // After a load all memory and the stack are of the time of the save, nothing from above can be used.
@@ -123,13 +181,22 @@ static void work(u32 action,SConfig* c,u32* frame)
 
 void rtsEnd(SConfig* c)
 {
+#ifdef CARD_ncard
+  u32 count=16; //single wrong bits are possible
+  while(read(c->start+RTS_SWAP_SECTOR,RTS_CODE_SECTORS,0)!=c->sum&&--count) ;
+  for(count=c->changes->count;count--;) *(u32*)c->changes->word[count].address=c->changes->word[count].value;
+  end(c);
+#else
   read(c->start+RTS_SWAP_SECTOR,RTS_SWAP_SECTORS,c->shift);
+#endif
   flushAll();
+#ifndef CARD_ncard
   // the game can be about to read the id of the card, other commands are always written again
   volatile u32* card=(volatile u32*)0x40001a0; //one base for both is shorter
   card[2]=0xb8;
   *(volatile u16*)card=c->port;
   *(volatile u32*)(SHARED+12)=-2;
+#endif
   R16(0x4000204)=c->owner;
 }
 
@@ -138,8 +205,8 @@ void rtsMain(u32 keys,SConfig* c,u32* frame)
   volatile u32* io=(volatile u32*)0x4000204;
   if(!(io[3]&io[4]&1)) return; //only in vblank
   if(++c->held>90) c->held=0; //busy for too long
-  if(c->held<=8) c->wish=keys; //keys of a longer combination of the game are pressed one after another
-  if(c->held<8) return;
+  if(c->held<=HOLD) c->wish=keys; //keys of a longer combination of the game are pressed one after another
+  if(c->held<HOLD) return;
   // Not in the code of the loader: it is different for each card, a state would come back to a wrong place there.
   // Registers of the stub, of resetpatch9 (5) and of the bios (6) are on the stack, the last one is the address in the game.
   // The loader is in the same 16 KB as the stub
@@ -151,6 +218,10 @@ void rtsMain(u32 keys,SConfig* c,u32* frame)
   // and arm7 comes first in main memory. It waits there while arm9 works, so this is changed as well
   *(volatile u16*)io=owner&~0x8800;
   c->port=R16(0x40001a0);
+#ifdef CARD_ncard
+  work(ACTION_MENU,c,frame); //there is nothing else
+#else
   work(c->wish==c->keyMenu?ACTION_MENU:c->wish==c->keySave?ACTION_SAVE:ACTION_LOAD,c,frame);
+#endif
   *(volatile u16*)io=owner;
 }

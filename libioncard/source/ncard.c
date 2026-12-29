@@ -12,6 +12,7 @@
 #include "../nrio/ftl/state.h"
 #include "../nrio/ftl/ftl.h"
 #include "../nrio/ftl/mapping.h"
+#include "../nrio/ftl/zone_math.h"
 #include "../nrio/nand/page.h"
 #include "../nrio/card/bus.h"
 #include "../nrio/card/fifo.h"
@@ -361,6 +362,8 @@ static bool selectTable(u32 aSlot)
   return set(0x07000000)&&set(0x08000000|aSlot)&&set(0x09000000)&&set(0x0fb40000);
 }
 
+bool ncardSelect(u32 aSlot) {return selectTable(aSlot);}
+
 // Compares some places of both tables with the flash memory. Chips can have single wrong bits, a wrong table gives something else
 bool ncardCheckTables(const u32* aSlots)
 {
@@ -629,4 +632,54 @@ bool ncardTestBank(u32 aBank,bool aUsed,u8* aWork)
     if(!ncardWriteBank(aBank,aWork)) return false;
   }
   return ncardEraseBank(aBank);
+}
+
+//---- a block of a file
+
+u32 ncardBlockSize(void) {return nrio_pages_per_block*KPage;}
+
+static bool sameBlock(u32 anAddress,const u8* aData,u32 aSize)
+{
+  for(u32 pos=0;pos<aSize;pos+=KPage)
+  {
+    if(ENCardBankData!=readBankPage(anAddress+pos,(u8*)tablePage)||memcmp(tablePage,aData+pos,aSize-pos<KPage?aSize-pos:(u32)KPage)) return false;
+  }
+  return true;
+}
+
+bool ncardStore(u32 aSector,const void* aData,u32 aSize)
+{
+#if defined(NCARD_READONLY)
+  (void)aSector;(void)aData;(void)aSize;
+  return false;
+#else
+  const u32 block=ncardBlockSize();
+  const u8* data=(const u8*)aData;
+  u32 address,last;
+  if(!aSize||aSize>block||!nrio_lookup_mapped_sector(aSector,&address)||!validAddress(address)||((address-nrio_nand_data_base)&(block-1))) return false;
+  if(!nrio_lookup_mapped_sector(aSector+block/512-1,&last)||last!=address+block-512||nrio_pending_logical_block!=0xff) return false;
+  nrio_cached_logical_page=~0u;
+  if(sameBlock(address,data,aSize)) return true;
+  if(nrio_bus_fault||!readPage(address,tablePage,tableSpare)) return false;
+  const u8* old=(const u8*)tableSpare;
+  const u8 marker=old[7]==old[15]?old[7]:old[11]; //number of the block in the file system, three times. One can be wrong
+  if((tableSpare[0]&0xffff)!=0xaa55||marker!=nrio_block_in_zone((aSector+nrio_sector_base)/(block/512),nrio_current_zone)) return false;
+  nrio_set_nand_address(address);
+  nrio_erase_nand_block();
+  bool res=!nrio_bus_fault&&!nrio_decode_nand_status();
+  // All pages get the number, also after an error: without it the block would be missing in the file system
+  for(u32 pos=0;pos<block&&!nrio_bus_fault;pos+=KPage)
+  {
+    memset(tablePage,0xff,KPage);
+    if(pos<aSize) memcpy(tablePage,data+pos,aSize-pos<KPage?aSize-pos:(u32)KPage);
+    u8* spare=(u8*)tableSpare;
+    bankSpare((const u8*)tablePage,spare);
+    spare[7]=spare[11]=spare[15]=marker;
+    nrio_set_nand_address(address+pos);
+    for(u32 ii=0;ii<4&&!nrio_bus_fault;++ii) nrio_write_nand_sector_raw((const u8*)(tablePage+ii*128),ii);
+    nrio_finish_nand_write(tableSpare);
+    if(nrio_bus_fault||nrio_decode_nand_status()) res=false;
+  }
+  return res&&sameBlock(address,data,aSize);
+#endif
 }

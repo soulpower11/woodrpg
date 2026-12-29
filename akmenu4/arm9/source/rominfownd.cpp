@@ -326,6 +326,12 @@ void cRomInfoWnd::onOK()
 }
 
 
+#if defined(_STORAGE_ncard)
+#define STATES_TEXT LANGDEF("patches","in-game menu","In-Game Menu")
+#else
+#define STATES_TEXT LANGDEF("patches","save states","Save States")
+#endif
+
 void cRomInfoWnd::onShow()
 {
     centerScreen();
@@ -344,16 +350,17 @@ void cRomInfoWnd::onShow()
 #define ITEM_SDSAVE       1,_cheatRow+1
 #define ITEM_ICON         1,_cheatRow+2
 #define ITEM_LANGUAGE     1,_cheatRow+3
-#elif defined(_STORAGE_ncard) //without save states, no files while a game runs
+#elif defined(_STORAGE_ncard) //the in-game menu is without save states, no files while a game runs
 #define ITEM_SAVETYPE     0,0
 #define ITEM_LINKAGE      0,1
 #define ITEM_RUMBLE       0,2
 
 #define ITEM_CHEATS       1,0
 #define ITEM_SOFTRESET    1,_cheatRow+0
-#define ITEM_SAVESLOT     1,_cheatRow+1
-#define ITEM_ICON         1,_cheatRow+2
-#define ITEM_LANGUAGE     1,_cheatRow+3
+#define ITEM_STATES       1,_cheatRow+1
+#define ITEM_SAVESLOT     1,_cheatRow+2
+#define ITEM_ICON         1,_cheatRow+3
+#define ITEM_LANGUAGE     1,_cheatRow+4
 #elif defined(_STORAGE_ace3dsp)
 #define ITEM_SAVETYPE     0,0
 #define ITEM_DMA          0,1
@@ -463,12 +470,12 @@ void cRomInfoWnd::pressSaveType(void)
     _values.push_back(formatString(LANG("switches","Global").c_str(),gs().softreset?LANG("switches","Enable").c_str():LANG("switches","Disable").c_str()));
     settingWnd.addSettingItem( LANG("patches", "reset in game" ), _values, _romInfo.saveInfo().getSoftReset() );
 
-#if defined(_STORAGE_ace3dsp) && !defined(_STORAGE_ncard)
+#if defined(_STORAGE_ace3dsp)
     _values.clear();
     _values.push_back( LANG("switches", "Disable" ) );
     _values.push_back( LANG("switches", "Enable" ) );
     _values.push_back(formatString(LANG("switches","Global").c_str(),gs().saveStates?LANG("switches","Enable").c_str():LANG("switches","Disable").c_str()));
-    settingWnd.addSettingItem( LANG("patches","rts"), _values, _romInfo.saveInfo().getStates() );
+    settingWnd.addSettingItem( STATES_TEXT, _values, _romInfo.saveInfo().getStates() );
     settingWnd.setNeeds(ITEM_STATES,ITEM_SOFTRESET,gs().saveStates,gs().softreset);
 #endif
 
@@ -538,7 +545,7 @@ void cRomInfoWnd::pressSaveType(void)
 #endif
       settingWnd.getItemSelection(ITEM_LANGUAGE)
     );
-#if defined(_STORAGE_ace3dsp) && !defined(_STORAGE_ncard)
+#if defined(_STORAGE_ace3dsp)
     _romInfo.saveInfo().setStates(settingWnd.getItemSelection(ITEM_STATES));
 #endif
 

@@ -456,6 +456,9 @@ static SButton exitButtons[]={{"\4 Save first",KEY_Y,true},{"\1 Yes",KEY_A},{"\2
 static const u32 keysMenu[]={0x1fcfb,0x1fcf7,0x1fc7f},keysSave[]={0x1fbfb,0},keysLoad[]={0x1f7fb,0};
 void keysApply(SConfig* c)
 {
+#ifdef CARD_READONLY
+  return; //no settings
+#endif
   if(settings.menu>2) settings.menu=0;
   c->keyMenu=keysMenu[settings.menu];
   c->keySave=keysSave[settings.save&1];
@@ -564,6 +567,54 @@ void quickStart(SConfig* c,bool save)
 
 void uiStart(void) {imagesLoad();background(0,0,256,192);flush();}
 
+#ifdef CARD_READONLY
+// Without states: nothing can be written while a game runs
+u32 menu(SConfig* c)
+{
+  enum {EBack,ECheats,ELight,EReset,EExit,ERows,X=48,Y=36,W=160,H=20};
+  static const char* const rows[ERows]={"Back to the game","Cheats","Light","Reset","Exit to Wood"};
+  u32 on=EBack;
+  config=c;
+  held=0x3ff;touchX=touchY=-1; //keys which opened the menu do nothing
+  while(1)
+  {
+    inWindow=false;
+    background(0,0,256,192);
+    text(theme.folderX,theme.folderY,info.name,theme.folderColor,theme.lightX-2);
+    window(X,Y,W,16+6+ERows*H,"Game paused",false);
+    bool chosen=false;
+    u32 shown=ERows;
+    while(!chosen)
+    {
+      for(u32 ii=0;shown!=on&&ii<ERows;++ii)
+      {
+        const s32 y=Y+19+ii*H;
+        fill(SCREEN,X+3,y,W-6,H,theme.formBody);
+        if(ii==on) bar(X+3,y,W-6,H,theme.listBar1,theme.listBar2,100);
+        text(X+12,y+5,rows[ii],ii==on?theme.listHigh:theme.formText,X+W-4);
+      }
+      shown=on;
+      flush();
+      input();
+      if(pressed&(KEY_B|KEY_L)) return MENU_BACK;
+      if(pressed&KEY_DOWN) on=on+1==ERows?0:on+1;
+      if(pressed&KEY_UP) on=on?on-1:ERows-1;
+      if(pressed&KEY_A) chosen=true;
+      for(u32 ii=0;ii<ERows;++ii) if(inside(X+3,Y+19+ii*H,W-6,H)) {on=ii;chosen=true;}
+    }
+    u32 key;
+    if(on==EBack) return MENU_BACK;
+    if(on==ECheats)
+    {
+      const u32 no=cheatsOpen(c);
+      if(no) {message("Cheats",no==2?"Cheats are turned off.":"No cheats for this game.");waitFrames(70);}
+    }
+    else if(on==ELight) arm7(CMD_LIGHT,0,0,0);
+    else if(on==EReset) {if(ask("Reset","Reset the game?","Unsaved progress is lost.",yesNo,2,&key)) return MENU_RESTART;}
+    else if(ask("Exit","Exit the game?","Unsaved progress is lost.",yesNo,2,&key)) return MENU_EXIT;
+  }
+}
+#else
 u32 menu(SConfig* c)
 {
   config=c;
@@ -633,3 +684,4 @@ u32 menu(SConfig* c)
     else if(key) home();
   }
 }
+#endif

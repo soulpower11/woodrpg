@@ -61,6 +61,7 @@
 #if defined(_STORAGE_ncard)
 #include <ncard.h>
 #include "ncardlauncher.h"
+#include "loading_bin.h"
 #endif
 #include "unicode.h"
 #include <fcntl.h>
@@ -102,6 +103,17 @@ static std::string readExtLink(void)
   close(f);
   return result;
 }
+
+#if defined(_STORAGE_ncard)
+// The game starts again: the same picture as in the loader, see showMsg() there
+static void drawLoading(void)
+{
+  gdi().fillRect(0,0,0,0,SCREEN_WIDTH,SCREEN_HEIGHT,GE_MAIN);
+  gdi().setPenColor(RGB15(31,31,11),GE_MAIN);
+  for(u32 ii=0;ii<256*24;++ii) if((loading_bin[ii/8]>>(7-(ii&7)))&1) gdi().drawPixel(ii&255,84+ii/256,GE_MAIN);
+  gdi().present(GE_MAIN);
+}
+#endif
 
 // calendar, clock and other things of the upper screen
 static void drawScreens(void)
@@ -322,6 +334,13 @@ int main(int argc,char** argv)
     timer().updateFps();
 
     if(!restart) drawScreens();
+#if defined(_STORAGE_ncard)
+    if(restart)
+    {
+      drawLoading();
+      REG_MASTER_BRIGHT=0; //the other screen stays black
+    }
+#endif
 
     dbg_printf( "loop start\n" );
 
@@ -365,11 +384,14 @@ int main(int argc,char** argv)
         saveManager().backupSaveData();
       }
 #elif defined(_STORAGE_r4) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
+#if defined(_STORAGE_ncard)
+      if(!restart)
+#endif
       if(!gs().autorunWithLastRom) saveManager().clearLastInfo();
 #if defined(NCARD_READONLY)
       NCardTest();
 #elif defined(_STORAGE_ncard)
-      NCardBackup();
+      if(restart) NCardKeepSave(); else NCardBackup();
 #endif
 #endif
       //backup gba sram save date to flash.
@@ -427,6 +449,11 @@ int main(int argc,char** argv)
       StateFileRestart(); //could not start: next game is not the same
 #endif
       drawScreens();
+#if defined(_STORAGE_ncard) && !defined(NCARD_READONLY)
+      *(vu16*)0x0400006c=*(vu16*)0x0400106c=0;
+      windowManager().update();
+      NCardBackup();
+#endif
       *(vu16*)0x0400006c=*(vu16*)0x0400106c=0;
     }
 

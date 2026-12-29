@@ -19,6 +19,9 @@
 // The save of the last game: from the memory of the card to its file. At the start of the menu, and before the next game.
 // false: it is still only in the card, a new game would overwrite it
 bool NCardBackup(void);
+// Instead of it for a reset of the game: the save stays in the card, it is copied at the next start of the menu. NCardCheck() copies
+// it first if it is for another game or not complete
+void NCardKeepSave(void);
 #if defined(NCARD_DUALTEST)
 bool NCardTables(const std::string& aRom,u32* aSlots); //finds the parts of the game and writes its tables
 void NCardDual(const std::string& aRom,u32 aSize); //test of a game of more than 256 MB, ncarddual.cpp
@@ -28,9 +31,9 @@ void NCardTest(void); //shows what is known about the card
 #endif
 // Can the game be started, and which size has its save. Makes the save file
 TLaunchResult NCardCheck(const std::string& aRom,const std::string& aSave,SAVE_TYPE& aType);
-// Save to the card, table for the game and for Wood (aReset: way back from the game). No file may be written after this
+// Save to the card, table for the game and for Wood (aReset: way back from the game, aMenu: in-game menu, only with aReset). No file may be written after this
 std::string NCardErrorCode(void); //for ELaunchCardError: the step, and the blocks for tables
-TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE_TYPE aType,bool aReset);
+TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE_TYPE aType,bool aReset,bool aMenu,u32 aCheatOffset,u32 aCheatSize); //offset and size: the game in usrcheat.dat, as in SRtsInfo
 
 #endif
 

@@ -245,7 +245,11 @@ int main(void)
     patchParams[0]|=(PATCH_DMA|PATCH_SD_SAVE|PATCH_DOWNLOAD_PLAY);
 #if defined(_STORAGE_ncard)
     // The card reads games by itself, and saves are in its own memory. Everything which needs files while a game runs is off
-    patchParams[0]&=~(PATCH_DMA|PATCH_SD_SAVE|PATCH_RTS);
+    patchParams[0]&=~(PATCH_DMA|PATCH_SD_SAVE);
+    u32 codeSectors[KNCardCodeBlocks];
+    memcpy(codeSectors,(void*)KNCardParamCode,sizeof(codeSectors));
+    CPatcher::iRtsSlot=(patchParams[0]&PATCH_RTS)?*(u32*)KNCardParamRts:0;
+    if(!CPatcher::iRtsSlot) patchParams[0]&=~PATCH_RTS;
     const u32 menuSlot=*(u32*)KNCardParamMenu;
     const u32 slot=*(u32*)KNCardParamSlot;
     const u32 slots[2]={slot,*(u32*)KNCardParamSlot2};
@@ -424,6 +428,7 @@ int main(void)
 #if defined(_STORAGE_rpg)
             rpgBuildMaps((char*)filename,((patchParams[0]&PATCH_PROTECTION)?true:false));
 #elif defined(_STORAGE_ncard)
+            CPatcher::StoreCode(codeSectors);
             // The last access to the card. The game is there now, and no files
             if(slots[1]&&!ncardCheckTables(slots))
             {
@@ -441,6 +446,7 @@ int main(void)
                 showMsg( MSGID_FAT_ERROR, MSG_COLOR );
                 while(true) swiWaitForVBlank();
             }
+            CPatcher::CheckCode();
 #elif defined(_STORAGE_ace3dsp)
             //maps are built by the patcher
 #elif defined(_STORAGE_r4)

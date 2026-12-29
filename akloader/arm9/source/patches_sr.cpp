@@ -184,7 +184,73 @@ void CPatcher::InstallReset(u32 anISR,s32 anISRAddress,u32 aDestination)
 #endif
 }
 
-#if defined(_STORAGE_ace3dsp)
+#if defined(_STORAGE_ncard)
+u32 CPatcher::iRtsSlot=0;
+static u32* rtsSum=NULL; //SConfig::sum in the stub
+static u32* rtsHook=NULL;
+static u32 rtsBack;
+
+static u32 codeSum(const u32* aData,u32 aCount,u32 aSum) //the same as in stub.c
+{
+  while(aCount--) aSum=aSum*33+*aData++;
+  return aSum;
+}
+
+bool CPatcher::StoreCode(const u32* aSectors)
+{
+  if(!rtsSum) return false;
+  const u32 size=ncardBlockSize();
+  for(u32 ii=0,pos=0;pos<RTS_CODE_SECTORS*512;++ii,pos+=size)
+  {
+    const u32 rest=RTS_CODE_SECTORS*512-pos;
+    if(ii==KNCardCodeBlocks||!ncardStore(aSectors[ii],(const u8*)RTS_X+pos,rest<size?rest:size))
+    {
+      *rtsHook=rtsBack;
+      rtsSum=NULL;
+      return false;
+    }
+  }
+  return true;
+}
+
+// The game starts without the menu if something is wrong
+bool CPatcher::CheckCode(void)
+{
+  if(!rtsSum) return false;
+  const u32 good=codeSum((const u32*)RTS_X,RTS_CODE_SECTORS*128,0);
+  const u32 start=((iRtsSlot&(KNCardParts-1))+RTS_CODE_PART)*KNCardPart;
+  bool res=false;
+  for(u32 pass=0;pass<4&&!res;++pass) //single wrong bits are possible
+  {
+    ALIGN(4) u32 sector[128];
+    u32 sum=0;
+    res=!iSlots[1]||ncardSelect(iRtsSlot&~(KNCardParts-1));
+    for(u32 ii=0;res&&ii<RTS_CODE_SECTORS;++ii)
+    {
+      res=ncardReadGame(start+ii*512,sector);
+      sum=codeSum(sector,128,sum);
+    }
+    if(sum!=good) res=false;
+  }
+  if(iSlots[1]) ncardSelect(iSlots[0]);
+  if(res) *rtsSum=good;
+  else *rtsHook=rtsBack;
+  return res;
+}
+
+// Is all memory for the menu code of the game, which never changes. From the table of its start code
+bool CPatcher::RtsCode(void)
+{
+  NeedUncompressed();
+  const u32 start=__NDSHeader->arm9destination,end=start+UncompressedSize();
+  if(start+0x4000>RTS_X||end<RTS_X+RTS_CODE_SECTORS*512) return false;
+  for(const u32* ii=(const u32*)(start+7*4);ii<(const u32*)(end-4);++ii)
+  {
+    if(ii[0]==0xdec00621&&ii[1]==0x2106c0de) return ii[-5]>=RTS_X+RTS_CODE_SECTORS*512; //the parts for itcm and dtcm are after the code
+  }
+  return false;
+}
+#elif defined(_STORAGE_ace3dsp)
 // Finds the file which the menu has made for the game
 bool CPatcher::OpenRts(u32& aSector)
 {
@@ -206,6 +272,9 @@ bool CPatcher::OpenRts(u32& aSector)
   return gAceMap.Sector((RTS_FIRST_SECTORS-1)*512)==aSector+RTS_FIRST_SECTORS-1;
 }
 
+#endif
+
+#if defined(_STORAGE_ace3dsp)
 // How much itcm the game has itself, from the table of its start code. 0x8000: not known
 u32 CPatcher::EndITCM(void)
 {
@@ -236,8 +305,13 @@ void CPatcher::PatchRts(void)
   if(low&&iPatchDMA4Entry!=0x2001000) return; //other memory layout
   // code of reset is in itcm for some games, see SoftResetTarget. The engine knows it by the address
   if(!(iVBlank&&iSoftResetHandler&&iSoftResetHook)) return; //no code on arm7
+#if defined(_STORAGE_ncard)
+  if(!iRtsSlot||!RtsCode()) return;
+  const u32 sector=(iRtsSlot&(KNCardParts-1))*(KNCardPart/512);
+#else
   u32 sector;
   if(!OpenRts(sector)) return;
+#endif
   const u32 size=(rts_stub_bin_size+3)&~3;
   // always the same place: a state has addresses of this code, so it can not depend on cheats or patches of the game
   const u32 target=itcm?KMemRtsITCM:(low?KMemRtsLow:KMemRts);
@@ -252,15 +326,40 @@ void CPatcher::PatchRts(void)
     else if(iPatchArm7Entry>KMemRtsArm7Low) return;
   }
   else if(low?(iPatchDMA4Ptr+CountRepatch9()*8+4>target||iPatchArm7Entry>target):(iPatchArm7Entry<0x23fd000||iPatchArm7Entry>target)) return;
+#if defined(_STORAGE_ncard)
+  // Memory for SChanges: the buffer of bank.c, nobody uses it while the menu can open. Or free memory of the driver
+  u32 changes=iPatchDMA4Entry,changesSize=2048;
+  if(!iBanks.bank[0])
+  {
+    changes=(iPatchDMA4Ptr+(iUsePatchData?4+CountRepatch9()*sizeof(TPatchInfo):0)+7)&~7;
+    changesSize=1024;
+    u32 last=itcm?target:MemoryEnd(changes);
+    if(target>changes&&last>target) last=target;
+    if(changes+changesSize>last) return;
+    for(const u32* ii=(const u32*)changes;ii<(const u32*)(changes+changesSize);++ii) if(*ii) return;
+  }
+  const u32 changesMax=(changesSize-129*4)/8;
+#endif
   memcpy((void*)target,rts_stub_bin,rts_stub_bin_size);
   SRtsSettings settings;
   memset(&settings,0,sizeof(settings));
+#if defined(_STORAGE_ncard)
+  settings.save=settings.load=1; //no states
+#else
   int f=open("fat0:/__rpg/rts/settings.bin",O_RDONLY);
   if(f>=0) {read(f,&settings,sizeof(settings));close(f);}
+#endif
   static const u32 keysMenu[]={0x1fcfb,0x1fcf7,0x1fc7f}; //L+R and Select, Start, Down
   for(u32* ii=(u32*)target;ii<(u32*)(target+size);++ii)
   {
-    if(0xEFC0DE21==*ii) *ii=*iRtsHook; //back to the code of reset
+    if(0xEFC0DE21==*ii)
+    {
+      *ii=*iRtsHook; //back to the code of reset
+#if defined(_STORAGE_ncard)
+      rtsBack=*ii;
+      rtsSum=ii+1;
+#endif
+    }
     else if(0xEFC0DE22==*ii) *ii=(settings.save&1)?0:0x1fbfb; //Select+X
     else if(0xEFC0DE23==*ii) *ii=(settings.load&1)?0:0x1f7fb; //Select+Y
     else if(0xEFC0DE24==*ii) *ii=sector;
@@ -272,9 +371,20 @@ void CPatcher::PatchRts(void)
     else if(0xEFC0DE2A==*ii) *ii=iRtsPatches;
     else if(0xEFC0DE2B==*ii) *ii=iRtsDriver;
     else if(0xEFC0DE2C==*ii) *ii=iRtsDriverSize;
+#if defined(_STORAGE_ncard)
+    else if(0xEFC0DE2D==*ii) *ii=iSlots[1]?KMemSoftReset+16:0; //TState of dual.c
+    else if(0xdc0defb0==*ii) *ii=iRtsSlot&~(KNCardParts-1);
+    else if(0xEFC0DE2E==*ii) *ii=changes;
+    else if(0xEFC0DE2F==*ii) *ii=changesMax;
+#else
     else if(0xEFC0DE2D==*ii) *ii=IsDMA()?(u32)iDmaFuncs.iLastAddr:0;
+#endif
   }
+#if defined(_STORAGE_ncard)
+  rtsHook=iRtsHook;
+#else
   gAceMap.Apply((u32*)target,(u32*)(target+size));
+#endif
   if(itcm)
   {
     // one part of the stub is for arm7, 52 bytes. Its places are offsets from the settings, see stub.s

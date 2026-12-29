@@ -28,6 +28,9 @@ enum
   KNCardParamBanks=0x23fd914,  //TNCardBanks
   KNCardParamSlot2=0x23fd924,  //second table, 0: the game has only one
   KNCardParamMenu=0x23fd928,   //table with the boot file of Wood + number of its first part there, 0: no way back from the game
+  KNCardParamRts=0x23fd92c,    //the same for the file of the in-game menu, 0: no menu
+  KNCardParamCode=0x23fd930,   //KNCardCodeBlocks sectors: blocks of this file for the code of the game, see ncardStore()
+  KNCardCodeBlocks=3,
   KNCardBankFirst=0x400000,    //the area for banks
   KNCardBankEnd=0x600000
 };
@@ -77,6 +80,13 @@ const char* ncardTableStates(void);
 bool ncardCheckTables(const u32* aSlots);        //does the card show the right data with both of them. For the loader, before ncardActivate()
 bool ncardActivate(u32 aSlot,TNCardSave aSave); //the card has no files after this, only the game
 bool ncardReadGame(u32 anOffset,u32* aBuffer);  //512 bytes, after ncardActivate()
+
+bool ncardSelect(u32 aSlot);                    //another table, after ncardActivate()
+
+u32 ncardBlockSize(void);
+// Writes new data into a whole block of a file, at the same place in the chip, so the tables stay right. The rest of the block is lost.
+// Writes nothing if the data is there already
+bool ncardStore(u32 aSector,const void* aData,u32 aSize);
 
 // The save memory, KNCardSave bytes
 bool ncardReadSave(u8* aData);

@@ -26,6 +26,8 @@
 #include "globalsettings.h"
 #include <errno.h>
 #include "../../../akloader/share/kernelfile.h"
+#include "../../../akloader/patches/rts/rts.h"
+#include "statefile.h"
 
 #define SFN_NCARD_DIR    "fat0:/DSYSTEM"
 #define SFN_NCARD_RECORD "fat0:/DSYSTEM/LASTSAVE.SDB" //the same file as in XMenu, so both can be used
@@ -34,7 +36,7 @@
 #define SFN_NCARD_BANKS  "fat0:/DSYSTEM/SAVETYPE.SDB" //list of XMenu, the banks are in it
 
 static char errorStep='-';
-enum {KMenuParts=64}; //1 MB for the boot file
+enum {KMenuParts=64,KRtsParts=RTS_NCARD_PARTS,KExtraParts=KMenuParts+KRtsParts+RTS_CHEAT_PARTS}; //1 MB for the boot file, then the file of the in-game menu and cheats
 
 static TLaunchResult cardError(char aStep)
 {
@@ -172,6 +174,21 @@ static bool findBanks(TNCardBanks& aBanks)
   close(f);
   if(res&&aBanks.bank[0]!=aBanks.bank[1]&&ncardBankValid(aBanks.bank[0])&&ncardBankValid(aBanks.bank[1])) return true;
   aBanks.bank[0]=aBanks.bank[1]=0;
+  return false;
+}
+
+// Is the save of this game still in the card, as the game left it. Nothing has to be written then, the record is still there too
+static bool saveInCard(const std::string& aSave,bool aBig,TNCardBanks& aBanks)
+{
+  std::string name=aSave.substr(5),record;
+  if(aBig) name[0]='\\';
+  if(EFound!=readRecord(record)||record!=name) return false;
+  if(!aBig) return true;
+  CBuffer<u8> data(KNCardSave);
+  if(!data||!findBanks(aBanks)) return false;
+  const TNCardBank state[2]={ncardReadBank(aBanks.bank[0],data),ncardReadBank(aBanks.bank[1],data)};
+  // Exactly one half is in its bank and the other bank is empty, everything else is for NCardBackup()
+  for(u32 live=0;live<2;++live) if(ENCardBankEmpty==state[live]&&ENCardBankData==state[1-live]) {aBanks.live=live;return true;}
   return false;
 }
 
@@ -406,8 +423,18 @@ static bool backup(const TRecord record,const std::string& name)
   return false;
 }
 
+static bool keepSave=false; //the save memory still has a save which was not copied
+static bool saveKept=false; //the same game starts with it, see NCardCheck()
+static TNCardBanks keptBanks;
+
+void NCardKeepSave(void)
+{
+  keepSave=true;
+}
+
 bool NCardBackup(void)
 {
+  keepSave=saveKept=false;
   std::string name;
   const TRecord record=readRecord(name);
   if(ENone==record) return true;
@@ -800,6 +827,9 @@ TLaunchResult NCardCheck(const std::string& aRom,const std::string& aSave,SAVE_T
   const u32 size=typeSize(aType);
   if(size>KBigSave) return ELaunchBigSave;
   TNCardBanks banks;
+  memset(&keptBanks,0,sizeof(keptBanks));
+  saveKept=keepSave&&size&&exists&&(u32)st.st_size>=size&&saveInCard(aSave,size>KNCardSave,keptBanks);
+  if(saveKept) return ELaunchRomOk;
   if(!NCardBackup()) return ELaunchCancelled; //before new banks: the save of the last game can be in them
   if(size>KNCardSave&&!findBanks(banks))
   {
@@ -909,7 +939,7 @@ static bool emptyParts(const std::string& aRom,u32 aFirst,u32 aEnd)
 // Returns the first part of it, 0: no space. aCount: parts of the game, gets bigger if the boot file is after them
 static u32 menuInGame(const std::string& aRom,u32* aMap,u32& aCount,u32 aMenu)
 {
-  u32 parts[KMenuParts];
+  u32 parts[KExtraParts];
   memcpy(parts,aMap+aCount,aMenu*sizeof(u32));
   const bool two=aCount>KNCardParts;
   // The last 3 parts have to stay the same for games with two tables, see tailFits()
@@ -924,13 +954,40 @@ static u32 menuInGame(const std::string& aRom,u32* aMap,u32& aCount,u32 aMenu)
   return first;
 }
 
+// Parts of the state file in the order of rts.h. The code of the game gets blocks of the chip where nothing else is: the loader erases
+// and writes them after the table is there, see ncardStore(). aCode: first sectors of these blocks
+static bool stateParts(const std::string& aFile,u32* aParts,u32* aCode)
+{
+  enum {KMax=128,KFixed=RTS_NCARD_PARTS-RTS_CODE_PARTS};
+  u32 sectors[KMax],count=0;
+  struct stat st;
+  if(aFile.empty()||0!=stat(aFile.c_str(),&st)||st.st_size>KMax*KNCardPart||!findParts(aFile,sectors,count)) return false;
+  const u32 block=ncardBlockSize()/KNCardPart;
+  u32 found=0,blocks=0;
+  for(u32 ii=KFixed;ii+block<=count&&found<RTS_CODE_PARTS;)
+  {
+    u32 address;
+    bool res=ncardAddress(sectors[ii],&address)&&!(address%(block*KNCardPart)); //the area for files starts at a block
+    for(u32 jj=1;res&&jj<block;++jj) res=sectors[ii+jj]==sectors[ii]+jj*(KNCardPart/512);
+    if(!res) {++ii;continue;}
+    if(blocks==KNCardCodeBlocks) return false;
+    aCode[blocks++]=sectors[ii];
+    for(u32 jj=0;jj<block&&found<RTS_CODE_PARTS;++jj) aParts[RTS_CODE_PART+found++]=sectors[ii+jj];
+    ii+=block;
+  }
+  if(found<RTS_CODE_PARTS) return false;
+  for(u32 ii=0;ii<KFixed;++ii) aParts[ii<RTS_CODE_PART?ii:ii+RTS_CODE_PARTS]=sectors[ii];
+  return true;
+}
+
 // Finds the parts of the game and writes one table, or two. aSlots: their places, the second one can be 0
 // aMenu: table with the boot file + its first part there, so a game can start Wood again without the driver. 0: not possible, or NULL
-static TLaunchResult writeTables(const std::string& aRom,u32* aSlots,u32* aMenu)
+// aState: file of the in-game menu. aRts: the same as aMenu for it, aCode: see stateParts()
+static TLaunchResult writeTables(const std::string& aRom,u32* aSlots,u32* aMenu,const std::string& aState="",u32* aRts=NULL,u32* aCode=NULL,u32 aCheatOffset=0,u32 aCheatSize=0)
 {
   enum {KHidden=2}; //the card does not show the first 32 KB of a table, only the header
   aSlots[0]=aSlots[1]=0;
-  CBuffer<u32> sectors(2*KNCardParts+KMenuParts),map(2*KNCardParts+KMenuParts);
+  CBuffer<u32> sectors(2*KNCardParts+KExtraParts),map(2*KNCardParts+KExtraParts);
   u32 count=0;
   if(!sectors||!map) return cardError('1');
   if(!findParts(aRom,sectors,count)) return ELaunchNotAligned;
@@ -947,13 +1004,32 @@ static TLaunchResult writeTables(const std::string& aRom,u32* aSlots,u32* aMenu)
       errorStep='p';
     }
   }
+  u32 state=0;
+  if(aRts)
+  {
+    *aRts=0;
+    if(menu&&stateParts(aState,sectors+count+menu,aCode))
+    {
+      state=KRtsParts;
+      if(aCheatSize)
+      {
+        const u32 first=aCheatOffset/KNCardPart,cheats=(aCheatOffset+aCheatSize-1)/KNCardPart+1-first;
+        u32 all=0;
+        struct stat st;
+        CBuffer<u32> parts(0!=stat(SFN_CHEATS,&st)?1:st.st_size/KNCardPart+2);
+        if(!parts||cheats>RTS_CHEAT_PARTS||!findParts(SFN_CHEATS,parts,all)||first+cheats>all) return cardError('g');
+        memcpy(sectors+count+menu+state,parts+first,cheats*sizeof(u32));
+        state+=cheats;
+      }
+    }
+  }
   // To look up a place can finish a write in this block. So look until nothing changes
   bool same=false;
-  memset(map,0,(2*KNCardParts+KMenuParts)*sizeof(u32));
+  memset(map,0,(2*KNCardParts+KExtraParts)*sizeof(u32));
   for(u32 pass=0;pass<4&&!same;++pass)
   {
     same=true;
-    for(u32 ii=0;ii<count+menu;++ii)
+    for(u32 ii=0;ii<count+menu+state;++ii)
     {
       u32 address;
       if(!ncardAddress(sectors[ii],&address)) return ncardFault()?cardError(ii<count?'2':'3'):ELaunchNotAligned;
@@ -964,7 +1040,13 @@ static TLaunchResult writeTables(const std::string& aRom,u32* aSlots,u32* aMenu)
   if(!same) return cardError('4');
   u32 parts[KMenuParts];
   const u32 tail=map[count-1];
-  const u32 inGame=menu?menuInGame(aRom,map,count,menu):0;
+  u32 inGame=state?menuInGame(aRom,map,count,menu+state):0;
+  if(inGame) state=inGame+menu; //its first part
+  else
+  {
+    state=0;
+    if(menu) inGame=menuInGame(aRom,map,count,menu);
+  }
   if(inGame) menu=0; //no other table
   if(menu)
   {
@@ -988,6 +1070,7 @@ static TLaunchResult writeTables(const std::string& aRom,u32* aSlots,u32* aMenu)
     if(!publishGame(map,count,aSlots)) return cardError('7');
   }
   if(inGame) *aMenu=aSlots[inGame/KNCardParts]+inGame%KNCardParts;
+  if(state) *aRts=aSlots[state/KNCardParts]+state%KNCardParts;
   if(menu)
   {
     ncardKeep(aSlots);
@@ -1006,20 +1089,25 @@ bool NCardTables(const std::string& aRom,u32* aSlots)
 }
 #endif
 
-TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE_TYPE aType,bool aReset)
+TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE_TYPE aType,bool aReset,bool aMenu,u32 aCheatOffset,u32 aCheatSize)
 {
   TNCardSave chip=ENCard512K;
   if(ST_4K==aType) chip=ENCard4K;
   else if(ST_1M==aType||ST_2M==aType||ST_4M==aType) chip=ENCard2M;
   TNCardBanks banks;
   memset(&banks,0,sizeof(banks));
-  if(ST_4M==aType)
+  if(saveKept) banks=keptBanks;
+  else if(ST_4M==aType)
   {
     if(!loadBig(aSave,banks)) return ELaunchRestoreFail;
   }
   else if(ST_NOSAVE!=aType&&!loadSave(aSave,typeSize(aType))) return ELaunchRestoreFail;
-  u32 slots[2],menu=0;
-  const TLaunchResult result=writeTables(aRom,slots,aReset?&menu:NULL);
+  u32 slots[2],menu=0,rts=0,code[KNCardCodeBlocks]={0};
+  std::string state;
+  // RTS_CHEATS_OFF is only for the menu. Too much for the table: the menu says that there are none
+  if(aCheatSize&&(aCheatOffset%KNCardPart+aCheatSize+KNCardPart-1)/KNCardPart>RTS_CHEAT_PARTS) aCheatOffset=aCheatSize=0;
+  if(aReset&&aMenu) state=NCardStateFile(aRom,aCheatOffset,aCheatSize);
+  const TLaunchResult result=writeTables(aRom,slots,aReset?&menu:NULL,state,&rts,code,aCheatOffset,aCheatSize);
   if(ELaunchRomOk!=result) return result;
   if(aReset&&!menu)
   {
@@ -1029,6 +1117,8 @@ TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE
   *(u32*)KNCardParamSlot=slots[0];
   *(u32*)KNCardParamSlot2=slots[1];
   *(u32*)KNCardParamMenu=menu;
+  *(u32*)KNCardParamRts=rts;
+  memcpy((void*)KNCardParamCode,code,sizeof(code));
   *(u32*)KNCardParamSave=chip;
   *(TNCardBanks*)KNCardParamBanks=banks;
   return ELaunchRomOk;

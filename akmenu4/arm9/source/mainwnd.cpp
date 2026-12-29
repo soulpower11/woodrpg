@@ -822,7 +822,9 @@ void cMainWnd::setParam(void)
 #if !defined(_STORAGE_ncard)
   settingWnd.addSettingItem(LANG("patches","homebrew reset"),_values,gs().homebrewreset);
 #endif
-#if defined(_STORAGE_ace3dsp) && !defined(_STORAGE_ncard)
+#if defined(_STORAGE_ncard)
+  settingWnd.addSettingItem(LANGDEF("patches","in-game menu","In-Game Menu"),_values,gs().saveStates);
+#elif defined(_STORAGE_ace3dsp)
   settingWnd.addSettingItem(LANG("patches","rts"),_values,gs().saveStates);
   settingWnd.setNeeds(3,4,3,2);
   settingWnd.addSettingItem(LANG("patches","dma"),_values,gs().dma);
@@ -903,6 +905,7 @@ void cMainWnd::setParam(void)
   gs().resetHotkey=settingWnd.getItemSelection(3,0);
   gs().cheats=settingWnd.getItemSelection(3,1);
   gs().softreset=settingWnd.getItemSelection(3,2);
+  gs().saveStates=settingWnd.getItemSelection(3,3);
 #elif defined(_STORAGE_ace3dsp)
   gs().resetHotkey=settingWnd.getItemSelection(3,0);
   gs().cheats=settingWnd.getItemSelection(3,1);
