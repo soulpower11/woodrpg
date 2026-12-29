@@ -97,6 +97,7 @@ public:
     int         slot2mode;
     bool        saveExt;
     bool        sortDown; // Z to A
+    bool        hideExtension; // of games
     u8          copySaves; // along with the game, TSaves
     u8          deleteSaves;
     bool        safeMode;

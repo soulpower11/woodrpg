@@ -683,6 +683,10 @@ void cMainWnd::setParam(void)
   _values.push_back("A-Z");
   _values.push_back("Z-A");
   settingWnd.addSettingItem(LANG("interface settings","sorting"),_values,gs().sortDown);
+  _values.clear();
+  _values.push_back(LANG("switches","Disable"));
+  _values.push_back(LANG("switches","Enable"));
+  settingWnd.addSettingItem(LANG("interface settings","hide extension"),_values,gs().hideExtension);
 
   //page 3: filesystem
   settingWnd.addSettingTab(LANG("file settings","title"));
@@ -756,6 +760,7 @@ void cMainWnd::setParam(void)
   gs().Animation=settingWnd.getItemSelection(1,1);
   gs().show12hrClock=settingWnd.getItemSelection(1,2);
   gs().sortDown=settingWnd.getItemSelection(1,3);
+  gs().hideExtension=settingWnd.getItemSelection(1,4);
 
   //page 3: filesystem
   gs().showHiddenFiles=settingWnd.getItemSelection(2,0);
@@ -842,9 +847,9 @@ void cMainWnd::showSettings(void)
 {
   if(gs().safeMode) return;
   u8 currentFileListType = gs().fileListType,currentShowHiddenFiles=gs().showHiddenFiles;
-  const bool currentSortDown=gs().sortDown;
+  const bool currentSortDown=gs().sortDown,currentHideExtension=gs().hideExtension;
   setParam();
-  if(gs().fileListType!=currentFileListType||gs().showHiddenFiles!=currentShowHiddenFiles||gs().sortDown!=currentSortDown)
+  if(gs().fileListType!=currentFileListType||gs().showHiddenFiles!=currentShowHiddenFiles||gs().sortDown!=currentSortDown||gs().hideExtension!=currentHideExtension)
   {
     _mainList->reloadDir();
   }

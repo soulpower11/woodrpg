@@ -55,6 +55,7 @@ cGlobalSettings::cGlobalSettings()
     slot2mode=ESlot2Ask;
     saveExt=false;
     sortDown=false;
+    hideExtension=false;
     copySaves=ESavesAsk;
     deleteSaves=ESavesAsk;
     safeMode=false;
@@ -140,6 +141,7 @@ void cGlobalSettings::loadSettings()
     saveExt = (temp==".sav");
 
     sortDown=!ini.GetInt("system","sortListAlpha",1); // name of AKAIO
+    hideExtension=ini.GetInt("system","hideExtension",hideExtension); // same
 
     temp=ini.GetString("system","copySaves","ask");
     copySaves=(temp=="yes")?ESavesYes:((temp=="no")?ESavesNo:ESavesAsk);
@@ -186,6 +188,7 @@ bool cGlobalSettings::saveSettings()
     ini.SetString( "system", "slot2mode", (slot2mode==ESlot2Gba)?"gba":((slot2mode==ESlot2Nds)?"nds":"ask") );
     ini.SetString( "system", "saveext", saveExt?".sav":".nds.sav" );
     ini.SetInt("system","sortListAlpha",!sortDown);
+    ini.SetInt("system","hideExtension",hideExtension);
     ini.SetString("system","copySaves",(copySaves==ESavesYes)?"yes":((copySaves==ESavesNo)?"no":"ask"));
     ini.SetString("system","deleteSaves",(deleteSaves==ESavesYes)?"yes":((deleteSaves==ESavesNo)?"no":"ask"));
 

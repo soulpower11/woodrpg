@@ -253,6 +253,7 @@ small = Small icons
 animation = Animation
 12 hour = 12-hour clock
 sorting = Sorting
+hide extension = Hide file endings
 
 [gba settings]
 title = GBA settings

@@ -107,6 +107,15 @@ int cMainList::init()
   return 1;
 }
 
+// name in the list, the ending of games can be hidden
+static std::string listName(const std::string& aName)
+{
+    const size_t pos=aName.find_last_of('.');
+    if(!gs().hideExtension||aName.npos==pos||0==pos) return aName;
+    const char* ext=aName.c_str()+pos;
+    return (strcasecmp(ext,".nds")&&strcasecmp(ext,".ids")&&strcasecmp(ext,".gba"))?aName:aName.substr(0,pos);
+}
+
 static bool nameComp( const std::string & item1, const std::string & item2 )
 {
     int ret = strcasecmp( item1.c_str(), item2.c_str() );
@@ -257,11 +266,11 @@ bool cMainList::enterDir( const std::string & dirName )
             size_t pos=items[ii].rfind('/',items[ii].length()-2);
             if(pos==items[ii].npos)
             {
-              a_row.push_back(items[ii]); //show name
+              a_row.push_back(listName(items[ii])); //show name
             }
             else
             {
-              a_row.push_back(items[ii].substr(pos+1,items[ii].npos)); //show name
+              a_row.push_back(listName(items[ii].substr(pos+1,items[ii].npos))); //show name
             }
             a_row.push_back(""); // make a space for internal name
 
@@ -310,7 +319,7 @@ bool cMainList::enterDir( const std::string & dirName )
                   u32 row_count = getRowCount();
                   std::vector< std::string > a_row;
                   a_row.push_back( "" ); // make a space for icon
-                  a_row.push_back(lfn); //show name
+                  a_row.push_back((st.st_mode&S_IFDIR)?lfn:listName(lfn)); //show name
                   a_row.push_back( "" ); // make a space for internal name
 
                   a_row.push_back(dirName+lfn); //real name
@@ -373,7 +382,7 @@ bool cMainList::enterDir( const std::string & dirName )
                   rominfo.MayBeDSRom(filename);
                   allowExt=false;
               }
-              rominfo.setExtIcon(_rows[ii][SHOWNAME_COLUMN].text());
+              rominfo.setExtIcon(filename.substr(filename.find_last_of('/')+1));
               if(allowExt&&extName.length()&&!rominfo.isExtIcon()) rominfo.setExtIcon(extName.substr(1));
               if(allowUnknown&&!rominfo.isExtIcon()) rominfo.setExtIcon("unknown");
             }
@@ -444,6 +453,8 @@ std::string cMainList::getSelectedShowName()
 {
     if( !_rows.size() )
         return std::string("");
+    const std::string name=_rows[_selectedRowId][REALNAME_COLUMN].text(); // always with the ending
+    if(name.size()&&'/'!=name[name.size()-1]) return name.substr(name.find_last_of('/')+1);
     return _rows[_selectedRowId][SHOWNAME_COLUMN].text();
 }
 
