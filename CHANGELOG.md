@@ -27,6 +27,8 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   and Help shows its name. Without one nothing changes. Games always use the driver of Wood
   - **CycloDS iEvolution**: the menu of the CycloDS build starts there now, tested on a real card. Games and homebrew do not start yet, there is a message
   - Do not use a build for another card because of this, some of them stop when a game is started
+- Fixed: folders with many games. Copying a game ended with "Memory allocation error" from about 200 games on, and the menu crashed with 300 and more.
+  Each file in the list takes much less memory now
 - File list: capital letters do not matter for the order any more, "alpha" is before "Zeta". New setting "Sorting" on the page Interface settings: A-Z or Z-A
 - New setting "Hide file endings" on the page Interface settings: the list shows "Game" and not "Game.nds". Only for games, saves and other files keep theirs
 - New setting "Start last game at power on" on the page System settings. Hold B at power on to come to the menu. It was only in the file before (`autorunWithLastRom`)

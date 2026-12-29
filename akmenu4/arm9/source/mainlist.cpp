@@ -372,11 +372,11 @@ bool cMainList::enterDir( const std::string & dirName )
             {
               bool allowExt=true,allowUnknown=false;
               if( ".sav" == extName ) {
-                  memcpy( &rominfo.banner(), nds_save_banner_bin, sizeof(tNDSBanner) );
+                  rominfo.setBanner( nds_save_banner_bin );
               } else if( ".gba" == extName ) {
                   rominfo.MayBeGbaRom(filename);
               } else if( ".nds" != extName && ".ids" != extName ) {
-                  memcpy( &rominfo.banner(), unknown_banner_bin, sizeof(tNDSBanner) );
+                  rominfo.setBanner( unknown_banner_bin );
                   allowUnknown=true;
               } else {
                   rominfo.MayBeDSRom(filename);

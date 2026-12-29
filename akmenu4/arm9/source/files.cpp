@@ -155,6 +155,11 @@ bool copyFile( const std::string & srcFilename, const std::string & destFilename
 
     u32 copyBufferSize=gs().CopyBufferSize();
     u8* copyBuffer=new(std::nothrow)u8[copyBufferSize];
+    while(copyBuffer==NULL&&copyBufferSize>32*1024) // slower is better than not at all
+    {
+      copyBufferSize/=2;
+      copyBuffer=new(std::nothrow)u8[copyBufferSize];
+    }
     if(copyBuffer==NULL)
     {
       messageBox(NULL,LANG("ram allocation","title"),LANG("ram allocation","memory allocation error"),MB_OK);

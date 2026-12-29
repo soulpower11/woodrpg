@@ -34,7 +34,9 @@ class DSRomInfo
       ETrue,EFalse,EMayBe
     };
   private:
-    tNDSBanner _banner;
+    const tNDSBanner* _banner; // picture that is part of the menu, NULL: the one of the game
+    u32 _bannerId; // of the copy in memory, the last ones are kept
+    u32 _bannerOffset;
     SAVE_INFO_EX _saveInfo;
     TBool _isDSRom;
     TBool _isHomebrew;
@@ -44,19 +46,19 @@ class DSRomInfo
     u8 _romVersion;
   private:
     void load(void);
+    void useBanner(const u8* aBanner);
+    bool loadBanner(FILE* aFile);
     bool loadGbaRomInfo(const std::string& filename);
     bool loadDSRomInfo(const std::string& filename,bool loadBanner);
   public:
-    DSRomInfo(): _isDSRom(EFalse),_isHomebrew(EFalse),_isGbaRom(EFalse),_extIcon(-1),_romVersion(0)
+    DSRomInfo(): _banner(NULL),_bannerId(0),_bannerOffset(0),_isDSRom(EFalse),_isHomebrew(EFalse),_isGbaRom(EFalse),_extIcon(-1),_romVersion(0)
     {
-      //memcpy(&_banner,unknown_banner_bin,unknown_banner_bin_size);
-      memset(&_banner,0,sizeof(_banner));
       memset(&_saveInfo,0,sizeof(_saveInfo));
     }
   public:
     void drawDSRomIcon(u8 x,u8 y,GRAPHICS_ENGINE engine);
     void drawDSRomIconMem(void* mem);
-    tNDSBanner& banner(void);
+    const tNDSBanner& banner(void);
     SAVE_INFO_EX& saveInfo(void);
     u8 version(void);
     void setExtIcon(const std::string& aValue);
@@ -64,10 +66,10 @@ class DSRomInfo
     bool isDSRom(void);
     bool isHomebrew(void);
     bool isGbaRom(void);
-    DSRomInfo& operator=(const DSRomInfo& src);
     void MayBeDSRom(const std::string& filename) {_isDSRom=EMayBe;_isHomebrew=EMayBe;_fileName=filename;};
     void MayBeGbaRom(const std::string& filename) {_isGbaRom=EMayBe;_fileName=filename;};
     void setBanner(const std::string& anExtIcon,const u8* aBanner);
+    void setBanner(const u8* aBanner) {useBanner(aBanner);}
 };
 
 
