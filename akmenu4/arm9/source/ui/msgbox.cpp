@@ -90,7 +90,8 @@ cMessageBox::cMessageBox( s32 x, s32 y, u32 w, u32 h, cWindow * parent, const st
     addChildWindow( _buttonCANCEL );
 
     _buttonYES = new cButton( 0, 0, 46, 18, this, "\x01 Yes" );
-    _buttonYES->setText( "\x01 " + LANG("message box", "yes") );
+    const bool isDelete = MB_DELETE_KEEP == style;
+    _buttonYES->setText( isDelete ? "\x03 " + LANG("message box", "delete") : "\x01 " + LANG("message box", "yes") );
     _buttonYES->setStyle( cButton::press );
     _buttonYES->hide();
     _buttonYES->loadAppearance( SFN_BUTTON3 );
@@ -98,7 +99,7 @@ cMessageBox::cMessageBox( s32 x, s32 y, u32 w, u32 h, cWindow * parent, const st
     addChildWindow( _buttonYES );
 
     _buttonNO = new cButton( 0, 0, 46, 18, this, "\x02 No" );
-    _buttonNO->setText( "\x02 " + LANG("message box", "no") );
+    _buttonNO->setText( isDelete ? "\x01 " + LANG("message box", "keep") : "\x02 " + LANG("message box", "no") );
     _buttonNO->setStyle( cButton::press );
     _buttonNO->hide();
     //_buttonNO->setTextColor( RGB15(20,14,0) );
@@ -198,10 +199,14 @@ bool cMessageBox::processKeyMessage( const cKeyMessage & msg )
         switch( msg.keyCode() )
         {
         case cKeyMessage::UI_KEY_A:
-            onOK();
+            if( MB_DELETE_KEEP == _style ) onCANCEL(); else onOK();
             ret = true;
             return true;
             break;
+        case cKeyMessage::UI_KEY_X:
+            if( MB_DELETE_KEEP != _style ) break;
+            onOK();
+            return true;
         case cKeyMessage::UI_KEY_B:
             onCANCEL();
             ret = true;

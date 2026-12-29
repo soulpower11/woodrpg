@@ -17,4 +17,6 @@ bool PrepareStateFile(const std::string& aRomPath,const std::string& aSaveName,u
 u32 StateFileNew(const std::string& aRomPath,u32 aSaveSize);
 // true if the game has to start again ("Reset" in the game)
 bool StateFileRestart(void);
+// File with the states of the game, empty if there is none
+std::string StateFile(const std::string& aRomPath);
 #endif

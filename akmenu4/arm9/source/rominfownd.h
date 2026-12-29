@@ -55,6 +55,8 @@ public:
 
     bool SlotExists(u8 slot);
 
+    bool savesChanged(void) {return _savesChanged;}
+
     static void showCheats(const std::string& aFileName);
 
 protected:
@@ -69,7 +71,9 @@ protected:
 
     void pressCheats(void);
 
-    void pressCopySlot(void);
+    void pressSaves(void);
+
+    std::string SlotName(u8 slot,bool mark);
 
     bool processKeyMessage( const akui::cKeyMessage & msg );
 
@@ -110,6 +114,8 @@ protected:
     cSettingWnd* _settingWnd;
 
     const std::vector<std::string>* _saves;
+
+    bool _savesChanged; // files of the game are new or have other names
 
     int _cheatRow; // 1 if there are cheats for the game: the setting has a row then
 };

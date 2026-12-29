@@ -28,6 +28,15 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   - **CycloDS iEvolution**: the menu of the CycloDS build starts there now, tested on a real card. Games and homebrew do not start yet, there is a message
   - Do not use a build for another card because of this, some of them stop when a game is started
 - File list: capital letters do not matter for the order any more, "alpha" is before "Zeta". New setting "Sorting" on the page Interface settings: A-Z or Z-A
+- Saves go along with a game, with those of other slots and backups
+  - Cut and Paste moves them too. Copy asks. If there are other saves of the game in the new folder, Wood asks before it replaces them
+  - Delete asks for the saves, and then for the file of the save states. Only X deletes them, A and B keep them
+  - A file `<game>.sav` that can be the save of other game in the same folder too, is not deleted
+- Backups of saves: in the settings of a game Y opens "Saves" for the selected slot, with pages for back up, restore, copy to other slot and rename
+  - Three backups for each slot, `<save file>.1.bak` to `<save file>.3.bak`. A `*` marks those in use
+  - Restore has "Before a state" too: the save that was there before a save state was loaded, `<save file>.bak`
+  - "Rename" is shown if the game has saves with the ending which is not selected in the settings (`.nds.sav` and `.sav`), and gives them the selected one
+  - The old file is only deleted when the new one is complete
 
 ## 1.65.5
 

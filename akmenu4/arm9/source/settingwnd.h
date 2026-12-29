@@ -40,7 +40,9 @@ class cSettingWnd: public akui::cForm
     void addSettingTab(const std::string& text);
     void addSettingItem(const std::string& text,const std::vector<std::string>& itemTexts,size_t defaultValue);
     ssize_t getItemSelection(size_t tabId,size_t itemId);
-    void setConfirmMessage(const std::string& text);
+    void setRows(size_t rows); // not lower than with this number of items
+    void setConfirmMessage(const std::string& text); // empty: OK does not ask
+    size_t currentTab(void) {return _currentTab;}
     template<class TargetType>
     void addYButton(std::string title,TargetType* slotHolder,void (TargetType::*aMemberFunction)())
     {

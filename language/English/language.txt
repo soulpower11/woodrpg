@@ -18,6 +18,8 @@ START = START
 [message box]
 yes = Yes
 no = No
+delete = Delete
+keep = Keep
 ok = OK
 cancel = Cancel
 
@@ -271,6 +273,29 @@ firmware = firmware
 title = Cheats
 info = More…
 deselect = Deselect all
+
+[saves]
+title = Saves
+backup = Back up
+restore = Restore
+rename = Rename
+number = Backup
+state = Before a state
+none = None
+backup text = Write the save to backup %d?
+backup replace = Backup %d of %s exists, replace it?
+restore text = Put back the backup of %s? The save of now is lost.
+rename text = Rename all saves and backups of this game to "%s"?
+rename exists = The file "%s" is there already. Nothing was renamed.
+no save = There is no save yet.
+no backup = There is no backup.
+done = Done.
+failed = The file "%s" could not be written.
+copy = Copy the saves of this game too?
+replace copy = Other saves of this game are in this folder already, replace them?
+replace move = The game was moved. Other saves of it are in this folder already, replace them? With "No" they stay, and the ones of the moved game too, in the old folder.
+delete = Delete the saves and backups of this game too? Files: %d
+delete states = Delete the save states of this game too? %dMB
 
 [saveslot]
 title = Copy Save Slot

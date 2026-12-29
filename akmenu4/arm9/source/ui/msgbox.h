@@ -34,6 +34,7 @@ namespace akui {
 #define MB_YES                4
 #define MB_NO                8
 #define MB_YES_NO            12
+#define MB_DELETE_KEEP       28 // like yes and no, but X deletes, A and B keep
 
 #define ID_OK                1
 #define ID_CANCEL            0

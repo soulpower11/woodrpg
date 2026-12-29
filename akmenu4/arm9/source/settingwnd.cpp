@@ -135,8 +135,7 @@ bool cSettingWnd::process( const akui::cMessage & msg )
 
 void cSettingWnd::onOK(void)
 {
-  u32 ret=messageBox(this,LANG("setting window","confirm"),_confirmMessage,MB_OK|MB_CANCEL);
-  if(ID_OK!=ret) return;
+  if(!_confirmMessage.empty()&&ID_OK!=messageBox(this,LANG("setting window","confirm"),_confirmMessage,MB_OK|MB_CANCEL)) return;
   _modalRet=1;
 }
 
@@ -216,6 +215,14 @@ void cSettingWnd::addSettingTab(const std::string& text)
   _tabSwitcher.show();
 }
 
+void cSettingWnd::setRows(size_t rows)
+{
+  _maxTabSize=rows;
+  setSize(cSize(_size.x,_maxTabSize*20+41+TOP_MARGIN));
+  _position.x=(SCREEN_WIDTH-_size.x)/2;
+  _position.y=(SCREEN_HEIGHT-_size.y)/2;
+}
+
 void cSettingWnd::addSettingItem(const std::string& text,const std::vector<std::string>& itemTexts,size_t defaultValue)
 {
   if(0==itemTexts.size()) return;
@@ -226,10 +233,7 @@ void cSettingWnd::addSettingItem(const std::string& text,const std::vector<std::
   //recompute window size and position
   if(_maxTabSize<(items(lastTab).size()+1))
   {
-    _maxTabSize=(items(lastTab).size()+1);
-    setSize(cSize(_size.x,_maxTabSize*20+41+TOP_MARGIN));
-    _position.x=(SCREEN_WIDTH-_size.x)/2;
-    _position.y=(SCREEN_HEIGHT-_size.y)/2;
+    setRows(items(lastTab).size()+1);
   }
 
   // insert label, item and set their position

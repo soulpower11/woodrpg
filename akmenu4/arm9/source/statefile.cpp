@@ -442,6 +442,14 @@ static std::string StateName(const std::string& aRomPath,std::string& aOld)
   return name+".rts";
 }
 
+std::string StateFile(const std::string& aRomPath)
+{
+  std::string old;
+  const std::string name=StateName(aRomPath,old);
+  struct stat st;
+  return 0==stat(name.c_str(),&st)?name:(0==stat(old.c_str(),&st)?old:"");
+}
+
 u32 StateFileNew(const std::string& aRomPath,u32 aSaveSize)
 {
   std::string old;

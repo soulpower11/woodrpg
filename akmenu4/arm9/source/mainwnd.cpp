@@ -867,7 +867,9 @@ void cMainWnd::showFileInfo()
     rominfo = romInfoWnd->getRomInfo();
     _mainList->setRomInfo( _mainList->selectedRowId(), rominfo );
 
+    const bool reload = romInfoWnd->savesChanged() && !_mainList->IsFavorites();
     delete romInfoWnd;
+    if( reload ) _mainList->reloadDir();
 }
 
 void cMainWnd::onFolderChanged()
