@@ -996,29 +996,55 @@ static u32 menuInGame(const std::string& aRom,u32* aMap,u32& aCount,u32 aMenu)
   return first;
 }
 
-// Parts of the state file in the order of rts.h. The code of the game gets blocks of the chip where nothing else is: the loader erases
+enum {KCodeSize=RTS_CODE_PARTS*KNCardPart,KStateFirst=RTS_NCARD_PARTS-RTS_CODE_PARTS-RTS_SHARED_PARTS};
+
+u32 NCardStateSize(void) //complete blocks for the code, also if the file starts in the middle of a block
+{
+  const u32 block=ncardBlockSize();
+  return ((KCodeSize+block-1)/block+1)*block;
+}
+
+// Parts of both files in the order of rts.h. The code of the game gets blocks of the chip where nothing else is: the loader erases
 // and writes them after the table is there, see ncardStore(). aCode: first sectors of these blocks
 static bool stateParts(const std::string& aFile,u32* aParts,u32* aCode)
 {
-  enum {KMax=128,KFixed=RTS_NCARD_PARTS-RTS_CODE_PARTS};
+  enum {KMax=128};
   u32 sectors[KMax],count=0;
   struct stat st;
-  if(aFile.empty()||0!=stat(aFile.c_str(),&st)||st.st_size>KMax*KNCardPart||!findParts(aFile,sectors,count)) return false;
-  const u32 block=ncardBlockSize()/KNCardPart;
-  u32 found=0,blocks=0;
-  for(u32 ii=KFixed;ii+block<=count&&found<RTS_CODE_PARTS;)
+  if(aFile.empty()||0!=stat(NCARD_MENU_FILE,&st)||st.st_size!=RTS_SHARED_PARTS*KNCardPart||!findParts(NCARD_MENU_FILE,sectors,count)) return false;
+  for(u32 ii=0;ii<RTS_SHARED_PARTS;++ii) aParts[ii<RTS_CODE_PART?ii:ii+RTS_CODE_PARTS]=sectors[ii];
+  const u32 block=ncardBlockSize(),per=block/KNCardPart,need=(KCodeSize+block-1)/block;
+  if(need>KNCardCodeBlocks) return false;
+  u32 found=0;
+  for(u32 pass=0;pass<4;++pass)
   {
-    u32 address;
-    bool res=ncardAddress(sectors[ii],&address)&&!(address%(block*KNCardPart)); //the area for files starts at a block
-    for(u32 jj=1;res&&jj<block;++jj) res=sectors[ii+jj]==sectors[ii]+jj*(KNCardPart/512);
-    if(!res) {++ii;continue;}
-    if(blocks==KNCardCodeBlocks) return false;
-    aCode[blocks++]=sectors[ii];
-    for(u32 jj=0;jj<block&&found<RTS_CODE_PARTS;++jj) aParts[RTS_CODE_PART+found++]=sectors[ii+jj];
-    ii+=block;
+    if(0!=stat(aFile.c_str(),&st)||st.st_size>KMax*KNCardPart||!findParts(aFile,sectors,count)||count<KStateFirst) return false;
+    found=0;
+    for(u32 ii=KStateFirst;ii+per<=count&&found<need;)
+    {
+      bool res=ncardBlockStart(sectors[ii]);
+      for(u32 jj=1;res&&jj<per;++jj) res=sectors[ii+jj]==sectors[ii]+jj*(KNCardPart/512);
+      if(res) aCode[found++]=sectors[ii];
+      ii+=res?per:1;
+    }
+    if(found==need) break;
+    // Many pieces on the card: more space, until there are enough complete blocks
+    const off_t size=st.st_size+2*block;
+    u64 total,used,space;
+    if(size>KMax*KNCardPart||!getDiskSpaceInfo("fat0:/",total,used,space)||space<2*block+0x100000) return false;
+    int f=open(aFile.c_str(),O_RDWR);
+    if(f<0) return false;
+    const bool res=lseek(f,size,SEEK_SET)==size&&!fsync(f);
+    if(close(f)||!res) return false;
   }
-  if(found<RTS_CODE_PARTS) return false;
-  for(u32 ii=0;ii<KFixed;++ii) aParts[ii<RTS_CODE_PART?ii:ii+RTS_CODE_PARTS]=sectors[ii];
+  if(found<need) return false;
+  for(u32 ii=0;ii<KStateFirst;++ii) aParts[RTS_SHARED_PARTS+RTS_CODE_PARTS+ii]=sectors[ii];
+  for(u32 ii=0;ii<need;++ii)
+  {
+    u32 place;
+    if(!ncardStateBlock(aCode[ii],&place,false)&&!ncardStateBlock(aCode[ii],&place,true)) return false; //a new file has no blocks yet
+  }
+  for(u32 ii=0;ii<RTS_CODE_PARTS;++ii) aParts[RTS_CODE_PART+ii]=aCode[ii/per]+ii%per*(KNCardPart/512);
   return true;
 }
 

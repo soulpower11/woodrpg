@@ -36,13 +36,13 @@ static union {SRtsFile file;SRtsInfo info;SRtsCheats cheats;SRtsTheme theme;SRts
 
 #if defined(_STORAGE_ncard)
 static u8* gMemory=NULL; //a new file is made here first
-enum {KMemory=(RTS_SLOT_SECTOR-RTS_FILE_SKIP)*512}; //all before the code of the game
+enum {KMemory=RTS_SHARED_PARTS*16*1024};
 #endif
 
 static bool Write(int aFile,u32 aSector,const void* aData,u32 aSize)
 {
 #if defined(_STORAGE_ncard)
-  if(aSector>=RTS_THEME_SECTOR) aSector-=RTS_FILE_SKIP; //the code of the game is at the end of the file, see NCardStateParts()
+  if(aSector>=RTS_THEME_SECTOR) aSector-=RTS_FILE_SKIP; //the code of the game is in the other file
   if(gMemory)
   {
     if(aSector*512+aSize>KMemory) return false;
@@ -277,68 +277,104 @@ static std::string BaseName(const std::string& aRomPath)
 
 std::string NCardSlotFile(const std::string& aRomPath) {return FOLDER"/"+BaseName(aRomPath)+".sts";}
 
-// N-Card: only what the in-game menu reads. The loader writes the code of the game into the rest of the file
+// The program and the skin of the in-game menu, one file for all games
+static bool MenuFile(void)
+{
+  enum {KSpace=256*1024};
+  u32 content[2];
+  Content(content);
+  int f=open(NCARD_MENU_FILE,O_RDWR|O_CREAT);
+  if(f<0) return false;
+  const off_t old=lseek(f,0,SEEK_END);
+  if(old==KMemory&&ReadIndex(f)&&gSector.file.magic==RTS_MAGIC&&gSector.file.version==RTS_VERSION&&!memcmp(gSector.file.content,content,sizeof(content)))
+  {
+    close(f);
+    return true;
+  }
+  if(old) //a new file has its size only when it is complete
+  {
+    close(f);
+    unlink(NCARD_MENU_FILE);
+    f=open(NCARD_MENU_FILE,O_RDWR|O_CREAT);
+    if(f<0) return false;
+  }
+  // Each write into a block which is already written copies this block, so all of it is written once and in order
+  void* space=malloc(KSpace); //for the pictures
+  u8* memory=space?(u8*)malloc(KMemory):NULL;
+  free(space);
+  gMemory=memory;
+  bool res=true;
+  if(memory) memset(memory,0,KMemory);
+  else //the slow way
+  {
+    const u32 part=16*1024;
+    u8* zero=new u8[part];
+    memset(zero,0,part);
+    for(u32 pos=0;res&&pos<KMemory;pos+=part) res=write(f,zero,part)==(ssize_t)part;
+    delete[] zero;
+  }
+  res=res&&WriteEngine(f)&&WriteTheme(f);
+  memset(&gSector,0,sizeof(gSector));
+  gSector.file.magic=RTS_MAGIC;
+  gSector.file.version=RTS_VERSION;
+  gSector.file.runs=1;
+  gSector.file.content[0]=content[0];gSector.file.content[1]=content[1];
+  res=res&&Write(f,0,&gSector,512);
+  gMemory=NULL;
+  if(memory)
+  {
+    res=res&&write(f,memory,KMemory)==(ssize_t)KMemory;
+    free(memory);
+  }
+  if(close(f)!=0) res=false;
+  if(!res) unlink(NCARD_MENU_FILE);
+  return res;
+}
+
+// Only if it is different, each write wears the chip
+static bool Update(int aFile,u32 aSector,const void* aData)
+{
+  const off_t place=(aSector-RTS_INFO_SECTOR)*512;
+  if(lseek(aFile,place,SEEK_SET)==place&&read(aFile,&gSector,512)==512&&!memcmp(&gSector,aData,512)) return true;
+  return lseek(aFile,place,SEEK_SET)==place&&write(aFile,aData,512)==512;
+}
+
+// N-Card: only what the in-game menu reads. The loader writes the code of the game into the rest of the file, see stateParts()
 std::string NCardStateFile(const std::string& aRomPath,u32 aCheatOffset,u32 aCheatSize)
 {
-  enum {KSize=96*16*1024,KSpace=256*1024};
+  enum {KFirst=(RTS_SLOT_SECTOR-RTS_INFO_SECTOR)*512};
   const std::string name=BaseName(aRomPath);
   const std::string path=FOLDER"/"+name+".rts";
   union {SRtsInfo i;u8 bytes[512];} info;
   memset(&info,0,sizeof(info));
   strncpy(info.i.name,name.c_str(),sizeof(info.i.name)-1);
   info.i.cheatStart=aCheatOffset;info.i.cheatSize=aCheatSize;
-  u32 content[2];
-  Content(content);
   mkdir(FOLDER,0777);
+  if(!MenuFile()) return "";
   int f=open(path.c_str(),O_RDWR|O_CREAT);
   if(f<0) return "";
   bool res=true;
-  const off_t old=lseek(f,0,SEEK_END);
-  if(!(old==KSize&&ReadIndex(f)&&gSector.file.magic==RTS_MAGIC&&gSector.file.version==RTS_VERSION&&!memcmp(gSector.file.content,content,sizeof(content))))
+  const off_t old=lseek(f,0,SEEK_END),size=NCardStateSize();
+  const off_t undo=RTS_UNDO_FILE*512;
+  // Files of older versions have the program there
+  if(!(old>=size&&lseek(f,undo,SEEK_SET)==undo&&read(f,&gSector,512)==512&&((const SRtsUndoHeader*)&gSector)->magic==RTS_UNDO_MAGIC))
   {
-    if(old) //a new file has its size only when it is complete
+    if(old)
     {
       close(f);
       unlink(path.c_str());
       f=open(path.c_str(),O_RDWR|O_CREAT);
       if(f<0) return "";
     }
-    // Each write into a block which is already written copies this block, so all of it is written once and in order
-    void* space=malloc(KSpace); //for the pictures
-    u8* memory=space?(u8*)malloc(KMemory):NULL;
-    free(space);
-    if(memory) memset(memory,0,KMemory);
-    gMemory=memory;
-    const u32 part=32*1024;
-    u8* zero=new u8[part];
-    memset(zero,0,part);
-    for(u32 pos=0;res&&!memory&&pos<KSize;pos+=part) res=write(f,zero,part)==(ssize_t)part; //the slow way
-    res=res&&WriteEngine(f)&&WriteTheme(f)&&Write(f,RTS_INFO_SECTOR,&info,512);
-    if(res&&memory) ((SRtsUndoHeader*)(memory+RTS_UNDO_FILE*512))->magic=RTS_UNDO_MAGIC; //no cheats, see WriteCheatUndo()
-    memset(&gSector,0,sizeof(gSector));
-    gSector.file.magic=RTS_MAGIC;
-    gSector.file.version=RTS_VERSION;
-    gSector.file.runs=1;
-    gSector.file.content[0]=content[0];gSector.file.content[1]=content[1];
-    res=res&&Write(f,0,&gSector,512);
-    gMemory=NULL;
-    if(memory)
-    {
-      res=res&&write(f,memory,KMemory)==(ssize_t)KMemory;
-      for(u32 pos=KMemory;res&&pos<KSize;) //all of it, so each block is complete
-      {
-        const u32 now=std::min<u32>(part,KSize-pos);
-        res=write(f,zero,now)==(ssize_t)now;
-        pos+=now;
-      }
-      free(memory);
-    }
-    delete[] zero;
-    res=res&&fsync(f)==0;
+    u8* first=new u8[KFirst];
+    memset(first,0,KFirst);
+    memcpy(first,&info,512);
+    ((SRtsUndoHeader*)(first+undo))->magic=RTS_UNDO_MAGIC; //no cheats, see WriteCheatUndo()
+    res=write(f,first,KFirst)==(ssize_t)KFirst;
+    delete[] first;
+    res=res&&lseek(f,size,SEEK_SET)==size&&fsync(f)==0&&lseek(f,0,SEEK_END)==size; //only takes its space
   }
-  const off_t place=(RTS_INFO_SECTOR-RTS_FILE_SKIP)*512;
-  if(res&&!(lseek(f,place,SEEK_SET)==place&&read(f,&gSector,512)==512&&!memcmp(&gSector,&info,512))) res=Write(f,RTS_INFO_SECTOR,&info,512);
-  res=res&&WriteCheatUndo(f,aRomPath,aCheatOffset,aCheatSize);
+  res=res&&Update(f,RTS_INFO_SECTOR,&info)&&WriteCheatUndo(f,aRomPath,aCheatOffset,aCheatSize);
   if(close(f)!=0) res=false;
   if(!res) unlink(path.c_str());
   return res?path:"";
@@ -351,9 +387,7 @@ bool NCardWriteStates(const std::string& aFile,const SRtsStates& aStates)
   union {SRtsStates s;u8 bytes[512];} sector;
   memset(&sector,0,sizeof(sector));
   sector.s=aStates;
-  const off_t place=(RTS_STATES_SECTOR-RTS_FILE_SKIP)*512;
-  bool res=lseek(f,place,SEEK_SET)==place&&read(f,&gSector,512)==512;
-  if(res&&memcmp(&gSector,&sector,512)) res=Write(f,RTS_STATES_SECTOR,&sector,512);
+  bool res=Update(f,RTS_STATES_SECTOR,&sector);
   if(close(f)!=0) res=false;
   return res;
 }

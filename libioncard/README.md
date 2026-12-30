@@ -66,7 +66,8 @@ On other cards this menu writes a part of the memory to the card each time it op
 
 - The menu runs in 320 KB of the memory where the code of the game is (0x2010000 to 0x205FFFF), because this code never changes. The two banks of
   video memory which it needs are kept there too
-- `__rpg/rts/<game>.rts` (1.5 MB) has the menu, the skin and a copy of this code. It is in the table of the game, after `xmenu.dat`. At the end the
+- `__rpg/rts/menu.bin` (300 KB) has the menu and the skin for all games. `__rpg/rts/<game>.rts` (768 KB, 512 KB if the blocks have 128 KB) has the
+  cheats and settings of one game and a copy of this code. Both are in the table of the game, after `xmenu.dat`. At the end the
   card gives the code back, and its sum is compared
 - The loader writes the copy, because it knows all changes in the code. It uses the same two blocks of the chip again (`ncardStore()`), so the
   table stays right. This is only at the first start, or if the code is different
@@ -117,8 +118,8 @@ game saves each time), counted with an emulator, 1 GB with blocks of 256 KB, sec
 
 - `LASTSAVE.SDB` and `lastsave.ini` always have 512 bytes, so only one sector changes and not their folder and the FAT (`NCardWriteNote()`)
 - The driver does not erase a block again which it has erased since its start
-- The file of the in-game menu is made in memory and written once and in order (`NCardStateFile()`). The first start of a game needs about 25 erases, once
-  (XMenu about 6, XuluMenu about 19), up to 45 if the blocks have 128 KB
+- `menu.bin` is made in memory and written once and in order. The first start of a game needs about 22 erases, once (XMenu about 6, XuluMenu
+  about 19). Most of them are for changes of one sector in the FAT, the folders and the notes: each one copies a block
 
 ## What does not work
 

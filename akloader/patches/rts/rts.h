@@ -24,7 +24,10 @@
 // N-Card: nothing is written while a game runs. The state file is only this, and it is shown in the table of the game
 #define RTS_CODE_SECTORS   640  // memory from RTS_X on: the engine, then the place for two banks of video memory
 #define RTS_THEME_SECTOR   736
-#define RTS_FILE_SKIP      RTS_CODE_SECTORS // the code is at the end of the file, not before the theme
+// Two files: rts/menu.bin is for all games, without the code between engine and theme. rts/<game>.rts starts with RTS_INFO_SECTOR, the code of
+// the game is in complete blocks of the chip after that
+#define RTS_FILE_SKIP      RTS_CODE_SECTORS
+#define RTS_SHARED_PARTS   19   // of 16 KB
 #define RTS_INFO_SECTOR    1248
 #define RTS_CHEAT_SECTOR   1249
 #define RTS_UNDO_SECTOR    1250
@@ -57,7 +60,11 @@
 #define RTS_NOW_SECTOR     1248 // picture and thumbnail of the game now
 #define RTS_THEME_SECTORS  512
 #define RTS_CHEATS_OFF     1
-#define RTS_UNDO_FILE      (RTS_UNDO_SECTOR-RTS_FILE_SKIP) // place in the file
+#if defined(CARD_ncard) || defined(_STORAGE_ncard)
+#define RTS_UNDO_FILE      (RTS_UNDO_SECTOR-RTS_INFO_SECTOR) // place in the file
+#else
+#define RTS_UNDO_FILE      RTS_UNDO_SECTOR
+#endif
 #define RTS_UNDO_MAGIC     0x31444e55 // UND1
 #define RTS_UNDO_RULES     2 // of WriteCheatUndo(), only for the menu of Wood: a list with older rules is made again
 #define RTS_UNDO_IN_SECTOR 25
