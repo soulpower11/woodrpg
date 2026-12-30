@@ -71,6 +71,7 @@ void ncardInfo(TNCardInfo* aInfo)
 {
   aInfo->id=0;
   nrio_read_nand_id(&aInfo->id);
+  nrio_cached_logical_page=~0u; //the chip forgets its page. The next file read would get wrong data, and the code of the data can miss that
   aInfo->pages=nrio_pages_per_block;
   aInfo->sectors=nrio_sector_capacity;
   aInfo->files=nrio_nand_data_base;

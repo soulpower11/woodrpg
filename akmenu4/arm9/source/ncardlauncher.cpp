@@ -156,10 +156,8 @@ static bool writeRecord(const std::string& aFile,bool aBig=false)
 // Places of the banks. Each card has its own ones, and only those which are registered are used
 static bool findBanks(TNCardBanks& aBanks)
 {
-  TNCardInfo info;
-  ncardInfo(&info);
   memset(&aBanks,0,sizeof(aBanks));
-  aBanks.pages=info.pages;
+  aBanks.pages=ncardBlockSize()/2048;
   int f=open(SFN_NCARD_BANKS,O_RDONLY);
   if(f<0) return false;
   CBuffer<u32> data(512);
