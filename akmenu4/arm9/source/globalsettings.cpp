@@ -69,7 +69,6 @@ cGlobalSettings::cGlobalSettings()
     saveStates=false;
 #if defined(_STORAGE_ncard)
     gameMenu=false;
-    stateWarning=0;
 #endif
     lameboy=true;
 }
@@ -146,8 +145,6 @@ void cGlobalSettings::loadSettings()
     const int menu=ini.GetInt("system","gamemenu",-1);
     if(menu<0) {gameMenu=saveStates;saveStates=false;} //older builds had only the menu, with the name of the states
     else gameMenu=menu;
-    const u32 warning=ini.GetInt("system","statewarning",stateWarning);
-    stateWarning=(warning<3)?warning:0;
 #endif
 
     lameboy=ini.GetInt("system","lameboy",lameboy); // only in the file, not in the menu, same as 1.36+
@@ -219,7 +216,6 @@ bool cGlobalSettings::saveSettings()
 #endif
 #if defined(_STORAGE_ncard)
     ini.SetInt("system","gamemenu",gameMenu);
-    ini.SetInt("system","statewarning",stateWarning);
 #endif
 
     ini.SetString( "system", "viewMode", (viewMode==EViewList)?"list":((viewMode==EViewIcon)?"icon":((viewMode==EViewSmall)?"smallicon":"internal")) );

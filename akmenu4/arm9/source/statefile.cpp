@@ -10,6 +10,9 @@
 #include "plainskin.h"
 #include "statefile.h"
 #include "savefiles.h"
+#if defined(_STORAGE_ncard)
+#include "ncard.h"
+#endif
 #include "cheatundo.h"
 #include "globalsettings.h"
 #include "systemfilenames.h"
@@ -275,8 +278,6 @@ static std::string BaseName(const std::string& aRomPath)
   return name;
 }
 
-std::string NCardSlotFile(const std::string& aRomPath) {return FOLDER"/"+BaseName(aRomPath)+".sts";}
-
 // The program and the skin of the in-game menu, one file for all games
 static bool MenuFile(void)
 {
@@ -340,7 +341,7 @@ static bool Update(int aFile,u32 aSector,const void* aData)
 }
 
 // N-Card: only what the in-game menu reads. The loader writes the code of the game into the rest of the file, see stateParts()
-std::string NCardStateFile(const std::string& aRomPath,u32 aCheatOffset,u32 aCheatSize)
+std::string NCardStateFile(const std::string& aRomPath,u32 aCheatOffset,u32 aCheatSize,u32 aSettings)
 {
   enum {KFirst=(RTS_SLOT_SECTOR-RTS_INFO_SECTOR)*512};
   const std::string name=BaseName(aRomPath);
@@ -349,6 +350,7 @@ std::string NCardStateFile(const std::string& aRomPath,u32 aCheatOffset,u32 aChe
   memset(&info,0,sizeof(info));
   strncpy(info.i.name,name.c_str(),sizeof(info.i.name)-1);
   info.i.cheatStart=aCheatOffset;info.i.cheatSize=aCheatSize;
+  if(aSettings) {info.i.settingsCard=aSettings;info.i.saves=ncardBlockSize();}
   mkdir(FOLDER,0777);
   if(!MenuFile()) return "";
   int f=open(path.c_str(),O_RDWR|O_CREAT);
@@ -380,34 +382,13 @@ std::string NCardStateFile(const std::string& aRomPath,u32 aCheatOffset,u32 aChe
   return res?path:"";
 }
 
-bool NCardWriteStates(const std::string& aFile,const SRtsStates& aStates)
-{
-  int f=open(aFile.c_str(),O_RDWR);
-  if(f<0) return false;
-  union {SRtsStates s;u8 bytes[512];} sector;
-  memset(&sector,0,sizeof(sector));
-  sector.s=aStates;
-  bool res=Update(f,RTS_STATES_SECTOR,&sector);
-  if(close(f)!=0) res=false;
-  return res;
-}
-
 bool PrepareStateFile(const std::string& aRomPath,const std::string& aSaveName,u32 aCheatOffset,u32 aCheatSize) {return false;}
 u32 StateFileNew(const std::string& aRomPath,u32 aSaveSize) {return 0;}
-static bool turnOn=false;
 bool StateFileRestart(void) //"Reset" in the game leaves two words in memory
 {
   vu32* words=(vu32*)(RTS_RESTART+0x400000); //without cache
-  const u32 value=words[0];
-  const bool res=(RTS_MAGIC==value||RTS_TURN_ON==value)&&words[1]==~value;
+  const bool res=RTS_MAGIC==words[0]&&words[1]==~RTS_MAGIC;
   words[0]=words[1]=0;
-  turnOn=res&&RTS_TURN_ON==value;
-  return res;
-}
-bool NCardTurnOn(void)
-{
-  const bool res=turnOn;
-  turnOn=false;
   return res;
 }
 #else

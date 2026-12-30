@@ -345,6 +345,7 @@ void CPatcher::PatchRts(void)
   memset(&settings,0,sizeof(settings));
 #if defined(_STORAGE_ncard)
   settings.save=settings.load=1; //no states
+  settings.menu=(iParam&PATCH_MENUKEY_MASK)>>PATCH_MENUKEY_SHIFT;
 #else
   int f=open("fat0:/__rpg/rts/settings.bin",O_RDONLY);
   if(f>=0) {read(f,&settings,sizeof(settings));close(f);}

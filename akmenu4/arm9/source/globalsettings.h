@@ -125,8 +125,7 @@ public:
     u8          resetHotkey;
     bool        saveStates;
 #if defined(_STORAGE_ncard)
-    bool        gameMenu; //in-game menu, it works without save states
-    u8          stateWarning; //SRtsStates::warning
+    bool        gameMenu; //in-game menu. saveStates is kept but not used, they are turned off for now
 #endif
     bool lameboy; //prepare 3in1 for lameboy
 };

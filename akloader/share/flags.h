@@ -44,5 +44,8 @@
 #define PATCH_RUMBLE         BIT(20)
 //the game reads without DMA
 #define PATCH_NO_DMA         BIT(21)
+// N-Card: keys for the in-game menu
+#define PATCH_MENUKEY_MASK   0x00600000
+#define PATCH_MENUKEY_SHIFT  21
 
 #endif

@@ -35,10 +35,6 @@
 #include "statefile.h"
 #include "ui/binaryfind.h"
 #include "../../../akloader/share/nodma.h"
-#if defined(_STORAGE_ncard)
-#include "statefile.h"
-#include <unistd.h>
-#endif
 
 using namespace akui;
 
@@ -334,20 +330,9 @@ void cRomInfoWnd::onOK()
 #define STATES_TEXT LANGDEF("patches","in-game menu","In-Game Menu")
 #define STATES_GLOBAL gs().gameMenu
 #else
-#define STATES_GLOBAL gs().saveStates
 #define STATES_TEXT LANGDEF("patches","save states","Save States")
+#define STATES_GLOBAL gs().saveStates
 #endif
-
-#define ADD_LANGUAGE \
-    _values.clear(); \
-    _values.push_back( LANG("save type", "default" ) ); \
-    _values.push_back( LANG("language", "ja" ) ); \
-    _values.push_back( LANG("language", "en" ) ); \
-    _values.push_back( LANG("language", "fr" ) ); \
-    _values.push_back( LANG("language", "de" ) ); \
-    _values.push_back( LANG("language", "it" ) ); \
-    _values.push_back( LANG("language", "es" ) ); \
-    settingWnd.addSettingItem( LANG("language", "text" ), _values, _romInfo.saveInfo().getLanguage() );
 
 void cRomInfoWnd::onShow()
 {
@@ -367,18 +352,17 @@ void cRomInfoWnd::onShow()
 #define ITEM_SDSAVE       1,_cheatRow+1
 #define ITEM_ICON         1,_cheatRow+2
 #define ITEM_LANGUAGE     1,_cheatRow+3
-#elif defined(_STORAGE_ncard)
+#elif defined(_STORAGE_ncard) //the in-game menu is without save states, no files while a game runs
 #define ITEM_SAVETYPE     0,0
 #define ITEM_LINKAGE      0,1
 #define ITEM_RUMBLE       0,2
-#define ITEM_LANGUAGE     0,3 //the other page is full
 
 #define ITEM_CHEATS       1,0
 #define ITEM_SOFTRESET    1,_cheatRow+0
 #define ITEM_STATES       1,_cheatRow+1
-#define ITEM_SLOTS        1,_cheatRow+2
-#define ITEM_SAVESLOT     1,_cheatRow+3
-#define ITEM_ICON         1,_cheatRow+4
+#define ITEM_SAVESLOT     1,_cheatRow+2
+#define ITEM_ICON         1,_cheatRow+3
+#define ITEM_LANGUAGE     1,_cheatRow+4
 #elif defined(_STORAGE_ace3dsp)
 #define ITEM_SAVETYPE     0,0
 #define ITEM_DMA          0,1
@@ -471,10 +455,6 @@ void cRomInfoWnd::pressSaveType(void)
     }
     settingWnd.addSettingItem( LANG( "exp window","strength"), _values, _romInfo.saveInfo().getRumble() );
 
-#if defined(_STORAGE_ncard)
-    ADD_LANGUAGE
-#endif
-
     settingWnd.addSettingTab(LANG("save type","tab2"));
 
     if(_cheatRow)
@@ -499,10 +479,6 @@ void cRomInfoWnd::pressSaveType(void)
     _values.push_back(formatString(LANG("switches","Global").c_str(),STATES_GLOBAL?LANG("switches","Enable").c_str():LANG("switches","Disable").c_str()));
     settingWnd.addSettingItem( STATES_TEXT, _values, _romInfo.saveInfo().getStates() );
     settingWnd.setNeeds(ITEM_STATES,ITEM_SOFTRESET,gs().saveStates,gs().softreset);
-#if defined(_STORAGE_ncard)
-    _values[2]=formatString(LANG("switches","Global").c_str(),gs().saveStates?LANG("switches","Enable").c_str():LANG("switches","Disable").c_str());
-    settingWnd.addSettingItem( LANGDEF("patches","save states","Save States"), _values, _romInfo.saveInfo().getSlots() );
-#endif
 #endif
 
 #if defined(_STORAGE_rpg)
@@ -519,17 +495,20 @@ void cRomInfoWnd::pressSaveType(void)
     _values.push_back( LANG("icon", "firmware" ) );
     settingWnd.addSettingItem( LANG("icon", "icon" ), _values, _romInfo.saveInfo().getIcon() );
 
-#if !defined(_STORAGE_ncard)
-    ADD_LANGUAGE
-#endif
+    _values.clear();
+    _values.push_back( LANG("save type", "default" ) );
+    _values.push_back( LANG("language", "ja" ) );
+    _values.push_back( LANG("language", "en" ) );
+    _values.push_back( LANG("language", "fr" ) );
+    _values.push_back( LANG("language", "de" ) );
+    _values.push_back( LANG("language", "it" ) );
+    _values.push_back( LANG("language", "es" ) );
+    settingWnd.addSettingItem( LANG("language", "text" ), _values, _romInfo.saveInfo().getLanguage() );
 
     u32 ret = settingWnd.doModal();
     if( ID_CANCEL == ret )
         return;
 
-#if defined(_STORAGE_ncard)
-    const bool slots=_romInfo.saveInfo().isSlots();
-#endif
     _romInfo.saveInfo().saveType = cSaveManager::DisplaySaveTypeToSaveType((DISPLAY_SAVE_TYPE)settingWnd.getItemSelection(ITEM_SAVETYPE));
 
     const char * stLangStrings[] = { "Unknown", "No Save", "4K", "64K", "512K", "2M", "4M", "8M", "Unknown", "Unknown", "1M", "16M", "32M", "64M" };
@@ -571,17 +550,8 @@ void cRomInfoWnd::pressSaveType(void)
 #if defined(_STORAGE_ace3dsp)
     _romInfo.saveInfo().setStates(settingWnd.getItemSelection(ITEM_STATES));
 #endif
-#if defined(_STORAGE_ncard)
-    _romInfo.saveInfo().setSlots(settingWnd.getItemSelection(ITEM_SLOTS));
-#endif
 
     saveManager().updateCustomSaveList( _romInfo.saveInfo() );
-#if defined(_STORAGE_ncard)
-    const std::string states=NCardSlotFile(_fullName);
-    struct stat st;
-    if(slots&&!_romInfo.saveInfo().isSlots()&&0==stat(states.c_str(),&st)
-      &&ID_YES==messageBox(this,LANGDEF("patches","save states","Save States"),LANGDEF("patches","delete states","Save states are turned off for this game. Delete its state too? This frees 11 MB."),MB_YES_NO)) unlink(states.c_str());
-#endif
 }
 
 void cRomInfoWnd::pressSaves(void)

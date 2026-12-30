@@ -11,7 +11,6 @@
 #include <nds.h>
 #include <string>
 #if defined(_STORAGE_ncard)
-#include "../../../akloader/patches/rts/rts.h"
 #endif
 // Makes the file for save states of the game: engine, map of the file, skin for the menu in the game, place of cheats and of the save file.
 // aSaveName: empty if the game has no save file on the card
@@ -30,11 +29,9 @@ bool SetInGameSettings(const u8* aValues);
 // File with the states of the game, empty if there is none
 std::string StateFile(const std::string& aRomPath);
 #if defined(_STORAGE_ncard)
-bool NCardTurnOn(void); //the game starts again to turn on save states for it. Only true once
-std::string NCardSlotFile(const std::string& aRomPath); //name of the file with the states
 #define NCARD_MENU_FILE "fat0:/__rpg/rts/menu.bin" //for all games
+#define NCARD_SETTINGS_FILE "fat0:/__rpg/rts/settings.bin"
 u32 NCardStateSize(void); //size of a new file for one game
-std::string NCardStateFile(const std::string& aRomPath,u32 aCheatOffset,u32 aCheatSize); //makes the file for the in-game menu, empty: error
-bool NCardWriteStates(const std::string& aFile,const SRtsStates& aStates); //into this file: where the engine can write states
+std::string NCardStateFile(const std::string& aRomPath,u32 aCheatOffset,u32 aCheatSize,u32 aSettings); //makes the file for the in-game menu, empty: error. aSettings: see SRtsInfo::settingsCard
 #endif
 #endif

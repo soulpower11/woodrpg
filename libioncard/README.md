@@ -59,10 +59,10 @@ for each block (see `ncardTableStates` in `ncard.h`).
 ## In-game menu
 
 Turn on "In-Game Menu" in the settings (page Patches), or for one game with Y. "Reset in Game" has to be on too. L+R+Select opens it, also while
-an arrow is held. It is the same menu as on other cards (`akloader/patches/rts`), without "Settings". Cheats and reset work on a DSLinker with
-Pokemon Black 2.
+an arrow is held. It is the same menu as on other cards (`akloader/patches/rts`), only without save states. Cheats and reset work on a
+DSLinker with Pokemon Black 2.
 
-On other cards this menu writes a part of the memory to the card each time it opens. Here only saving or deleting a state writes:
+On other cards this menu writes a part of the memory to the card each time it opens. Here only a change in "Settings" writes:
 
 - The menu runs in 320 KB of the memory where the code of the game is (0x2010000 to 0x205FFFF), because this code never changes. The two banks of
   video memory which it needs are kept there too
@@ -75,6 +75,9 @@ On other cards this menu writes a part of the memory to the card each time it op
   more than 63 different words (191 if the save is 4 Mbit) the menu does not open
 - Cheats are read from `usrcheat.dat`, the part with the game is in the table too (up to 768 KB). What you choose there is not written to the file: it
   is there until the game ends. Choose cheats in Wood (Y) to keep them
+- "Settings" has the keys that open the menu. They are kept in `__rpg/rts/settings.bin`, for all games. The game can not use the driver, it is too
+  big. So Wood gives it the address of one complete block in this file (`menuSettings()`), and OK erases and writes only this block
+  (`akloader/patches/rts/nand.c`), after a check that it is still a block of this file. If the power goes off at that moment, the keys are L+R+Select again
 - Reset goes back to Wood, which starts the game again by itself. The save stays in the save memory of the card then, and nothing is written. The next
   normal start of Wood copies it to the `.sav` file. If the game can not start again, or its save there is not complete, it is copied at once
 
@@ -82,20 +85,8 @@ Games without this menu: less than 320 KB of code there, or no empty space for t
 
 ## Save states
 
-Work on a DSLinker with Pokemon Black 2. Off at first. Save or Load in the in-game menu can turn them on for this game, it starts again then. In Wood
-it is "Save States" in the settings of the game (Y). "Save States" on the page Patches is for all games without their own setting.
-
-- One slot for each game. `__rpg/rts/<game>.sts` (11 MB) has two places for it. A new state goes to the older place, and the page that makes it
-  valid is written last. If the power goes off while saving, the state before is still there
-- The file is made at the next start of the game when save states are on for it. If they are turned off with Y, Wood asks to delete it. Without enough space the game starts without them
-- The game can not use the driver, it is too big. So the menu gives it a list of blocks in the chip (`ncardStateBlock()`), only whole blocks
-  of this file. The game erases and writes only these (`nand.c`), and checks the address and the number in the block before. The number stays the same,
-  so the driver finds the blocks as before. The list is written again at each start, because the driver can move blocks
-- If a block goes bad while saving, another block of the place is used. When the menu starts the game the next time, it repairs the file
-- A state is compressed. Pokemon Black 2 needs 2 MB, that is 10 blocks of 256 KB, each erased once for a save
-- States have a checksum. If the newest one is damaged, the one before is shown
-- If the save of the game has changed after the state was made, Load says so. The save itself is not a part of the state
-- The warning before saving can be hidden there. "Save State Warning" in the settings: until hidden, always or never
+They are turned off for N-Card for now. A build with one slot for each game worked on a DSLinker with Pokemon Black 2 (commit a2ac541, "N-Card: save
+states"). Files of that build, `__rpg/rts/<game>.sts` (11 MB each), are not used any more and can be deleted.
 
 ## Way back from homebrew
 
@@ -118,13 +109,14 @@ game saves each time), counted with an emulator, 1 GB with blocks of 256 KB, sec
 
 - `LASTSAVE.SDB` and `lastsave.ini` always have 512 bytes, so only one sector changes and not their folder and the FAT (`NCardWriteNote()`)
 - The driver does not erase a block again which it has erased since its start
-- `menu.bin` is made in memory and written once and in order. The first start of a game needs about 22 erases, once (XMenu about 6, XuluMenu
+- `menu.bin` is made in memory and written once and in order. The first start of a game needs about 22 erases, once, and the
+  very first one about 8 more for `settings.bin` (XMenu about 6, XuluMenu
   about 19). Most of them are for changes of one sector in the FAT, the folders and the notes: each one copies a block
 
 ## What does not work
 
-- Games bigger than 512 MB, saves of 8 Mbit or more, and 4 Mbit if the card has no places for them. The menu shows a message
-- Settings in the in-game menu
+- Saves of 8 Mbit or more (about 20 games, The Legend of Zelda - Spirit Tracks is one), and 4 Mbit if the card has no places for them. The menu shows a message
+- Save states, see above
 - Homebrew needs 16 KB for its driver. Very old programs can have less, they start without files
 
 If the battery is empty, a save is lost when the DS is off.

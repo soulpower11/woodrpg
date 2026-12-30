@@ -445,11 +445,6 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
     }
     if(aRomInfo.saveInfo().isSoftReset()) flags|=PATCH_SOFT_RESET|((gs().resetHotkey<<PATCH_HOTKEY_SHIFT)&PATCH_HOTKEY_MASK);
 #if defined(_STORAGE_ncard)
-    if(NCardTurnOn()) //from the in-game menu, only for this game
-    {
-      aRomInfo.saveInfo().setSlots(1);
-      saveManager().updateCustomSaveList(aRomInfo.saveInfo());
-    }
     if(StatesOn(aFullPath,aRomInfo)) flags|=PATCH_RTS; //only the in-game menu
 #elif defined(_STORAGE_ace3dsp)
     if(StatesOn(aFullPath,aRomInfo))
@@ -493,9 +488,10 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
 #if defined(_STORAGE_ncard)
   if(!aRomInfo.isHomebrew())
   {
-    const TLaunchResult ready=NCardPrepare(aFullPath,saveName,ncardSave,flags&PATCH_SOFT_RESET,flags&PATCH_RTS,aRomInfo.saveInfo().isSlots(),
+    const TLaunchResult ready=NCardPrepare(aFullPath,saveName,ncardSave,flags&PATCH_SOFT_RESET,flags&PATCH_RTS,
       cheatSize?cheatOffset:(!aRomInfo.saveInfo().isCheat()&&cCheatWnd::hasCheats(aFullPath))?RTS_CHEATS_OFF:0,cheatSize);
     if(ELaunchRomOk!=ready) return ready;
+    flags|=(NCardMenuKey()<<PATCH_MENUKEY_SHIFT)&PATCH_MENUKEY_MASK;
   }
   else NCardHomebrew();
 #endif

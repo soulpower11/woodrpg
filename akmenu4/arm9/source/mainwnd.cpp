@@ -822,12 +822,6 @@ void cMainWnd::setParam(void)
   settingWnd.addSettingItem(LANG("patches","homebrew reset"),_values,gs().homebrewreset);
 #if defined(_STORAGE_ncard)
   settingWnd.addSettingItem(LANGDEF("patches","in-game menu","In-Game Menu"),_values,gs().gameMenu);
-  settingWnd.addSettingItem(LANGDEF("patches","save states","Save States"),_values,gs().saveStates);
-  _values.clear();
-  _values.push_back(LANGDEF("patches","warning hidden","Until hidden"));
-  _values.push_back(LANGDEF("patches","warning always","Always"));
-  _values.push_back(LANGDEF("patches","warning never","Never"));
-  settingWnd.addSettingItem(LANGDEF("patches","state warning","Save State Warning"),_values,gs().stateWarning);
 #elif defined(_STORAGE_ace3dsp)
   settingWnd.addSettingItem(LANG("patches","rts"),_values,gs().saveStates);
   settingWnd.setNeeds(3,4,3,2);
@@ -911,9 +905,6 @@ void cMainWnd::setParam(void)
   gs().softreset=settingWnd.getItemSelection(3,2);
   gs().homebrewreset=settingWnd.getItemSelection(3,3);
   gs().gameMenu=settingWnd.getItemSelection(3,4);
-  gs().saveStates=settingWnd.getItemSelection(3,5);
-  gs().stateWarning=settingWnd.getItemSelection(3,6);
-  if(gs().saveStates) gs().gameMenu=true; //they are in the menu
 #elif defined(_STORAGE_ace3dsp)
   gs().resetHotkey=settingWnd.getItemSelection(3,0);
   gs().cheats=settingWnd.getItemSelection(3,1);
