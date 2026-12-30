@@ -484,8 +484,9 @@ static void settingsWindow(void)
 {
   // written like the keys for reset in the settings of Wood
 #ifdef CARD_READONLY
+  // written like the keys for reset in the settings of Wood
   static const char* const names[SETTINGS]={"Open menu"};
-  static const char* const values[SETTINGS][3]={{"L+R+Select","L+R+Start","L+R+Down"}};
+  static const char* const values[SETTINGS][3]={{"l-r-select","l-r-start","l-r-\xe2\x86\x93"}};
   static const u8 counts[SETTINGS]={3};
   u8 v[SETTINGS]={settings.menu};
 #else
