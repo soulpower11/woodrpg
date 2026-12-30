@@ -25,6 +25,9 @@
 #include "resetpatch9_bin.h"
 #if defined(_STORAGE_ace3dsp)
 #include "rts_stub_bin.h"
+#if defined(_STORAGE_ncard)
+#include "rts_stub_low_bin.h"
+#endif
 #include "../../patches/rts/rts.h"
 #include <fcntl.h>
 #include <unistd.h>
@@ -189,6 +192,7 @@ u32 CPatcher::iRtsSlot=0;
 static u32* rtsSum=NULL; //SConfig::sum in the stub
 static u32* rtsHook=NULL;
 static u32 rtsBack;
+static u32 rtsMemory=RTS_X; //or RTS_X_LOW
 
 static u32 codeSum(const u32* aData,u32 aCount,u32 aSum) //the same as in stub.c
 {
@@ -203,7 +207,7 @@ bool CPatcher::StoreCode(const u32* aSectors)
   for(u32 ii=0,pos=0;pos<RTS_CODE_SECTORS*512;++ii,pos+=size)
   {
     const u32 rest=RTS_CODE_SECTORS*512-pos;
-    if(ii==KNCardCodeBlocks||!ncardStore(aSectors[ii],(const u8*)RTS_X+pos,rest<size?rest:size))
+    if(ii==KNCardCodeBlocks||!ncardStore(aSectors[ii],(const u8*)rtsMemory+pos,rest<size?rest:size))
     {
       *rtsHook=rtsBack;
       rtsSum=NULL;
@@ -217,7 +221,7 @@ bool CPatcher::StoreCode(const u32* aSectors)
 bool CPatcher::CheckCode(void)
 {
   if(!rtsSum) return false;
-  const u32 good=codeSum((const u32*)RTS_X,RTS_CODE_SECTORS*128,0);
+  const u32 good=codeSum((const u32*)rtsMemory,RTS_CODE_SECTORS*128,0);
   const u32 start=((iRtsSlot&(KNCardParts-1))+RTS_CODE_PART)*KNCardPart;
   bool res=false;
   for(u32 pass=0;pass<4&&!res;++pass) //single wrong bits are possible
@@ -243,12 +247,20 @@ bool CPatcher::RtsCode(void)
 {
   NeedUncompressed();
   const u32 start=__NDSHeader->arm9destination,end=start+UncompressedSize();
-  if(start+0x4000>RTS_X||end<RTS_X+RTS_CODE_SECTORS*512) return false;
+  u32 last=0;
   for(const u32* ii=(const u32*)(start+7*4);ii<(const u32*)(end-4);++ii)
   {
-    if(ii[0]==0xdec00621&&ii[1]==0x2106c0de) return ii[-5]>=RTS_X+RTS_CODE_SECTORS*512; //the parts for itcm and dtcm are after the code
+    if(ii[0]!=0xdec00621||ii[1]!=0x2106c0de) continue;
+    last=ii[-5]; //the parts for itcm and dtcm are after the code
+    break;
   }
-  return false;
+  if(last>end) last=end;
+  // The last part of the program are variables, so the lower place is also for games where the other one would only just fit
+  const u32 size=RTS_CODE_SECTORS*512,free=0x2000;
+  if(start+0x4000<=RTS_X&&RTS_X+size+free<=last) rtsMemory=RTS_X;
+  else if(start==0x2000000&&RTS_X_LOW+size+free<=last) rtsMemory=RTS_X_LOW;
+  else return false;
+  return true;
 }
 #elif defined(_STORAGE_ace3dsp)
 // Finds the file which the menu has made for the game
@@ -339,6 +351,11 @@ void CPatcher::PatchRts(void)
     for(const u32* ii=(const u32*)changes;ii<(const u32*)(changes+changesSize);++ii) if(*ii) return;
   }
   const u32 changesMax=(changesSize-129*4)/8;
+#endif
+#if defined(_STORAGE_ncard)
+  if(target<rtsMemory+RTS_CODE_SECTORS*512&&target+KMemRtsSize>rtsMemory) return;
+  if(RTS_X_LOW==rtsMemory) memcpy((void*)target,rts_stub_low_bin,size);
+  else
 #endif
   memcpy((void*)target,rts_stub_bin,rts_stub_bin_size);
   SRtsSettings settings;

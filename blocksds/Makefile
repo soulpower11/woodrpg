@@ -37,7 +37,7 @@ LDRBIN	:= $(LOADER_DIR)/akloader_arm9.bin $(LOADER_DIR)/akloader_arm7.bin
 endif
 # engine of save states
 RTSBIN	:= $(wildcard $(TOP)/akloader/patches/rts/$(or $(filter cyclods,$(KERNEL)),$(if $(PLAIN),r4-dsl),$(STORAGE))/rts_engine.bin)
-BIN9	:= $(wildcard $(M9)/data/*.bin) $(LDRBIN) $(RTSBIN) $(B)/loader/english.bin $(B)/loader/font.bin $(if $(filter ncarddual,$(KERNEL)),$(TOP)/akloader/arm9/data/ncard/ncard_dual.bin) $(if $(filter ncard,$(STORAGE)),$(B)/loader/loading.bin)
+BIN9	:= $(wildcard $(M9)/data/*.bin) $(LDRBIN) $(RTSBIN) $(B)/loader/english.bin $(B)/loader/font.bin $(if $(filter ncarddual,$(KERNEL)),$(TOP)/akloader/arm9/data/ncard/ncard_dual.bin) $(if $(filter ncard,$(STORAGE)),$(B)/loader/loading.bin $(TOP)/akloader/patches/rts/ncard/rts_engine_low.bin)
 OBJ9	:= $(addprefix $(B)/9/,$(notdir $(CPP9:=.o) $(C9:=.o) $(S9:=.o) $(BIN9:=.o)))
 HDR9	:= $(addprefix $(B)/bin/,$(notdir $(BIN9:.bin=_bin.h)))
 ARCH9	:= -mthumb -mcpu=arm946e-s+nofp
@@ -213,6 +213,8 @@ $(B)/loader/font.bin: $(TOP)/fonts/liberation.bdf font.py
 	@mkdir -p $(@D); python3 font.py $< $@
 $(B)/bin/font_bin.h: $(B)/loader/font.bin bin2h.sh lz.py
 	@mkdir -p $(@D); python3 lz.py $< $(B)/bin/font.lz && sh bin2h.sh $(B)/bin/font.lz $(B)/bin/font_bin
+$(B)/bin/rts_engine_low_bin.h: $(TOP)/akloader/patches/rts/ncard/rts_engine_low.bin bin2h.sh lz.py
+	@mkdir -p $(@D); python3 lz.py $< $(B)/bin/rts_engine_low.lz && sh bin2h.sh $(B)/bin/rts_engine_low.lz $(B)/bin/rts_engine_low_bin
 $(B)/bin/rts_engine_bin.h: $(RTSBIN) bin2h.sh lz.py
 	@mkdir -p $(@D); python3 lz.py $< $(B)/bin/rts_engine.lz && sh bin2h.sh $(B)/bin/rts_engine.lz $(B)/bin/rts_engine_bin
 

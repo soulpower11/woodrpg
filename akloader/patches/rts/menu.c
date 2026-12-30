@@ -123,6 +123,29 @@ static void imageFromFile(u32 id,s32 x,s32 y,s32 height)
   }
 }
 
+#ifdef CARD_READONLY
+// There is no memory for a copy, but the card is fast
+static bool cached[ERtsImages];
+static void imagesLoad(void)
+{
+  for(u32 ii=0;ii<ERtsImages;++ii) cached[ii]=theme.image[ii].sector!=0;
+}
+
+static void image(u32 id,s32 x,s32 y,u32 from,u32 height)
+{
+  const SRtsImage* im=&theme.image[id];
+  u32 pos=from*im->w,sector=RTS_THEME_SECTOR+im->sector+(pos>>8);
+  if(!im->sector) return;
+  readSector(sector,line);
+  pos&=255;
+  for(;height;--height,++y) for(s32 xx=x;xx<x+im->w;++xx)
+  {
+    if(pos==256) {readSector(++sector,line);pos=0;}
+    const u32 c=((const u16*)line)[pos++];
+    if((c&0x8000)&&xx>=0&&xx<256&&y>=0&&y<192) SCREEN[y*256+xx]=c;
+  }
+}
+#else
 static u16* cached[ERtsImages];
 
 static void imagesLoad(void)
@@ -156,6 +179,7 @@ static void image(u32 id,s32 x,s32 y,u32 from,u32 height)
   p+=from*w;
   for(;height;--height,++y) for(s32 xx=0;xx<w;++xx,++p) if((*p&0x8000)&&x+xx>=0&&x+xx<256&&y>=0&&y<192) SCREEN[y*256+x+xx]=*p;
 }
+#endif
 
 static bool inWindow;
 
@@ -305,7 +329,11 @@ void progressStart(const char* s,const char* top,u32 slot)
 
 void progress(u32 done,u32 all)
 {
+#ifdef CARD_READONLY
+  const u16* p=0;
+#else
   const u16* p=cached[ERtsBar];
+#endif
   const s32 w=p?theme.image[ERtsBar].w:216,h=p?theme.image[ERtsBar].h:12;
   s32 to=0; //w*done/all, all is 72
   for(s32 rest=w*done;rest>=(s32)all;rest-=all) ++to;

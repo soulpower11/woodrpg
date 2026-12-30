@@ -22,6 +22,9 @@
 #include "ui.h"
 #include "../../../akloader/patches/rts/rts.h"
 #include "rts_engine_bin.h"
+#if defined(_STORAGE_ncard)
+#include "rts_engine_low_bin.h"
+#endif
 #include "progresswnd.h"
 #include "language.h"
 #include <elm.h>
@@ -142,6 +145,9 @@ static void Content(u32* aSum)
 {
   aSum[0]=0x811c9dc5;aSum[1]=1;
   Add(aSum,rts_engine_bin,rts_engine_bin_size);
+#if defined(_STORAGE_ncard)
+  Add(aSum,rts_engine_low_bin,rts_engine_low_bin_size);
+#endif
   u32 count;
   const std::string* files=ThemeFiles(count);
   for(u32 ii=0;ii<count;++ii) AddFile(aSum,files[ii]);
@@ -207,7 +213,12 @@ static bool WriteEngine(int aFile)
   memset(buffer,0,size);
   decompress(rts_engine_bin,buffer,LZ77); //packed by lz.py
   SkinFont(buffer,size);
-  const bool res=Write(aFile,RTS_ENGINE_SECTOR,buffer,size);
+  bool res=Write(aFile,RTS_ENGINE_SECTOR,buffer,size);
+#if defined(_STORAGE_ncard)
+  memset(buffer,0,size);
+  decompress(rts_engine_low_bin,buffer,LZ77);
+  res=res&&Write(aFile,RTS_ENGINE_LOW,buffer,size);
+#endif
   delete[] buffer;
   return res;
 }

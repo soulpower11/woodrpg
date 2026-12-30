@@ -22,23 +22,29 @@
 #define RTS_FIRST_SECTORS  224  // this part must be in one piece on the card
 #if defined(CARD_ncard) || defined(_STORAGE_ncard)
 // N-Card: nothing is written while a game runs. The state file is only this, and it is shown in the table of the game
-#define RTS_CODE_SECTORS   640  // memory from RTS_X on: the engine, then the place for two banks of video memory
-#define RTS_THEME_SECTOR   736
+#define RTS_CODE_SECTORS   512  // memory from RTS_X on: the engine, then the place for two pictures of video memory
+#define RTS_THEME_SECTOR   608
+#define RTS_ENGINE_LOW     1120 // the engine for RTS_X_LOW
 // Two files: rts/menu.bin is for all games, without the code between engine and theme. rts/<game>.rts starts with RTS_INFO_SECTOR, the code of
 // the game is in complete blocks of the chip after that
 #define RTS_FILE_SKIP      RTS_CODE_SECTORS
-#define RTS_SHARED_PARTS   19   // of 16 KB
-#define RTS_INFO_SECTOR    1248
-#define RTS_CHEAT_SECTOR   1249
-#define RTS_UNDO_SECTOR    1250
-#define RTS_SLOT_SECTOR    1312
-#define RTS_NCARD_PARTS    41   // of 16 KB
+#define RTS_SHARED_PARTS   22   // of 16 KB
+#define RTS_INFO_SECTOR    1216
+#define RTS_CHEAT_SECTOR   1217
+#define RTS_UNDO_SECTOR    1218
+#define RTS_SLOT_SECTOR    1280
+#define RTS_NCARD_PARTS    40   // of 16 KB
 #define RTS_CODE_PART      3    // RTS_SWAP_SECTOR
-#define RTS_CODE_PARTS     20
+#define RTS_CODE_PARTS     16
 #define RTS_CHEAT_DATA     RTS_SLOT_SECTOR // in the table, after the file: parts of usrcheat.dat with this game
 #define RTS_CHEAT_PARTS    48   // up to
 #define RTS_RESTART        0x27ffdf8 // "Reset" in the game: two words for the menu of Wood
+#define RTS_X_LOW          0x02001000 // for games with a small program
+#if defined(RTS_LOW)
+#define RTS_X              RTS_X_LOW
+#else
 #define RTS_X              0x02010000 // memory for the engine, 64K. Code of the game, it does not change
+#endif
 #else
 #define RTS_THEME_SECTOR   1472 // SRtsTheme, then bitmaps
 #define RTS_FILE_SKIP      0

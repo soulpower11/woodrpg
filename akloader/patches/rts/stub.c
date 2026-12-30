@@ -172,7 +172,11 @@ static void work(u32 action,SConfig* c,u32* frame)
   cardWriteStop();
 #endif
 #endif
+#ifdef RTS_LOW
+  read(c->start+RTS_ENGINE_LOW,RTS_ENGINE_SECTORS,c->shift);
+#else
   read(c->start+RTS_ENGINE_SECTOR,RTS_ENGINE_SECTORS,c->shift);
+#endif
   flushAll();
   // After a load all memory and the stack are of the time of the save, nothing from above can be used.
   // The engine leaves the right content of its own memory at the place for it.

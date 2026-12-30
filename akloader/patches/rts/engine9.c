@@ -323,20 +323,21 @@ static void vramAll(bool isSave,u32 banks)
 }
 
 #ifdef CARD_READONLY
-// The game has code there, the stub brings it back. Two banks at the same time
-static u32* bankStore(u32 bank) {return (u32*)(RTS_X+RTS_X_SIZE+(bank&1)*0x20000);}
+// The game has code there, the stub brings it back. Two banks at the same time, and only the part of a picture: nothing else is changed
+enum {KBankWords=0x6000};
+static u32* bankStore(u32 bank) {return (u32*)(RTS_X+RTS_X_SIZE+(bank&1)*(KBankWords*4));}
 static void vramToFile(u32 bank)
 {
   VRAM(bank)=0x80;
   if(saved&(1<<bank)) return;
-  copy(bankStore(bank),(const u32*)(0x6800000+bank*0x20000),0x8000);
+  copy(bankStore(bank),(const u32*)(0x6800000+bank*0x20000),KBankWords);
   saved|=1<<bank;
 }
 
 static void vramFromFile(u32 bank)
 {
   VRAM(bank)=0x80;
-  copy((u32*)(0x6800000+bank*0x20000),bankStore(bank),0x8000);
+  copy((u32*)(0x6800000+bank*0x20000),bankStore(bank),KBankWords);
   VRAM(bank)=share.regs9.vram[bank];
   saved&=~(1<<bank);
 }
@@ -395,11 +396,11 @@ static void takePicture(void)
     const u32* p=(const u32*)(0x6800000+bank*0x20000);
     u32* const d=(u32*)0x6860000;
     VRAM(3)=0x80;
-    if(bank==1) copy(bankStore(0),d,0x8000); //the other one is in use
+    if(bank==1) copy(bankStore(0),d,KBankWords); //the other one is in use
     else vramToFile(3);
     copy(d,p,0x6000);
     if(bank<2) vramFromFile(bank);
-    if(bank==1) {copy(bankStore(1),bankStore(0),0x8000);saved|=8;}
+    if(bank==1) {copy(bankStore(1),bankStore(0),KBankWords);saved|=8;}
   }
   now.h.picture=ok;
 #else
@@ -566,7 +567,7 @@ static void screensStart(void)
   vramToFile(2);vramToFile(3);
   flush();
 #ifdef CARD_READONLY
-  for(u32 ii=0;ii<0x20000/4;++ii) {((u32*)0x6840000)[ii]=0;if(ii>=0x6000||!now.h.picture) ((u32*)0x6860000)[ii]=0;} //the picture stays
+  for(u32 ii=0;ii<KBankWords;++ii) {((u32*)0x6840000)[ii]=0;if(!now.h.picture) ((u32*)0x6860000)[ii]=0;} //the picture stays
 #else
   for(u32 ii=0;ii<0x20000/4;++ii) {((u32*)0x6840000)[ii]=0;((u32*)0x6860000)[ii]=0;}
 #endif

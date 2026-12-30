@@ -56,7 +56,6 @@ writes to the flash memory. Wood puts the pages into the save file at its next s
 - The memory keeps the pages until the save file is complete, so a power cut in this time is no problem
 - If XMenu or XuluMenu starts first, it copies the memory to `__rpg/bigsave.sav`. Wood uses this file at its next start. Do not play the game in between
   or change its save file, the changes would be put into the wrong one
-- The in-game menu does not work in Spirit Tracks, its program is too small for it. The keys for reset work
 
 ## Back to the menu from a game
 
@@ -79,12 +78,14 @@ DSLinker with Pokemon Black 2.
 
 On other cards this menu writes a part of the memory to the card each time it opens. Here only a change in "Settings" writes:
 
-- The menu runs in 320 KB of the memory where the code of the game is (0x2010000 to 0x205FFFF), because this code never changes. The two banks of
+- The menu runs in 256 KB of the memory where the code of the game is (0x2010000 to 0x204FFFF), because this code never changes. The two pictures of
   video memory which it needs are kept there too
-- `__rpg/rts/menu.bin` (300 KB) has the menu and the skin for all games. `__rpg/rts/<game>.rts` (768 KB, 512 KB if the blocks have 128 KB) has the
+- Games with a small program (Zelda - Spirit Tracks) use 0x2001000 to 0x2040FFF. The menu is built two times for this (`rts_engine_low.bin`,
+  `rts_stub_low.bin`). A program of less than 268 KB is too small, then there is no menu
+- `__rpg/rts/menu.bin` (352 KB) has the menu and the skin for all games. `__rpg/rts/<game>.rts` (512 KB, 384 KB if the blocks have 128 KB) has the
   cheats and settings of one game and a copy of this code. Both are in the table of the game, after `xmenu.dat`. At the end the
   card gives the code back, and its sum is compared
-- The loader writes the copy, because it knows all changes in the code. It uses the same two blocks of the chip again (`ncardStore()`), so the
+- The loader writes the copy, because it knows all changes in the code. It uses the same blocks of the chip again (`ncardStore()`), so the
   table stays right. This is only at the first start, or if the code is different
 - Cheats can change this code. The small part in the game compares it with the copy, remembers what is different and puts it back at the end. With
   more than 63 different words (191 if the save is 4 Mbit) the menu does not open
