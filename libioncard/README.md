@@ -50,7 +50,8 @@ The save is much bigger than the memory. So it stays in its file, and the file i
 writes to the flash memory. Wood puts the pages into the save file at its next start.
 
 - There is room for about 240 KB of changes until Wood starts again (220 KB with 16 Mbit). After that the game gets an error for its save. To copy a
-  file in Spirit Tracks changes 33 KB
+  file in Spirit Tracks changes 33 KB. A page which has changed before needs no new space. Reset puts the pages into the file if half of the
+  space is used
 - A page is written completely before the list has it. If the power goes off, each page is the old one or the new one, or partly written if it was
   changed before, as in a real chip
 - The memory keeps the pages until the save file is complete, so a power cut in this time is no problem

@@ -628,7 +628,7 @@ static bool pagesInCard(const std::string& aSave,TNCardBanks& aBanks) //as saveI
   aBanks.pages=count;
   aBanks.live=0;
   for(u32 ii=0;ii<count;++ii) if(PAGES_VALID(list[ii],PAGES_PLACES(count))&&aBanks.live<=(list[ii]&0xffff)) aBanks.live=(list[ii]&0xffff)+1;
-  return true;
+  return aBanks.live<PAGES_PLACES(count)/2; //reset also makes free space again, but not each time
 }
 
 static bool loadPages(const std::string& aSave,u32 aSize,TNCardBanks& aBanks) //no page has changed
