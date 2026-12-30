@@ -66,6 +66,7 @@ class CPatcher
     static bool StoreCode(const u32* aSectors); //before the card has no files: the code of the game where this menu will run
     static bool CheckCode(void);  //after it: can the menu read it, otherwise it stays off
     static u32 iMenuSlot; //table with the boot file and its first part there, for the way back to the menu
+    static u32 iMenuSum; //only for homebrew: sum of the programs in it
 #endif
   public:
     inline const char* FileName(void) {return iFileName;};

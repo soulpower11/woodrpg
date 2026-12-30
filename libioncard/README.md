@@ -96,6 +96,15 @@ it is "Save States" in the settings of the game (Y). "Save States" on the page P
 - If the save of the game has changed after the state was made, Load says so. The save itself is not a part of the state
 - The warning before saving can be hidden there. "Save State Warning" in the settings: until hidden, always or never
 
+## Way back from homebrew
+
+"Exit" in a homebrew starts Wood again, and with "Reset in Homebrew" (settings, page Patches) the reset keys do too. As in games the driver is too
+big for this, so the card shows the boot file through a table (`bootstub.s`, `NCardHomebrew()`).
+
+- A homebrew can write files, and the driver moves a complete block then. So Wood keeps a copy of the boot file in blocks where nothing else is:
+  `__rpg/menucopy.bin` (up to 1 MB). It is made at the first start of a homebrew and after an update of Wood
+- The program is checked with a sum before it starts. If it is wrong, the DS turns off
+
 ## Wear of the chip
 
 A block can be erased about 100000 times or less, so Wood writes as little as possible. Erases for one round (start of the menu and of the game, the
@@ -114,7 +123,6 @@ game saves each time), counted with an emulator, 1 GB with blocks of 256 KB, sec
 
 - Games bigger than 512 MB, saves of 8 Mbit or more, and 4 Mbit if the card has no places for them. The menu shows a message
 - Settings in the in-game menu
-- The way back to the menu from homebrew
 - Homebrew needs 16 KB for its driver. Very old programs can have less, they start without files
 
 If the battery is empty, a save is lost when the DS is off.

@@ -94,9 +94,20 @@ void CHbPatcher::InstallExit(u32 aFlags)
 {
   const u32 end=__NDSHeader->arm9destination+__NDSHeader->arm9binarySize;
   if(end>KBootStub) return;
+#if !defined(_STORAGE_ncard)
   if(!gAceMap.BuildKernel()) return;
+#endif
   memcpy((void*)KBootStub,bootstub_bin,bootstub_bin_size);
+#if defined(_STORAGE_ncard)
+  for(u32* ii=(u32*)KBootStub;ii<(u32*)(KBootStub+bootstub_bin_size);++ii)
+  {
+    if(0xdc0defa3==*ii) *ii=0x08000000|(CPatcher::iMenuSlot&~(KNCardParts-1));
+    else if(0xdc0defa4==*ii) *ii=(CPatcher::iMenuSlot&(KNCardParts-1))*KNCardPart;
+    else if(0xdc0defa5==*ii) *ii=CPatcher::iMenuSum;
+  }
+#else
   gAceMap.Apply((u32*)KBootStub,(u32*)(KBootStub+bootstub_bin_size));
+#endif
   boot_stub_size=bootstub_bin_size;
   if(!(aFlags&PATCH_SOFT_RESET)) return;
   u32 stub=KBootStubOld;

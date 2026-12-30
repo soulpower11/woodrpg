@@ -64,6 +64,10 @@ ReadBootloader_table:
 	sub	r5, #1
 	bne	ReadBootloader_table
 
+.ifdef HOMEBREW
+	mov	r5, #0			@ sum
+	mov	r11, r5
+.endif
 	mov	r0, #0
 	ldr	r7, Header
 	mov	r1, r7
@@ -75,10 +79,29 @@ ReadBootloader_part:
 	ldr	r0, [r4]
 	ldr	r1, [r4, #8]
 	ldr	r2, [r4, #12]
+.ifdef HOMEBREW
+	lsr	r3, r2, #22		@ 4 MB
+	bne	turn_off
+.endif
 	mov	r3, #0x80
 	lsl	r3, #2	@ 0x200
 ReadBootloader_loop:
 	bl	cardReadSector
+.ifdef HOMEBREW
+	@ a program can have written to the card, so look if this is still the right file
+	push	{r0-r3}
+	mov	r0, r11
+	mov	r2, #1
+ReadBootloader_sum:
+	ldmia	r1!, {r4}
+	ror	r0, r2
+	add	r0, r4
+	sub	r3, #4
+	bgt	ReadBootloader_sum
+	mov	r11, r0
+	pop	{r0-r3}
+	add	r4, r7, r6
+.endif
 	add	r0, r3
 	add	r1, r3
 	sub	r2, r3
@@ -87,6 +110,11 @@ ReadBootloader_loop:
 	cmp	r6, #0x30
 	beq	ReadBootloader_part
 
+.ifdef HOMEBREW
+	ldr	r0, fileSum
+	cmp	r0, r11
+	bne	turn_off
+.endif
 	ldr	r0, arm9LockAddr2
 	ldr	r1, [r7, #0x24]
 	str	r1, [r0]
@@ -99,3 +127,26 @@ ReadBootloader_clear:
 	sub	r3, #4
 	bgt	ReadBootloader_clear
 	swi	0
+
+.ifdef HOMEBREW
+	@ better than a crash with a black screen
+turn_off:
+	ldr	r3, SPI_CNT
+	ldr	r1, spi_start
+	mov	r2, #0
+	bl	spi_write
+	ldr	r1, spi_end
+	mov	r2, #0x40
+	bl	spi_write
+turn_off_wait:
+	b	turn_off_wait
+	.thumb_func
+spi_write:
+	strh	r1, [r3]
+	strh	r2, [r3, #2]
+spi_wait:
+	ldrh	r0, [r3]
+	lsl	r0, #24
+	bmi	spi_wait
+	bx	lr
+.endif

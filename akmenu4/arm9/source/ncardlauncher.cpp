@@ -38,6 +38,7 @@
 #define SFN_NCARD_RECORD "fat0:/DSYSTEM/LASTSAVE.SDB" //the same file as in XMenu, so both can be used
 #define SFN_NCARD_RESCUE "fat0:/__rpg/lastsave.sav"
 #define SFN_NCARD_OLD    "fat0:/__rpg/oldsave.sav" //the last save of 4 Mbit before it was replaced
+#define SFN_NCARD_MENU   "fat0:/__rpg/menucopy.bin" //the boot file for homebrew, see menuCopy()
 #define SFN_NCARD_BANKS  "fat0:/DSYSTEM/SAVETYPE.SDB" //list of XMenu, the banks are in it
 
 static char errorStep='-';
@@ -1328,6 +1329,119 @@ TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE
   *(u32*)KNCardParamSave=chip;
   *(TNCardBanks*)KNCardParamBanks=banks;
   return ELaunchRomOk;
+}
+
+//---- the way back from homebrew
+
+// Copy of the boot file in blocks of the chip which have nothing else. A homebrew can write files, and the driver moves a complete block
+// then. If a part of the boot file is in it, the table does not fit any more. This file is only written after an update of Wood
+static bool menuCopy(const char* aName,u32 aSize,u32* aParts,u32& aCount)
+{
+  const u32 block=ncardBlockSize(),per=block/KNCardPart,need=(aSize+block-1)/block;
+  CBuffer<u8> data(block),old(block);
+  int f=data&&old?open(SFN_NCARD_MENU,O_RDWR|O_CREAT,0666):-1;
+  if(f<0) return false;
+  u32 places[KMenuParts]; //numbers of parts in the file
+  u32 found=0;
+  CBuffer<u32> sectors(4*KMenuParts);
+  for(u32 pass=0;sectors&&pass<5&&found<need;++pass)
+  {
+    struct stat st;
+    if(fsync(f)||fstat(f,&st)||(u32)st.st_size>4*KMenuParts*KNCardPart) break;
+    const u32 size=(need+pass)*block;
+    if(pass&&(u32)st.st_size<size) //more space, until there are enough complete blocks in it
+    {
+      u64 total,used,space;
+      if(size>4*KMenuParts*KNCardPart||!getDiskSpaceInfo("fat0:/",total,used,space)||space<(u64)(size-st.st_size)+0x100000) break;
+      if(lseek(f,size,SEEK_SET)!=(off_t)size||fsync(f)) break;
+    }
+    u32 count=0;
+    found=0;
+    if(!findParts(SFN_NCARD_MENU,sectors,count)) continue;
+    for(u32 ii=0;ii+per<=count&&found<need;)
+    {
+      bool res=ncardBlockStart(sectors[ii]);
+      for(u32 jj=1;res&&jj<per;++jj) res=sectors[ii+jj]==sectors[ii]+jj*(KNCardPart/512);
+      if(res) places[found++]=ii;
+      ii+=res?per:1;
+    }
+  }
+  int from=found==need?open(aName,O_RDONLY):-1;
+  bool res=from>=0;
+  for(u32 ii=0;res&&ii<need;++ii)
+  {
+    const off_t place=places[ii]*KNCardPart;
+    const u32 size=ii+1<need?block:aSize-ii*block;
+    memset(data,0xff,block);
+    res=read(from,data,size)==(ssize_t)size;
+    if(res&&(lseek(f,place,SEEK_SET)!=place||read(f,old,block)!=(ssize_t)block||memcmp(data,old,block)))
+    {
+      res=lseek(f,place,SEEK_SET)==place&&write(f,data,block)==(ssize_t)block&&!fsync(f)
+        &&lseek(f,place,SEEK_SET)==place&&read(f,old,block)==(ssize_t)block&&!memcmp(data,old,block);
+    }
+  }
+  if(from>=0) close(from);
+  if(close(f)) res=false;
+  if(!res) return false;
+  aCount=(aSize+KNCardPart-1)/KNCardPart;
+  for(u32 ii=0;ii<aCount;++ii) aParts[ii]=sectors[places[ii/per]+ii%per];
+  return ncardFlush();
+}
+
+// The same as in bootloader.s: arm9 and arm7 as they are read, in sectors
+static bool menuSum(const char* aName,u32& aSum)
+{
+  int f=open(aName,O_RDONLY);
+  if(f<0) return false;
+  u32 header[16],data[128];
+  bool res=read(f,header,sizeof(header))==(ssize_t)sizeof(header);
+  aSum=0;
+  for(u32 ii=8;res&&ii<16;ii+=4) //offset, start, target, size
+  {
+    res=lseek(f,header[ii],SEEK_SET)==(off_t)header[ii];
+    for(s32 rest=header[ii+3];res&&rest>0;rest-=sizeof(data))
+    {
+      memset(data,0xff,sizeof(data));
+      res=read(f,data,sizeof(data))>0;
+      for(u32 jj=0;res&&jj<128;++jj) aSum=((aSum>>1)|(aSum<<31))+data[jj];
+    }
+  }
+  close(f);
+  return res;
+}
+
+void NCardHomebrew(void)
+{
+  enum {KHidden=2}; //see writeTables()
+  *(u32*)KNCardParamMenu=0;
+#if !defined(NCARD_READONLY)
+  const char* name=findWoodFile(SFN_KERNEL,SFN_KERNEL_SECOND);
+  struct stat st;
+  u32 sum,count=0,sectors[KMenuParts],parts[KMenuParts];
+  if(!name||stat(name,&st)||!st.st_size||st.st_size>(KMenuParts-KHidden)*KNCardPart||!menuSum(name,sum)) return;
+  // Without space for the copy it works too, as long as the homebrew writes nothing near the boot file
+  if(!menuCopy(name,st.st_size,sectors,count)&&!findParts(name,sectors,count)) return;
+  bool same=false;
+  memset(parts,0,sizeof(parts));
+  for(u32 pass=0;pass<4&&!same;++pass) //to look up a place can finish a write
+  {
+    same=true;
+    for(u32 ii=0;ii<count;++ii)
+    {
+      u32 address;
+      if(!ncardAddress(sectors[ii],&address)) return;
+      if(address!=parts[ii+KHidden]) same=false;
+      parts[ii+KHidden]=address;
+    }
+  }
+  if(!same) return;
+  for(u32 ii=0;ii<KHidden;++ii) parts[ii]=parts[KHidden];
+  ncardKeepMenu(NULL,0);
+  const u32 slot=ncardPublish(parts,count+KHidden);
+  if(!slot||ncardFault()) return;
+  *(u32*)KNCardParamSum=sum;
+  *(u32*)KNCardParamMenu=slot+KHidden;
+#endif
 }
 
 #endif

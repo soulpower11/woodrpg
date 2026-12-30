@@ -36,6 +36,7 @@ TLaunchResult NCardCheck(const std::string& aRom,const std::string& aSave,SAVE_T
 // Save to the card, table for the game and for Wood (aReset: way back from the game, aMenu: in-game menu, only with aReset. aStates: with save states). No file may be written after this
 void NCardLoading(void); //the same picture as in the loader, for a game that starts again
 std::string NCardErrorCode(void); //for ELaunchCardError: the step, and the blocks for tables
+void NCardHomebrew(void); //table for Wood, so a homebrew can go back to the menu
 TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE_TYPE aType,bool aReset,bool aMenu,bool aStates,u32 aCheatOffset,u32 aCheatSize); //offset and size: the game in usrcheat.dat, as in SRtsInfo
 
 #endif

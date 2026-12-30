@@ -1065,6 +1065,7 @@ void CDsiPatcher::PatchFlashCardCheck3(void)
 #if defined(_STORAGE_ncard)
 u32 CPatcher::iSlots[2]={0,0};
 u32 CPatcher::iMenuSlot=0;
+u32 CPatcher::iMenuSum=0;
 
 // Games have the memory of the driver for the card up to the code for arm7, or up to the code against protections (0x2003c00).
 // In games with two tables the reset is at the end of it

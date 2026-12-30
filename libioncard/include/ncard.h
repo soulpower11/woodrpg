@@ -31,6 +31,7 @@ enum
   KNCardParamRts=0x23fd92c,    //the same for the file of the in-game menu, 0: no menu
   KNCardParamCode=0x23fd930,   //KNCardCodeBlocks sectors: blocks of this file for the code of the game, see ncardStore()
   KNCardCodeBlocks=3,
+  KNCardParamSum=0x23fd93c,    //only for homebrew: sum of the programs in the boot file, see ReadBootloader
   KNCardBankFirst=0x400000,    //the area for banks
   KNCardBankEnd=0x600000
 };

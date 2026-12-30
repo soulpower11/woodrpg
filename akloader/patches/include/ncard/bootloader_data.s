@@ -27,3 +27,13 @@ tableCommands:
 	.word	0xdc0defa3	@ 0x08000000 and the place of the table, see InstallReset()
 	.word	0x09000000
 	.word	0x0fb40000
+.ifdef HOMEBREW
+fileSum:
+	.word	0xdc0defa5	@ see InstallExit()
+SPI_CNT:
+	.word	0x40001c0
+spi_start:
+	.word	0x8802		@ power management, one more byte follows
+spi_end:
+	.word	0x8002
+.endif

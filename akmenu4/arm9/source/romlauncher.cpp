@@ -497,6 +497,7 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
       cheatSize?cheatOffset:(!aRomInfo.saveInfo().isCheat()&&cCheatWnd::hasCheats(aFullPath))?RTS_CHEATS_OFF:0,cheatSize);
     if(ELaunchRomOk!=ready) return ready;
   }
+  else NCardHomebrew();
 #endif
   loadRom(aFullPath,saveName,flags,cheatOffset,cheatSize);
 #endif
@@ -519,6 +520,9 @@ bool openWith(const std::string& aProgram,const std::string& aFile)
 #if defined(_STORAGE_rpg)
   return false; //loader has no place for arguments
 #else
+#if defined(_STORAGE_ncard)
+  NCardHomebrew();
+#endif
   //homebrew has no save file, loader takes argument from its place
   return loadRom(aProgram,aFile,gs().homebrewreset?(PATCH_SOFT_RESET|((gs().resetHotkey<<PATCH_HOTKEY_SHIFT)&PATCH_HOTKEY_MASK)):0,0,0);
 #endif

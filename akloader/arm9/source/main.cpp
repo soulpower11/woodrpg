@@ -251,6 +251,7 @@ int main(void)
     CPatcher::iRtsSlot=(patchParams[0]&PATCH_RTS)?*(u32*)KNCardParamRts:0;
     if(!CPatcher::iRtsSlot) patchParams[0]&=~PATCH_RTS;
     const u32 menuSlot=*(u32*)KNCardParamMenu;
+    const u32 menuSum=*(u32*)KNCardParamSum;
     const u32 slot=*(u32*)KNCardParamSlot;
     const u32 slots[2]={slot,*(u32*)KNCardParamSlot2};
     const TNCardSave slotSave=*(TNCardSave*)KNCardParamSave;
@@ -376,7 +377,9 @@ int main(void)
 #endif
                 }
 #if defined(_STORAGE_ncard)
-                //no way back to the menu: the code for it has no space for this driver
+                CPatcher::iMenuSlot=menuSlot;
+                CPatcher::iMenuSum=menuSum;
+                if(menuSlot) patchHBExit(patchParams[0]);
 #elif defined(_STORAGE_ace3dsp)
                 patchHBExit(patchParams[0]);
 #else

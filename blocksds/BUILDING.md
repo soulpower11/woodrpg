@@ -51,7 +51,7 @@ Wood Loader. Such a release says which cards it is for, and "Latest" stays the n
 A new card needs a line in the list `CARDS` there.
 
 ## Single parts
-- Code that goes into games: `akloader/patches/build_card.sh ace3dsp` (or `r4ds`, `dstt`, `ezp`, `dspico`, `ak2`, `edge`, `cyclods`), save states:
+- Code that goes into games: `akloader/patches/build_card.sh ace3dsp` (or `r4ds`, `dstt`, `ezp`, `dspico`, `ak2`, `edge`, `cyclods`, `ncard`), save states:
   `akloader/patches/rts/build.sh`. Only needed after a change, the results are in the repository.
   `build.sh` needs the compiler of BlocksDS for the in-game menu, and `arm-none-eabi-gcc` of the system for its loader on most cards.
 - Loader: `make -C akloader/arm9 STORAGE=ace3dsp` and `make -C akloader/arm7 STORAGE=ace3dsp`.
