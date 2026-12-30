@@ -92,6 +92,8 @@ static u16 crc16(const u8* aData,u32 aSize)
   return crc;
 }
 
+static bool sameFile(const std::string& aFile,const u8* aData,u32 aSize);
+
 enum TRecord {ENone,EFound,EBroken,EReadError};
 
 static TRecord readRecord(std::string& aName)
@@ -133,6 +135,36 @@ static TRecord readRecord(std::string& aName)
   return EBroken;
 }
 
+extern "C" int libnds_disk_write(unsigned char aDrive,const void* aData,u32 aSector,u32 aCount); //also updates the cache. 0 is ok
+
+// A small file which changes often. It always has 512 bytes, so only its sector is written and neither its entry in the folder nor the
+// table of the disk: one block of the chip instead of 4 to 10
+bool NCardWriteNote(const char* aName,const std::string& aText,char aFill)
+{
+  enum {KSize=512};
+  if(aText.size()>KSize) return false;
+  ALIGN(4) u8 data[KSize],old[KSize];
+  memset(data,aFill,KSize);
+  memcpy(data,aText.data(),aText.size());
+  struct stat st;
+  int f=stat(aName,&st)||KSize!=st.st_size?-1:open(aName,O_RDONLY);
+  if(f>=0)
+  {
+    uint32_t sector=0;
+    const bool res=read(f,old,KSize)==KSize&&ELM_GetFAT(f,1,&sector)&&sector;
+    close(f);
+    if(res)
+    {
+      if(!memcmp(old,data,KSize)) return true;
+      return 0==libnds_disk_write(0,data,sector,1)&&ncardFlush()&&sameFile(aName,data,KSize);
+    }
+  }
+  f=open(aName,O_WRONLY|O_CREAT|O_TRUNC,0666);
+  if(f<0) return false;
+  const bool written=write(f,data,KSize)==KSize;
+  return !close(f)&&written&&ncardFlush();
+}
+
 static bool writeRecord(const std::string& aFile,bool aBig=false)
 {
   std::string name=aFile.substr(5); //without fat0:
@@ -143,10 +175,13 @@ static bool writeRecord(const std::string& aFile,bool aBig=false)
   for(u32 ii=0;ii<3;++ii) data.append((const char*)&crc,2);
   for(u32 ii=0;ii<3;++ii) data.append(name.c_str(),length);
   mkdir(SFN_NCARD_DIR,0777);
-  int f=open(SFN_NCARD_RECORD,O_WRONLY|O_CREAT|O_TRUNC,0666);
-  if(f<0) return false;
-  const bool written=write(f,data.data(),data.size())==(ssize_t)data.size();
-  if(close(f)||!written) return false;
+  if(!NCardWriteNote(SFN_NCARD_RECORD,data,0)) //or the name is long
+  {
+    int f=open(SFN_NCARD_RECORD,O_WRONLY|O_CREAT|O_TRUNC,0666);
+    if(f<0) return false;
+    const bool written=write(f,data.data(),data.size())==(ssize_t)data.size();
+    if(close(f)||!written) return false;
+  }
   std::string check;
   return EFound==readRecord(check)&&check==name&&ncardFlush();
 }
@@ -293,6 +328,9 @@ static u32 chipSize(u32 aSize)
 
 static bool clearRecord(void)
 {
+  struct stat st;
+  // XMenu and XuluMenu also know a sector of 0 as "nothing to do"
+  if(ncardFlush()&&!stat(SFN_NCARD_RECORD,&st)&&512==st.st_size&&NCardWriteNote(SFN_NCARD_RECORD,"",0)) return true;
   if(ncardFlush()&&!unlink(SFN_NCARD_RECORD)) return ncardFlush();
   message("Could not delete "+std::string(SFN_NCARD_RECORD+6)+".");
   return false;

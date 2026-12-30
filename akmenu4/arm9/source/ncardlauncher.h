@@ -29,6 +29,8 @@ void NCardDual(const std::string& aRom,u32 aSize); //test of a game of more than
 #if defined(NCARD_READONLY)
 void NCardTest(void); //shows what is known about the card
 #endif
+// Small file (up to 512 bytes, the rest is aFill) without much wear of the chip. false: too long, or an error
+bool NCardWriteNote(const char* aName,const std::string& aText,char aFill);
 // Can the game be started, and which size has its save. Makes the save file
 TLaunchResult NCardCheck(const std::string& aRom,const std::string& aSave,SAVE_TYPE& aType);
 // Save to the card, table for the game and for Wood (aReset: way back from the game, aMenu: in-game menu, only with aReset. aStates: with save states). No file may be written after this

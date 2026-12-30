@@ -96,6 +96,20 @@ it is "Save States" in the settings of the game (Y). "Save States" on the page P
 - If the save of the game has changed after the state was made, Load says so. The save itself is not a part of the state
 - The warning before saving can be hidden there. "Save State Warning" in the settings: until hidden, always or never
 
+## Wear of the chip
+
+A block can be erased about 100000 times or less, so Wood writes as little as possible. Erases for one round (start of the menu and of the game, the
+game saves each time), counted with an emulator, 1 GB with blocks of 256 KB, second and third round:
+
+| | Wood | XMenu 2.56 | XuluMenu (b500e2d) |
+|---|---|---|---|
+| the same small game each time | 9 | 12 | 45 |
+| two small games in turn | 10 | 11 | 57 |
+
+- `LASTSAVE.SDB` and `lastsave.ini` always have 512 bytes, so only one sector changes and not their folder and the FAT (`NCardWriteNote()`)
+- The driver does not erase a block again which it has erased since its start
+- The first start of a game with the in-game menu needs about 50 to 70 more, once
+
 ## What does not work
 
 - Games bigger than 512 MB, saves of 8 Mbit or more, and 4 Mbit if the card has no places for them. The menu shows a message

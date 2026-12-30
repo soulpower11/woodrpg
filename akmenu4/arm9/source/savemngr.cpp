@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include "savemngr.h"
+#include "ncardlauncher.h"
 #include "inifile.h"
 #include "dsrom.h"
 #include "dbgtool.h"
@@ -284,6 +285,7 @@ bool cSaveManager::saveLastInfo( const std::string & romFilename )
 #if defined(_STORAGE_ncard)
     std::string old;
     if( loadLastInfo( old ) && old == romFilename ) return true; //each write wears the chip
+    if( NCardWriteNote( SFN_LAST_SAVEINFO, "[Save Info]\r\nlastLoaded = " + romFilename + "\r\n", '\n' ) ) return true;
 #endif
     CIniFile f;
     f.SetString( "Save Info", "lastLoaded", romFilename );

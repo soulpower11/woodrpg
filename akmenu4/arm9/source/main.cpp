@@ -372,10 +372,9 @@ int main(int argc,char** argv)
         saveManager().backupSaveData();
       }
 #elif defined(_STORAGE_r4) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
-#if defined(_STORAGE_ncard)
-      if(!restart)
-#endif
+#if !defined(_STORAGE_ncard) //would wear the chip at each start
       if(!gs().autorunWithLastRom) saveManager().clearLastInfo();
+#endif
 #if defined(NCARD_READONLY)
       NCardTest();
 #elif defined(_STORAGE_ncard)

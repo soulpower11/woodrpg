@@ -27,7 +27,7 @@ u8 nrio_find_free_block(void)
 {
     u8 index = nrio_zone_free_cursor[nrio_current_zone];
     do {
-        if (nrio_free_block_table[index] == 0xff) {
+        if (nrio_free_block_table[index] == 0xff || nrio_free_block_table[index] == NRIO_BLOCK_ERASED) {
             return index;
         }
         ++index;
@@ -96,6 +96,12 @@ u8 nrio_allocate_free_block(void)
         if (nrio_free_block_table[twin] == NRIO_BLOCK_TWIN) nrio_release_block(twin);
 
     do {
+        // Wood: erased since the start of this program, so not a second time. It is not known what happened to the others
+        if (nrio_free_block_table[block] == NRIO_BLOCK_ERASED) {
+            nrio_free_block_table[block] = 0;
+            nrio_zone_free_cursor[nrio_current_zone] = block;
+            return block;
+        }
         if (nrio_free_block_table[block] == 0xff) {
             nrio_select_physical_page(block, 0);
             nrio_page_operation(NRIO_PAGE_ERASE_BLOCK);

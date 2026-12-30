@@ -13,6 +13,8 @@ u8 nrio_classify_physical_block(u8 block);
 /* Wood: a complete block with the same number as another one. The power was off after the new block was complete and before the old one
  * was erased. Only one is used; the other one is erased with the next write here, or it could come back later. */
 #define NRIO_BLOCK_TWIN 0xfb
+/* Free, and this driver has already erased it. */
+#define NRIO_BLOCK_ERASED 0xfd
 u8 nrio_find_free_block(void);
 u8 nrio_allocate_free_block(void);
 u8 nrio_check_spare_markers(void);

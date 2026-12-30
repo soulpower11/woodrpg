@@ -22,7 +22,7 @@ u32 nrio_release_block(u8 block)
     }
 
     if (nrio_retry_block_erase(block) == 0) {
-        nrio_free_block_table[block] = 0xff;
+        nrio_free_block_table[block] = NRIO_BLOCK_ERASED;
         return 0;
     }
 
