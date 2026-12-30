@@ -382,6 +382,7 @@ std::string NCardStateFile(const std::string& aRomPath,u32 aCheatOffset,u32 aChe
     u8* first=new u8[KFirst];
     memset(first,0,KFirst);
     memcpy(first,&info,512);
+    ((SRtsUndoHeader*)(first+undo))->rules=RTS_UNDO_RULES;
     ((SRtsUndoHeader*)(first+undo))->magic=RTS_UNDO_MAGIC; //no cheats, see WriteCheatUndo()
     res=write(f,first,KFirst)==(ssize_t)KFirst;
     delete[] first;
