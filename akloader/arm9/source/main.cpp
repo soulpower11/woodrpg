@@ -256,7 +256,8 @@ int main(void)
     const TNCardSave slotSave=*(TNCardSave*)KNCardParamSave;
     const TNCardBanks banks=*(TNCardBanks*)KNCardParamBanks;
     if(!menuSlot) patchParams[0]&=~PATCH_SOFT_RESET;
-    memset((void*)0x23fd900,0,0x100+2*MAX_FILENAME_LENGTH); //code for the game can be there
+    // Code for the game can be there, and it only uses empty memory. The programs which start Wood leave something in it
+    memset((void*)0x23fc000,0,0x23fda00+2*MAX_FILENAME_LENGTH-0x23fc000);
     if(banks.bank[0]) patchParams[0]=(patchParams[0]&~PATCH_SAVE_MASK)|PATCH_SD_SAVE|(10<<PATCH_SAVE_SHIFT); //4 Mbit, see PatchSDSave_Copy()
 #endif
 #elif defined(_STORAGE_ak2i)
