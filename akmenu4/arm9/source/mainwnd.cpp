@@ -819,9 +819,7 @@ void cMainWnd::setParam(void)
   _values.push_back(LANG("switches","Enable"));
   settingWnd.addSettingItem(LANG("patches","cheating system"),_values,gs().cheats);
   settingWnd.addSettingItem(LANG("patches","reset in game"),_values,gs().softreset);
-#if !defined(_STORAGE_ncard)
   settingWnd.addSettingItem(LANG("patches","homebrew reset"),_values,gs().homebrewreset);
-#endif
 #if defined(_STORAGE_ncard)
   settingWnd.addSettingItem(LANGDEF("patches","in-game menu","In-Game Menu"),_values,gs().gameMenu);
   settingWnd.addSettingItem(LANGDEF("patches","save states","Save States"),_values,gs().saveStates);
@@ -911,9 +909,10 @@ void cMainWnd::setParam(void)
   gs().resetHotkey=settingWnd.getItemSelection(3,0);
   gs().cheats=settingWnd.getItemSelection(3,1);
   gs().softreset=settingWnd.getItemSelection(3,2);
-  gs().gameMenu=settingWnd.getItemSelection(3,3);
-  gs().saveStates=settingWnd.getItemSelection(3,4);
-  gs().stateWarning=settingWnd.getItemSelection(3,5);
+  gs().homebrewreset=settingWnd.getItemSelection(3,3);
+  gs().gameMenu=settingWnd.getItemSelection(3,4);
+  gs().saveStates=settingWnd.getItemSelection(3,5);
+  gs().stateWarning=settingWnd.getItemSelection(3,6);
   if(gs().saveStates) gs().gameMenu=true; //they are in the menu
 #elif defined(_STORAGE_ace3dsp)
   gs().resetHotkey=settingWnd.getItemSelection(3,0);
