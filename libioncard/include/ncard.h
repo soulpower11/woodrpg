@@ -52,6 +52,9 @@ typedef struct
   u32 live;    //which half is in the save memory
 } TNCardBanks;
 
+// Saves of 8 and 16 Mbit use the same words, with 0 as the second one: place of the save file in the table of the game, 0, count of its pages,
+// first free place in the save memory. The code in the game is akloader/patches/ncard/pages.c
+
 typedef enum
 {
   ENCardBankData,

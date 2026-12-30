@@ -27,17 +27,19 @@
 #include <errno.h>
 #include "../../../akloader/share/kernelfile.h"
 #include "../../../akloader/patches/rts/rts.h"
+#include "../../../akloader/patches/ncard/pages.h"
 #include "statefile.h"
 
 #define SFN_NCARD_DIR    "fat0:/DSYSTEM"
 #define SFN_NCARD_RECORD "fat0:/DSYSTEM/LASTSAVE.SDB" //the same file as in XMenu, so both can be used
 #define SFN_NCARD_RESCUE "fat0:/__rpg/lastsave.sav"
 #define SFN_NCARD_OLD    "fat0:/__rpg/oldsave.sav" //the last save of 4 Mbit before it was replaced
+#define SFN_NCARD_PAGES  "fat0:/__rpg/bigsave.sav" //changed pages of a save of 8 Mbit or more, if another menu has copied them
 #define SFN_NCARD_MENU   "fat0:/__rpg/menucopy.bin" //the boot file for homebrew, see menuCopy()
 #define SFN_NCARD_BANKS  "fat0:/DSYSTEM/SAVETYPE.SDB" //list of XMenu, the banks are in it
 
 static char errorStep='-';
-enum {KMenuParts=64,KRtsParts=RTS_NCARD_PARTS,KExtraParts=KMenuParts+KRtsParts+RTS_CHEAT_PARTS}; //1 MB for the boot file, then the file of the in-game menu and cheats
+enum {KMenuParts=64,KRtsParts=RTS_NCARD_PARTS,KSaveParts=PAGES_MAX*PAGES_PAGE/KNCardPart,KExtraParts=KSaveParts+KMenuParts+KRtsParts+RTS_CHEAT_PARTS}; //save of 8 or 16 Mbit, 1 MB for the boot file, then the file of the in-game menu and cheats
 
 static TLaunchResult cardError(char aStep)
 {
@@ -460,6 +462,190 @@ static bool backup(const TRecord record,const std::string& name)
   return false;
 }
 
+static bool loadMemory(const u8* aData)
+{
+  CBuffer<u8> current(KNCardSave);
+  for(u32 ii=0;ii<4&&current;++ii)
+  {
+    if(!ncardReadSave(current)) return false;
+    if(!memcmp(aData,current,KNCardSave)) return true;
+    if(3==ii||!ncardWriteSave(aData,current)) return false;
+  }
+  return false;
+}
+
+//---- saves of 8 and 16 Mbit: the save memory has the pages which the game has changed, see pages.h
+// The record has the name of an own file, so other menus only copy the memory to it, and Wood can still use it later.
+// XuluMenu needs the name .sav and a file which is there already
+
+static bool pagesHeader(const u8* aData,u32& aCount,std::string& aName)
+{
+  u16 values[2];
+  memcpy(values,aData+16,4);
+  const char* name=(const char*)aData+PAGES_NAME;
+  aCount=values[0]*256;
+  if(memcmp(aData,PAGES_MAGIC,16)||(4096!=aCount&&PAGES_MAX!=aCount)||!memchr(name,0,PAGES_INDEX-PAGES_NAME)) return false;
+  aName=name;
+  return crc16((const u8*)name,aName.size()+1)==values[1];
+}
+
+static bool pagesRecord(void)
+{
+  std::string record;
+  return EFound==readRecord(record)&&record==SFN_NCARD_PAGES+5;
+}
+
+// One part of the save file with the changed pages. aFirst and aLast: what is different, 0 - nothing
+enum {KMergePart=32*1024};
+static bool mergedPart(int aFile,const u8* aData,u32 aCount,u32 aPos,u8* aPart,u32& aFirst,u32& aLast)
+{
+  const u32 places=PAGES_PLACES(aCount),*list=(const u32*)(aData+PAGES_INDEX)+aPos/PAGES_PAGE;
+  bool used=false;
+  aFirst=KMergePart;aLast=0;
+  for(u32 ii=0;ii<KMergePart/PAGES_PAGE;++ii) if(PAGES_VALID(list[ii],places)) used=true;
+  if(!used) return true;
+  if(lseek(aFile,aPos,SEEK_SET)!=(off_t)aPos||read(aFile,aPart,KMergePart)!=KMergePart) return false;
+  for(u32 ii=0;ii<KMergePart/PAGES_PAGE;++ii)
+  {
+    if(!PAGES_VALID(list[ii],places)) continue;
+    const u8* page=aData+PAGES_DATA(aCount)+(list[ii]&0xffff)*PAGES_PAGE;
+    if(!memcmp(aPart+ii*PAGES_PAGE,page,PAGES_PAGE)) continue;
+    memcpy(aPart+ii*PAGES_PAGE,page,PAGES_PAGE);
+    if(!aLast) aFirst=ii*PAGES_PAGE&~511;
+    aLast=((ii+1)*PAGES_PAGE+511)&~511;
+  }
+  return true;
+}
+
+// Puts the pages into the save file. After a power cut the memory still has all of them, so this can be done again. The file is only
+// checked at the end: to complete a block of the chip after each part would copy it many times
+static bool mergePages(const u8* aData,u32 aCount,const std::string& aFile)
+{
+  CBuffer<u8> part(KMergePart);
+  if(!part) return false;
+  bool res=true;
+  for(u32 pass=0;res&&pass<2;++pass)
+  {
+    int f=open(aFile.c_str(),pass?O_RDONLY:O_RDWR);
+    if(f<0) return false;
+    for(u32 pos=0;res&&pos<aCount*PAGES_PAGE;pos+=KMergePart)
+    {
+      u32 first,last;
+      res=mergedPart(f,aData,aCount,pos,part,first,last);
+      if(!res||!last) continue;
+      res=!pass&&lseek(f,pos+first,SEEK_SET)==(off_t)(pos+first)&&write(f,part+first,last-first)==(ssize_t)(last-first);
+    }
+    if(close(f)||!ncardFlush()) res=false;
+  }
+  return res;
+}
+
+static bool createPages(const std::string& aSave,u32 aSize) //makes the file as big as the chip. Empty chips have ff everywhere
+{
+  enum {KPart=32*1024};
+  CBuffer<u8> data(KPart);
+  int f=data?open(aSave.c_str(),O_RDWR|O_CREAT,0666):-1;
+  if(f<0) return false;
+  memset(data,0xff,KPart);
+  off_t pos=lseek(f,0,SEEK_END);
+  bool res=pos>=0;
+  while(res&&pos<(off_t)aSize)
+  {
+    const ssize_t part=KPart-pos%KPart;
+    res=write(f,data,part)==part;
+    pos+=part;
+  }
+  if(close(f)) res=false;
+  struct stat st;
+  return res&&!stat(aSave.c_str(),&st)&&(u32)st.st_size>=aSize&&ncardFlush();
+}
+
+static bool clearPagesFile(void) //only the header, the file is used again
+{
+  ALIGN(4) u8 data[PAGES_INDEX];
+  memset(data,0,sizeof(data));
+  int f=open(SFN_NCARD_PAGES,O_RDWR);
+  if(f<0) return false;
+  const bool res=write(f,data,sizeof(data))==(ssize_t)sizeof(data);
+  return !close(f)&&res&&ncardFlush();
+}
+
+static bool backupPages(const u8* aData,bool aMemory)
+{
+  u32 count;
+  std::string name;
+  if(!pagesHeader(aData,count,name))
+  {
+    if(!aMemory) return clearPagesFile();
+    if(!clearRecord()) return false;
+    message("The save memory of the card is empty, so the old save file was kept. Is the battery of the card empty?");
+    return true;
+  }
+  const std::string file="fat0:"+name;
+  struct stat st;
+  if(stat(file.c_str(),&st)||(u32)st.st_size<count*PAGES_PAGE)
+  {
+    // Without the old file the changed pages are not a complete save
+    if(aMemory&&(!replaceFile(SFN_NCARD_RESCUE,aData,KNCardSave,KNCardSave)||!clearRecord())) return false;
+    if(!aMemory) {unlink(SFN_NCARD_RESCUE);if(rename(SFN_NCARD_PAGES,SFN_NCARD_RESCUE)) return false;}
+    message("The save file "+name+" is missing or too small. The changes of the last game are in "+std::string(SFN_NCARD_RESCUE+6)+".");
+    return true;
+  }
+  if(mergePages(aData,count,file)) return aMemory?clearRecord():clearPagesFile();
+  message("Could not write "+name+". The save of the last game is still in the card, please restart.");
+  return false;
+}
+
+static bool pagesInFile(void)
+{
+  ALIGN(4) char data[16];
+  int f=open(SFN_NCARD_PAGES,O_RDONLY);
+  if(f<0) return false;
+  const bool res=read(f,data,16)==16&&!memcmp(data,PAGES_MAGIC,16);
+  close(f);
+  return res;
+}
+
+static bool backupPagesFile(void) //another menu has copied the memory to a file
+{
+  CBuffer<u8> data(KNCardSave);
+  if(!data) return false;
+  memset(data,0,KNCardSave);
+  int f=open(SFN_NCARD_PAGES,O_RDONLY);
+  if(f<0) return false;
+  const bool res=read(f,data,KNCardSave)>=0;
+  close(f);
+  return res&&backupPages(data,false);
+}
+
+static bool pagesInCard(const std::string& aSave,TNCardBanks& aBanks) //as saveInCard()
+{
+  u32 count;
+  std::string name;
+  CBuffer<u8> data(KNCardSave);
+  if(!pagesRecord()||!data||!readMemory(data)||!pagesHeader(data,count,name)||name!=aSave.substr(5)) return false;
+  const u32* list=(const u32*)(data+PAGES_INDEX);
+  aBanks.pages=count;
+  aBanks.live=0;
+  for(u32 ii=0;ii<count;++ii) if(PAGES_VALID(list[ii],PAGES_PLACES(count))&&aBanks.live<=(list[ii]&0xffff)) aBanks.live=(list[ii]&0xffff)+1;
+  return true;
+}
+
+static bool loadPages(const std::string& aSave,u32 aSize,TNCardBanks& aBanks) //no page has changed
+{
+  const std::string name=aSave.substr(5);
+  if(name.size()>=PAGES_INDEX-PAGES_NAME) return false;
+  aBanks.pages=aSize/PAGES_PAGE;
+  CBuffer<u8> data(KNCardSave);
+  if(!data||!ncardReadSave(data)) return false;
+  memset(data,0,PAGES_DATA(aBanks.pages));
+  const u16 values[2]={(u16)(aBanks.pages/256),crc16((const u8*)name.c_str(),name.size()+1)};
+  memcpy(data,PAGES_MAGIC,16);
+  memcpy(data+16,values,4);
+  memcpy(data+PAGES_NAME,name.c_str(),name.size()+1);
+  return createPages(SFN_NCARD_PAGES,KNCardSave)&&loadMemory(data)&&writeRecord(SFN_NCARD_PAGES);
+}
+
 static bool keepSave=false; //the save memory still has a save which was not copied
 static bool saveKept=false; //the same game starts with it, see NCardCheck()
 static TNCardBanks keptBanks;
@@ -474,11 +660,20 @@ bool NCardBackup(void)
   keepSave=saveKept=false;
   std::string name;
   const TRecord record=readRecord(name);
-  if(ENone==record) return true;
+  // Another menu can copy the memory to this file, before or just now
+  const bool pages=pagesInFile();
+  if(ENone==record&&!pages) return true;
   progressWnd().setTipText(LANG("progress window","processing save"));
   progressWnd().show();
   progressWnd().setPercent(0);
-  const bool res=backup(record,name);
+  bool res=true;
+  if(EFound==record&&name==SFN_NCARD_PAGES+5)
+  {
+    CBuffer<u8> data(KNCardSave);
+    res=data&&readMemory(data)&&backupPages(data,true);
+  }
+  else if(ENone!=record) res=backup(record,name);
+  if(res&&pages) res=backupPagesFile();
   if(progressWnd().isVisible()) progressWnd().hide();
   return res;
 }
@@ -763,6 +958,8 @@ static u32 typeSize(SAVE_TYPE aType)
     case ST_1M: return 128*1024;
     case ST_2M: return 256*1024;
     case ST_4M: return KBigSave;
+    case ST_8M: return 1024*1024;
+    case ST_16M: return 2*1024*1024;
     default: return ~0;
   }
 }
@@ -862,12 +1059,13 @@ TLaunchResult NCardCheck(const std::string& aRom,const std::string& aSave,SAVE_T
     else if(exists&&st.st_size>64*1024) aType=ST_2M;
   }
   const u32 size=typeSize(aType);
-  if(size>KBigSave) return ELaunchBigSave;
+  if(size>PAGES_MAX*PAGES_PAGE) return ELaunchBigSave;
   TNCardBanks banks;
   memset(&keptBanks,0,sizeof(keptBanks));
-  saveKept=keepSave&&size&&exists&&(u32)st.st_size>=size&&saveInCard(aSave,size>KNCardSave,keptBanks);
+  saveKept=keepSave&&size&&exists&&(u32)st.st_size>=size&&(size>KBigSave?pagesInCard(aSave,keptBanks):saveInCard(aSave,size>KNCardSave,keptBanks));
   if(saveKept) return ELaunchRomOk;
   if(!NCardBackup()) return ELaunchCancelled; //before new banks: the save of the last game can be in them
+  if(size>KBigSave) return createPages(aSave,size)?ELaunchRomOk:ELaunchNoFreeSpace;
   if(size>KNCardSave&&!findBanks(banks))
   {
     if(progressWnd().isVisible()) progressWnd().hide();
@@ -889,18 +1087,6 @@ TLaunchResult NCardCheck(const std::string& aRom,const std::string& aSave,SAVE_T
     if(!read_) return cardError('c');
   }
   return replaceFile(aSave,data,size,size)?ELaunchRomOk:ELaunchNoFreeSpace;
-}
-
-static bool loadMemory(const u8* aData)
-{
-  CBuffer<u8> current(KNCardSave);
-  for(u32 ii=0;ii<4&&current;++ii)
-  {
-    if(!ncardReadSave(current)) return false;
-    if(!memcmp(aData,current,KNCardSave)) return true;
-    if(3==ii||!ncardWriteSave(aData,current)) return false;
-  }
-  return false;
 }
 
 // One half to a bank, the other one to the save memory, its bank is empty. Often one of the halves is still in its bank
@@ -976,7 +1162,8 @@ static bool emptyParts(const std::string& aRom,u32 aFirst,u32 aEnd)
 // Returns the first part of it, 0: no space. aCount: parts of the game, gets bigger if the boot file is after them
 static u32 menuInGame(const std::string& aRom,u32* aMap,u32& aCount,u32 aMenu)
 {
-  u32 parts[KExtraParts];
+  CBuffer<u32> parts(aMenu);
+  if(!parts) return 0;
   memcpy(parts,aMap+aCount,aMenu*sizeof(u32));
   const bool two=aCount>KNCardParts;
   // The last 3 parts have to stay the same for games with two tables, see tailFits()
@@ -1090,8 +1277,9 @@ static u32 menuSettings(void)
 
 // Finds the parts of the game and writes one table, or two. aSlots: their places, the second one can be 0
 // aMenu: table with the boot file + its first part there, so a game can start Wood again without the driver. 0: not possible, or NULL
+// aSave: save file for the table too, aBase: its address in the game
 // aState: file of the in-game menu. aRts: the same as aMenu for it, aCode: see stateParts()
-static TLaunchResult writeTables(const std::string& aRom,u32* aSlots,u32* aMenu,const std::string& aState="",u32* aRts=NULL,u32* aCode=NULL,u32 aCheatOffset=0,u32 aCheatSize=0)
+static TLaunchResult writeTables(const std::string& aRom,u32* aSlots,u32* aMenu,const std::string& aState="",u32* aRts=NULL,u32* aCode=NULL,u32 aCheatOffset=0,u32 aCheatSize=0,const std::string& aSave="",u32* aBase=NULL)
 {
   enum {KHidden=2}; //the card does not show the first 32 KB of a table, only the header
   aSlots[0]=aSlots[1]=0;
@@ -1099,6 +1287,14 @@ static TLaunchResult writeTables(const std::string& aRom,u32* aSlots,u32* aMenu,
   u32 count=0;
   if(!sectors||!map) return cardError('1');
   if(!findParts(aRom,sectors,count)) return ELaunchNotAligned;
+  const u32 game=count;
+  u32 save=0;
+  if(aBase)
+  {
+    struct stat st;
+    if(stat(aSave.c_str(),&st)||st.st_size>KSaveParts*KNCardPart||!findParts(aSave,sectors+count,save)) return ELaunchNotAligned;
+    count+=save; //these places are looked up like the ones of the game
+  }
   u32 menu=0;
   if(aMenu)
   {
@@ -1147,19 +1343,27 @@ static TLaunchResult writeTables(const std::string& aRom,u32* aSlots,u32* aMenu,
   }
   if(!same) return cardError('4');
   u32 parts[KMenuParts];
+  if(menu) memcpy(parts+KHidden,map+count,menu*sizeof(u32));
+  count=game;
   const u32 tail=map[count-1];
-  u32 inGame=state?menuInGame(aRom,map,count,menu+state):0;
-  if(inGame) state=inGame+menu; //its first part
+  u32 inGame=state?menuInGame(aRom,map,count,save+menu+state):0;
+  if(inGame) state=inGame+save+menu; //its first part
   else
   {
     state=0;
-    if(menu) inGame=menuInGame(aRom,map,count,menu);
+    if(menu) inGame=menuInGame(aRom,map,count,save+menu);
+  }
+  if(aBase)
+  {
+    const u32 first=inGame?inGame:menuInGame(aRom,map,count,save);
+    if(!first||count>KNCardParts) return ELaunchBigSave; //no place for it
+    *aBase=first*KNCardPart;
+    if(inGame) inGame+=save;
   }
   if(inGame) menu=0; //no other table
   if(menu)
   {
-    for(u32 ii=0;ii<KHidden;++ii) parts[ii]=map[count];
-    memcpy(parts+KHidden,map+count,menu*sizeof(u32));
+    for(u32 ii=0;ii<KHidden;++ii) parts[ii]=parts[KHidden];
     menu+=KHidden;
   }
   // The card can have only one good place for a table. The game gets it, and it is not written at each start
@@ -1201,13 +1405,17 @@ TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE
 {
   TNCardSave chip=ENCard512K;
   if(ST_4K==aType) chip=ENCard4K;
-  else if(ST_1M==aType||ST_2M==aType||ST_4M==aType) chip=ENCard2M;
+  else if(ST_1M==aType||ST_2M==aType||ST_4M==aType||ST_8M==aType||ST_16M==aType) chip=ENCard2M;
   TNCardBanks banks;
   memset(&banks,0,sizeof(banks));
   if(saveKept) banks=keptBanks;
   else if(ST_4M==aType)
   {
     if(!loadBig(aSave,banks)) return ELaunchRestoreFail;
+  }
+  else if(typeSize(aType)>KBigSave)
+  {
+    if(!loadPages(aSave,typeSize(aType),banks)) return ELaunchRestoreFail;
   }
   else if(ST_NOSAVE!=aType&&!loadSave(aSave,typeSize(aType))) return ELaunchRestoreFail;
   u32 slots[2],menu=0,rts=0,code[KNCardCodeBlocks]={0};
@@ -1220,7 +1428,7 @@ TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE
     if(ncardFault()) return cardError('s');
     state=NCardStateFile(aRom,aCheatOffset,aCheatSize,settings);
   }
-  const TLaunchResult result=writeTables(aRom,slots,aReset?&menu:NULL,state,&rts,code,aCheatOffset,aCheatSize);
+  const TLaunchResult result=writeTables(aRom,slots,aReset?&menu:NULL,state,&rts,code,aCheatOffset,aCheatSize,aSave,typeSize(aType)>KBigSave?banks.bank:NULL);
   if(ELaunchRomOk!=result) return result;
   if(aReset&&!menu)
   {

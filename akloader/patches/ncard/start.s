@@ -1,4 +1,4 @@
-@ start of the code for saves of 4 Mbit, see bank.c. r0 - data of the call, r1 - type, r2 - sd_save.s in the game. Changes r3 only
+@ start of the code for saves of 4 Mbit and more, see bank.c and pages.c. r0 - data of the call, r1 - type, r2 - sd_save.s in the game. Changes r3 only
 	.include "fast.inc"	@ places of the functions in fast.c, made by build.sh
 	.text
 	.thumb

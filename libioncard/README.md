@@ -43,6 +43,21 @@ The memory has only 256 KB, half of it. The other half is in the flash memory, i
 - The bank of the half in the memory is empty. So after a power cut it is clear where each half is
 - The save file before the last one stays as `__rpg/oldsave.sav`
 
+## Saves of 8 and 16 Mbit (Zelda - Spirit Tracks)
+
+The save is much bigger than the memory. So it stays in its file, and the file is in the table of the game after the game. The game gets a patch
+(`akloader/patches/ncard/pages.c`): it reads the file, and the memory only gets the pages of 256 bytes which the game changes. The game never
+writes to the flash memory. Wood puts the pages into the save file at its next start.
+
+- There is room for about 240 KB of changes until Wood starts again (220 KB with 16 Mbit). After that the game gets an error for its save. To copy a
+  file in Spirit Tracks changes 33 KB
+- A page is written completely before the list has it. If the power goes off, each page is the old one or the new one, or partly written if it was
+  changed before, as in a real chip
+- The memory keeps the pages until the save file is complete, so a power cut in this time is no problem
+- If XMenu or XuluMenu starts first, it copies the memory to `__rpg/bigsave.sav`. Wood uses this file at its next start. Do not play the game in between
+  or change its save file, the changes would be put into the wrong one
+- The in-game menu does not work in Spirit Tracks, its program is too small for it. The keys for reset work
+
 ## Back to the menu from a game
 
 Works on a DSLinker with Pokemon Black 2, other games are only tested in an emulator. L+R+A+B+Down, or the keys from the settings.
@@ -115,7 +130,7 @@ game saves each time), counted with an emulator, 1 GB with blocks of 256 KB, sec
 
 ## What does not work
 
-- Saves of 8 Mbit or more (about 20 games, The Legend of Zelda - Spirit Tracks is one), and 4 Mbit if the card has no places for them. The menu shows a message
+- Saves of 64 Mbit (2 games), and 4 Mbit if the card has no places for them. The menu shows a message
 - Save states, see above
 - Homebrew needs 16 KB for its driver. Very old programs can have less, they start without files
 

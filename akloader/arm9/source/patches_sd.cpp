@@ -21,6 +21,7 @@
 #include "sd_save_bin.h"
 #if defined(_STORAGE_ncard)
 #include "ncard_bank_bin.h"
+#include "ncard_pages_bin.h"
 #endif
 #include "unprot_001_bin.h"
 #if defined(_STORAGE_ace3dsp)
@@ -1522,20 +1523,22 @@ void CPatcher::PatchSDSave10(u32 aPatchMem,s32 aPatchCalls,u32 aPatchInstruction
 TNCardBanks CPatcher::iBanks;
 u32 CPatcher::iBanksEnd=0;
 
-// Saves of 4 Mbit: the code is in the memory which other cards need to read the game, see patches/ncard/bank.c. A buffer of 2 KB
+// Saves of 4 Mbit and more: the code is in the memory which other cards need to read the game, see patches/ncard/bank.c and pages.c. A buffer of 2 KB
 // belongs to it. In Pokemon games there are 4 KB for both, up to iPatchArm7Entry
 void CPatcher::PatchBanks(void)
 {
   enum {KBuffer=2048,KState=7}; //KState: place of "state" in start.s, in words
   const u32 buffer=iPatchDMA4Entry,code=IsPokemonGame()?KMemSoftReset:(buffer+KBuffer);
-  bool found=iBanks.bank[0]&&buffer>=0x2000000&&(!IsPokemonGame()||KMemDma==buffer)&&ncard_bank_bin_size<=KBuffer; //arm7 can not use itcm
+  const u8* bin=iBanks.bank[1]?ncard_bank_bin:ncard_pages_bin;
+  const u32 size=iBanks.bank[1]?ncard_bank_bin_size:ncard_pages_bin_size;
+  bool found=iBanks.bank[0]&&buffer>=0x2000000&&(!IsPokemonGame()||KMemDma==buffer)&&size<=KBuffer; //arm7 can not use itcm
   for(const u32* ii=(const u32*)code;found&&ii<(const u32*)(code+KBuffer);++ii) if(*ii) found=false; //something else is there
   if(!found) showMsgandWait(MSGID_LOADING,MSG_ERROR_SD_COLOR);
-  memcpy((void*)code,ncard_bank_bin,ncard_bank_bin_size);
+  memcpy((void*)code,bin,size);
   u32* state=(u32*)code+KState;
   memcpy(state,&iBanks,sizeof(iBanks));
   state[4]=buffer;
-  iPatchDMA4Ptr=code+((ncard_bank_bin_size+3)&~3); //PatchRepatch() puts its lists there
+  iPatchDMA4Ptr=code+((size+3)&~3); //PatchRepatch() puts its lists there
   iBanksEnd=IsPokemonGame()?(code+KBuffer):MemoryEnd(code);
   for(u32* ii=(u32*)sd_save_bin;ii<(u32*)(sd_save_bin+sd_save_bin_size);++ii) if(0xefc0de20==*ii) *ii=code+1;
 }

@@ -259,7 +259,7 @@ int main(void)
     if(!menuSlot) patchParams[0]&=~PATCH_SOFT_RESET;
     // Code for the game can be there, and it only uses empty memory. The programs which start Wood leave something in it
     memset((void*)0x23fc000,0,0x23fda00+2*MAX_FILENAME_LENGTH-0x23fc000);
-    if(banks.bank[0]) patchParams[0]=(patchParams[0]&~PATCH_SAVE_MASK)|PATCH_SD_SAVE|(10<<PATCH_SAVE_SHIFT); //4 Mbit, see PatchSDSave_Copy()
+    if(banks.bank[0]) patchParams[0]=(patchParams[0]&~PATCH_SAVE_MASK)|PATCH_SD_SAVE|((banks.bank[1]?10:(banks.pages>4096?12:11))<<PATCH_SAVE_SHIFT); //4 Mbit and more, see PatchSDSave_Copy()
 #endif
 #elif defined(_STORAGE_ak2i)
     patchParams[0]|=PATCH_SD_SAVE;

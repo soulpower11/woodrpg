@@ -640,7 +640,7 @@ void cMainWnd::launchSelected()
         break;
       case ELaunchBigSave:
         title="N-Card";
-        text="This game needs a save of 8 Mbit or more. Such games do not work on this card.";
+        text="This game needs a save which is too big for this card.";
         break;
       case ELaunchNoBanks:
         title="N-Card";
