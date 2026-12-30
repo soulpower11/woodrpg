@@ -117,7 +117,8 @@ game saves each time), counted with an emulator, 1 GB with blocks of 256 KB, sec
 
 - `LASTSAVE.SDB` and `lastsave.ini` always have 512 bytes, so only one sector changes and not their folder and the FAT (`NCardWriteNote()`)
 - The driver does not erase a block again which it has erased since its start
-- The first start of a game with the in-game menu needs about 50 to 70 more, once
+- The file of the in-game menu is made in memory and written once and in order (`NCardStateFile()`). The first start of a game needs about 25 erases, once
+  (XMenu about 6, XuluMenu about 19), up to 45 if the blocks have 128 KB
 
 ## What does not work
 
