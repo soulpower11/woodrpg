@@ -1329,6 +1329,10 @@ void CDsPatcher::FixBugs(void)
   {
     if(IsSoftReset()||IsDMA()||Language()) PatchCOP();
   }
+  else if(0x00324c59==GameCodeAll()) //Luminous Arc 2
+  {
+    PatchLuminousArc2();
+  }
   else if(0x00414441==GameCodeAll()||0x00415041==GameCodeAll()||0x00555043==GameCodeAll()||0x004b5049==GameCodeAll()||0x00475049==GameCodeAll()) //Pokemon - Diamond Version & Pokemon - Pearl Version & Pokemon - Platinum Version & Pokemon - HeartGold Version & Pokemon - SoulSilver Version
   {
     if(IsDMA())
@@ -2098,6 +2102,25 @@ void CPatcher::FixPatch02(const u8* aPatch,u32 aSize,TFixType aType)
           *(ii+1)=0xe0801005; //add r1, r0, r5
         }
         break;
+    }
+  }
+}
+
+// The game makes its save file at the first start and shows a screen for it: 0 - fades in, 1 - waits, 2 - fades out. When the file is
+// ready the game adds 1 to this number. A card with fast saving is ready while the screen still fades in, so it gets 1 and the game
+// waits forever. The number is set to 2 now.
+void CDsPatcher::PatchLuminousArc2(void)
+{
+  NeedUncompressed();
+  static const u32 code[]={0xe59f103c,0xe5d10004,0xe2800001,0xe5c10004}; //ldr r1,xxx, ldrb r0,[r1,#4], add r0,r0,#1, strb r0,[r1,#4]
+  const u32* end=(const u32*)(__NDSHeader->arm9destination+UncompressedSize())-ArraySize(code);
+  for(const u32* ii=(const u32*)__NDSHeader->arm9destination+4;ii<=end;++ii)
+  {
+    //mov r0,#3, mov r1,#1, mov r2,#8, bl fade
+    if(0xe3a00003==ii[-4]&&0xe3a01001==ii[-3]&&0xe3a02008==ii[-2]&&0xeb==(ii[-1]>>24)&&!memcmp(ii,code,sizeof(code)))
+    {
+      PatchMem(KArm9,s32(ii+2),0xe3a00002); //mov r0,#2
+      break;
     }
   }
 }

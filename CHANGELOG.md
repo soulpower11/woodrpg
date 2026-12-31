@@ -62,6 +62,7 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
     the menu itself
   - Keys are written as in the settings of Wood: `l-r-select`
 - Fixed: Kim Possible - Kimmunicator stopped at a reset and at Exit
+- Fixed: Luminous Arc 2 stopped at "Initializing data" at the first start without a save file
 - Fixed: wrong pixels at the card icon in the menu while it flashes
 
 ## 1.65.5

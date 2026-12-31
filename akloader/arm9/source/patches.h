@@ -321,6 +321,7 @@ class CDsPatcher: public CPatcher
     void PatchCoG2(bool anEuro);
     void PatchCoG3(bool anEuro);
     void PatchCOP(void);
+    void PatchLuminousArc2(void);
     void PatchFlashCardCheck2(void);
 #if defined(WOOD162)
     bool FixAnimalCrossing(void);
