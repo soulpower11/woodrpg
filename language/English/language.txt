@@ -240,9 +240,9 @@ show hidden files = Show hidden files
 save extension = Save extension
 copy saves = Copy/Cut saves with game
 delete saves = Delete saves with game
-ask = Ask
-yes = Yes
-no = No
+ask = ask
+yes = yes
+no = no
 
 [interface settings]
 title = Interface settings
