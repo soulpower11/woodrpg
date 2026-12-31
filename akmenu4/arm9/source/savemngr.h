@@ -143,6 +143,10 @@ typedef struct SAVE_INFO_EX_T
   bool isLinkage(void) {return (flags2&SAVE_INFO_EX_LINKAGE)?true:false;};
   bool isSDSave(void) {return getState(SAVE_INFO_EX_SD_SAVE,SAVE_INFO_EX_GLOBAL_SD_SAVE,gs().sdsave,true);};
   bool isStates(void) {return 2==getStates()?gs().saveStates:(1==getStates());};
+  void setSlot(u8 value)
+  {
+    flags=(flags&~SAVE_INFO_EX_SLOT_MASK)|((value<<SAVE_INFO_EX_SLOT_SHIFT)&SAVE_INFO_EX_SLOT_MASK);
+  };
   void setStates(u8 value) //after setFlags
   {
     flags2&=~(SAVE_INFO_EX_STATES_OFF|SAVE_INFO_EX_STATES_ON);

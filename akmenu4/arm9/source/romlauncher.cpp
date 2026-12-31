@@ -286,6 +286,9 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
 #if defined(_STORAGE_r4) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
     saveName=cSaveManager::generateSaveName(aFullPath,aRomInfo.saveInfo().getSlot());
 #endif
+#if defined(_STORAGE_ace3dsp)
+    if(StatesOn(aFullPath,aRomInfo)) WriteStateBackup(aFullPath,saveName); //before the save gets the date of today
+#endif
     if(isBigSave)
     {
       isBigSave=cSaveManager::initializeSaveFile(aFullPath,aRomInfo.saveInfo().getSlot(),bigSaveSize);

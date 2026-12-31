@@ -1,5 +1,5 @@
 /*
-    saveswnd - window for the backups of the saves of a game
+    saveswnd - window for the save slots of a game and their backups
 
     This program is free software: you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -11,15 +11,27 @@
 #define __SAVESWND_H__
 
 #include <string>
-#include <vector>
 #include "ui/form.h"
 #include "ui/button.h"
 #include "ui/spinbox.h"
-#include "ui/statictext.h"
-#include "ui/listview.h"
 #include "ui/formdesc.h"
 
-// Backups of the saves of a game: back up, restore, copy to other slot, rename
+// Button at the end of a row, in the colors of the settings
+class cRowButton: public akui::cButton
+{
+  public:
+    cRowButton(void);
+    void setRow(u32 aRow) {_row=aRow;}
+    void setSelected(bool aSelected) {_selected=aSelected;}
+    void draw();
+    akui::Signal1<u32> rowClicked;
+  protected:
+    void onClick(void) {rowClicked(_row);}
+    u32 _row;
+    bool _selected;
+};
+
+// Slots, back up, restore, copy to other slot
 class cSavesWnd: public akui::cForm
 {
   public:
@@ -30,36 +42,52 @@ class cSavesWnd: public akui::cForm
     bool process(const akui::cMessage& msg);
     cWindow& loadAppearance(const std::string& aFileName);
     bool changed(void) const {return _changed;} // files are new or have other names
+    akui::Signal1<u8> used; // other slot for the game
   protected:
-    enum {ENoBackup=-1,ERename=-2};
-    void initButton(akui::cButton& aButton,const std::string& aText);
-    void fillSlots(void);
-    void fillList(void);
-    void showSlot(akui::cSpinBox* aItem);
-    void showButtons(u32 aRow);
-    int selected(void); // number of the backup, 0 is the one of save states
-    bool replace(const std::string& aSource,const std::string& aDest,const std::string& aQuestion);
-    std::string slotName(u8 aSlot);
-    std::string title(void);
-    void onBackup(void);
-    void onRestore(void);
-    void onCopy(void);
-    void onClose(void);
+    enum TPage {ESlots,EBackup,ERestore,ECopy};
+    enum {ERows=5,ENoRow=-1,ERename=-2};
+    struct SRow
+    {
+      std::string name,text;
+      int id; // slot or number of the backup, 0 is the old save
+      bool button;
+    };
+    void initButton(akui::cButton& aButton,const std::string& aText,const std::string& aFile);
+    void placeButtons(void);
+    void addRow(const std::string& aName,const std::string& aText,int aId,const std::string& aButton);
+    void fillTitles(void);
+    void fillRows(void);
+    void showPage(TPage aPage);
+    void selectRow(int aRow);
+    void move(int aStep);
+    void onTitle(akui::cSpinBox* aItem);
     void onRow(u32 aRow);
+    void onAction(void);
+    void onX(void);
+    void onY(void);
+    void onBack(void);
+    std::string save(u8 aSlot);
+    std::string title(void);
+    std::string date(const std::string& aFile);
+    bool ask(const std::string& aText);
+    void done(bool aResult,const std::string& aFile);
   protected:
-    akui::cButton _buttonBackup;
-    akui::cButton _buttonRestore;
+    akui::cSpinBox _pages;
+    cRowButton _rowButtons[ERows];
+    akui::cButton _buttonBack;
+    akui::cButton _buttonX;
     akui::cButton _buttonCopy;
-    akui::cButton _buttonClose;
-    akui::cStaticText _slotLabel;
-    akui::cSpinBox _slots;
-    akui::cListView _list;
+    akui::cButton _buttonY;
     akui::cFormDesc _renderDesc;
-    std::vector<int> _rows;
+    akui::cFormDesc _titleDesc;
+    SRow _rows[ERows];
+    int _count;
+    int _row;
+    TPage _page;
     std::string _game;
-    std::string _save;
-    std::string _saveDate;
-    u8 _slot;
+    u8 _slot; // selected
+    u8 _used; // the game starts with it
+    bool _oldNames;
     bool _changed;
     bool _filling;
 };

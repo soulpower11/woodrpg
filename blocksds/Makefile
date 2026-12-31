@@ -39,7 +39,7 @@ OBJ9	:= $(addprefix $(B)/9/,$(notdir $(CPP9:=.o) $(C9:=.o) $(S9:=.o) $(BIN9:=.o)
 HDR9	:= $(addprefix $(B)/bin/,$(notdir $(BIN9:.bin=_bin.h)))
 ARCH9	:= -mthumb -mcpu=arm946e-s+nofp
 FLAGS9	:= $(ARCH9) -DARM9 $(COMMON) -I$(B)/bin -I$(M9)/source -I$(M9)/source/ui -I$(M9)/source/font -I$(TOP)/akmenu4/share -I$(IO)/include $(if $(SCDS),-I$(SCDS)/include)
-WRAPS	:= $(foreach f,open stat opendir unlink mkdir rename dldiGetInternal,-Wl,--wrap=$(f))
+WRAPS	:= $(foreach f,open stat opendir unlink mkdir rename utime dldiGetInternal,-Wl,--wrap=$(f))
 
 # ---- arm7
 CPP7	:= $(TOP)/akmenu4/arm7/source/main.cpp

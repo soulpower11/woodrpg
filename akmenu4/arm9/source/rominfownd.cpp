@@ -31,6 +31,8 @@
 #include "gbaloader.h"
 #include "cheatwnd.h"
 #include "saveswnd.h"
+#include "savefiles.h"
+#include "statefile.h"
 #include "ui/binaryfind.h"
 
 using namespace akui;
@@ -42,8 +44,7 @@ _buttonSaveType(0,0,76,18,this,"\x04 Save Type"),
 _buttonFlash(0,0,46,18,this,"\x03 to NOR"),
 _buttonCopy(0,0,46,18,this,"\x05 to RAM"),
 _buttonCheats(0,0,46,18,this,"\x03 Cheats"),
-_settingWnd(NULL),
-_saves(NULL),
+_buttonSaves(0,0,46,18,this,"\x05 Saves"),
 _cheatRow(0),
 _savesChanged(false)
 {
@@ -111,6 +112,14 @@ _savesChanged(false)
 
     _buttonCopy.setRelativePosition( cPoint(nextButtonX, buttonY) );
 
+    _buttonSaves.setStyle( cButton::press );
+    _buttonSaves.setText( "\x05 " + LANG( "saves", "title" ) );
+    _buttonSaves.setTextColor( uis().buttonTextColor );
+    _buttonSaves.loadAppearance( SFN_BUTTON3 );
+    _buttonSaves.clicked.connect( this, &cRomInfoWnd::pressSaves );
+    addChildWindow( &_buttonSaves );
+    _buttonSaves.hide();
+
     loadAppearance( "" );
     arrangeChildren();
 }
@@ -129,9 +138,9 @@ void cRomInfoWnd::draw()
     gdi().textOutRect( position().x + 48, position().y + 22, size().x - 40, 40, _romInfoText.c_str(), selectedEngine() );
 
     gdi().textOutRect( position().x + 8, position().y + 64 , size().x - 8, 40, _filenameText.c_str(), selectedEngine() );
-    gdi().textOutRect( position().x + 8, position().y + 64 + 14, size().x - 8, 40, _fileDateText.c_str(), selectedEngine() );
-    gdi().textOutRect( position().x + 8, position().y + 64 + 14 + 14, size().x - 8, 40, _fileSizeText.c_str(), selectedEngine() );
-    gdi().textOutRect( position().x + 8, position().y + 64 + 14 + 14 + 14, size().x - 8, 40, _saveTypeText.c_str(), selectedEngine() );
+    gdi().textOutRect( position().x + 8, position().y + 64 + 14, size().x - 8, 40, (_slotText.empty() ? _fileDateText : _fileSizeText).c_str(), selectedEngine() );
+    gdi().textOutRect( position().x + 8, position().y + 64 + 14 + 14, size().x - 8, 40, (_slotText.empty() ? _fileSizeText : _saveTypeText).c_str(), selectedEngine() );
+    gdi().textOutRect( position().x + 8, position().y + 64 + 14 + 14 + 14, size().x - 8, 40, (_slotText.empty() ? _saveTypeText : _slotText).c_str(), selectedEngine() );
 
     cForm::draw();
 
@@ -181,7 +190,7 @@ bool cRomInfoWnd::processKeyMessage( const cKeyMessage & msg )
             ret = true;
             break;
         case cKeyMessage::UI_KEY_L:
-            pressCopy();
+            if(_buttonSaves.isVisible()) pressSaves(); else pressCopy();
             ret = true;
             break;
         default:
@@ -314,6 +323,10 @@ void cRomInfoWnd::setRomInfo( const DSRomInfo & romInfo )
         _buttonSaveType.show();
         _cheatRow=(gs().cheatDB&&cCheatWnd::hasCheats(_fullName))?1:0;
         if(_cheatRow) _buttonCheats.show();
+        _buttonSaves.show();
+        _buttonOK.loadAppearance( SFN_BUTTON2 );
+        showSlot();
+        placeButtons();
     }
     else if(_romInfo.isGbaRom())
     {
@@ -327,11 +340,6 @@ void cRomInfoWnd::setRomInfo( const DSRomInfo & romInfo )
 const DSRomInfo & cRomInfoWnd::getRomInfo()
 {
     return _romInfo;
-}
-
-void cRomInfoWnd::setSaves(const std::vector<std::string>* saves)
-{
-  _saves=saves;
 }
 
 void cRomInfoWnd::onOK()
@@ -356,9 +364,8 @@ void cRomInfoWnd::onShow()
 #define ITEM_CHEATS       1,0
 #define ITEM_SOFTRESET    1,_cheatRow+0
 #define ITEM_SDSAVE       1,_cheatRow+1
-#define ITEM_SAVESLOT     1,_cheatRow+2
-#define ITEM_ICON         1,_cheatRow+3
-#define ITEM_LANGUAGE     1,_cheatRow+4
+#define ITEM_ICON         1,_cheatRow+2
+#define ITEM_LANGUAGE     1,_cheatRow+3
 #elif defined(_STORAGE_ace3dsp)
 #define ITEM_SAVETYPE     0,0
 #define ITEM_LINKAGE      0,1
@@ -367,9 +374,8 @@ void cRomInfoWnd::onShow()
 #define ITEM_CHEATS       1,0
 #define ITEM_SOFTRESET    1,_cheatRow+0
 #define ITEM_STATES       1,_cheatRow+1
-#define ITEM_SAVESLOT     1,_cheatRow+2
-#define ITEM_ICON         1,_cheatRow+3
-#define ITEM_LANGUAGE     1,_cheatRow+4
+#define ITEM_ICON         1,_cheatRow+2
+#define ITEM_LANGUAGE     1,_cheatRow+3
 #elif defined(_STORAGE_r4) || defined(_STORAGE_r4idsn)
 #define ITEM_SAVETYPE     0,0
 #define ITEM_LINKAGE      0,1
@@ -377,9 +383,8 @@ void cRomInfoWnd::onShow()
 
 #define ITEM_CHEATS       1,0
 #define ITEM_SOFTRESET    1,_cheatRow+0
-#define ITEM_SAVESLOT     1,_cheatRow+1
-#define ITEM_ICON         1,_cheatRow+2
-#define ITEM_LANGUAGE     1,_cheatRow+3
+#define ITEM_ICON         1,_cheatRow+1
+#define ITEM_LANGUAGE     1,_cheatRow+2
 #elif defined(_STORAGE_ak2i)
 #define ITEM_SAVETYPE     0,0
 #define ITEM_DOWNLOADPLAY 0,1
@@ -390,9 +395,8 @@ void cRomInfoWnd::onShow()
 
 #define ITEM_CHEATS       1,0
 #define ITEM_SOFTRESET    1,_cheatRow+0
-#define ITEM_SAVESLOT     1,_cheatRow+1
-#define ITEM_ICON         1,_cheatRow+2
-#define ITEM_LANGUAGE     1,_cheatRow+3
+#define ITEM_ICON         1,_cheatRow+1
+#define ITEM_LANGUAGE     1,_cheatRow+2
 #endif
 
 void cRomInfoWnd::pressSaveType(void)
@@ -477,10 +481,6 @@ void cRomInfoWnd::pressSaveType(void)
 #endif
 
     _values.clear();
-    for(size_t ii=0;ii<4;++ii) _values.push_back(SlotName(ii,true));
-    settingWnd.addSettingItem( LANG("save type", "save slot" ), _values, _romInfo.saveInfo().getSlot() );
-
-    _values.clear();
     _values.push_back( LANG("icon", "transparent" ) );
     _values.push_back( LANG("icon", "as is" ) );
     _values.push_back( LANG("icon", "firmware" ) );
@@ -496,11 +496,7 @@ void cRomInfoWnd::pressSaveType(void)
     _values.push_back( LANG("language", "es" ) );
     settingWnd.addSettingItem( LANG("language", "text" ), _values, _romInfo.saveInfo().getLanguage() );
 
-    _settingWnd = &settingWnd;
-    settingWnd.addYButton(LANG("saves","title"),this,&cRomInfoWnd::pressSaves);
-
     u32 ret = settingWnd.doModal();
-    _settingWnd = NULL;
     if( ID_CANCEL == ret )
         return;
 
@@ -522,7 +518,7 @@ void cRomInfoWnd::pressSaveType(void)
 #endif
       settingWnd.getItemSelection(ITEM_SOFTRESET),
       _cheatRow?settingWnd.getItemSelection(ITEM_CHEATS):_romInfo.saveInfo().getCheat(),
-      settingWnd.getItemSelection(ITEM_SAVESLOT),
+      _romInfo.saveInfo().getSlot(),
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)
       settingWnd.getItemSelection(ITEM_DMA),
       settingWnd.getItemSelection(ITEM_PROTECTION),
@@ -546,23 +542,41 @@ void cRomInfoWnd::pressSaveType(void)
     saveManager().updateCustomSaveList( _romInfo.saveInfo() );
 }
 
-std::string cRomInfoWnd::SlotName(u8 slot,bool mark)
-{
-  std::string name;
-  if(slot) name='0'+slot;
-  else name=LANG("save type","default");
-  if(mark&&SlotExists(slot)) name+="*";
-  return name;
-}
-
 void cRomInfoWnd::pressSaves(void)
 {
-  if(!_settingWnd) return;
-  cSavesWnd savesWnd(_fullName,_settingWnd->getItemSelection(ITEM_SAVESLOT));
+  WriteStateBackup(_fullName,cSaveManager::generateSaveName(_fullName,_romInfo.saveInfo().getSlot()));
+  cSavesWnd savesWnd(_fullName,_romInfo.saveInfo().getSlot());
+  savesWnd.used.connect(this,&cRomInfoWnd::useSlot);
   savesWnd.doModal();
-  if(!savesWnd.changed()) return;
-  _saves=NULL; // look at the card from now on
-  _savesChanged=true;
+  if(savesWnd.changed()) _savesChanged=true;
+  showSlot();
+}
+
+void cRomInfoWnd::useSlot(u8 aSlot)
+{
+  _romInfo.saveInfo().setSlot(aSlot);
+  saveManager().updateCustomSaveList(_romInfo.saveInfo());
+}
+
+void cRomInfoWnd::showSlot(void)
+{
+  const u8 slot=_romInfo.saveInfo().getSlot();
+  const std::string date=FileDate(cSaveManager::generateSaveName(_fullName,slot));
+  _slotText=formatString(LANG("saves","info").c_str(),slot+1,(date.empty()?LANG("saves","none"):date).c_str());
+}
+
+// Four buttons have to fit
+void cRomInfoWnd::placeButtons(void)
+{
+  cButton* buttons[]={&_buttonOK,&_buttonCheats,&_buttonSaveType,&_buttonSaves};
+  s32 x=size().x-1;
+  for(size_t ii=0;ii<sizeof(buttons)/sizeof(buttons[0]);++ii)
+  {
+    if(!buttons[ii]->isVisible()) continue;
+    x-=buttons[ii]->size().x+3;
+    buttons[ii]->setRelativePosition(cPoint(x,size().y-buttons[ii]->size().y-4));
+  }
+  arrangeChildren();
 }
 
 void cRomInfoWnd::pressFlash(void)
@@ -606,19 +620,4 @@ void cRomInfoWnd::addCode(void)
   {
     _saveTypeText+=formatString("v%02d",_romInfo.version());
   }
-}
-
-bool cRomInfoWnd::SlotExists(u8 slot)
-{
-  std::string save=cSaveManager::generateSaveName(_fullName,slot);
-  if(_saves)
-  {
-    if(_saves->size()&&akui::binary_find(_saves->begin(),_saves->end(),save,stringComp)!=_saves->end()) return true;
-  }
-  else
-  {
-    struct stat st;
-    if(0==stat(save.c_str(),&st)) return true;
-  }
-  return false;
 }

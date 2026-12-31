@@ -51,10 +51,6 @@ public:
 
     const DSRomInfo & getRomInfo();
 
-    void setSaves(const std::vector<std::string>* saves);
-
-    bool SlotExists(u8 slot);
-
     bool savesChanged(void) {return _savesChanged;}
 
     static void showCheats(const std::string& aFileName);
@@ -73,7 +69,11 @@ protected:
 
     void pressSaves(void);
 
-    std::string SlotName(u8 slot,bool mark);
+    void useSlot(u8 aSlot);
+
+    void showSlot(void);
+
+    void placeButtons(void);
 
     bool processKeyMessage( const akui::cKeyMessage & msg );
 
@@ -93,6 +93,8 @@ protected:
 
     akui::cButton _buttonCheats;
 
+    akui::cButton _buttonSaves;
+
     akui::cFormDesc _renderDesc;
 
     DSRomInfo _romInfo;
@@ -107,13 +109,11 @@ protected:
 
     std::string _saveTypeText;
 
+    std::string _slotText; // slot and date, for games
+
     std::string _fullName;
 
     u32 _size;
-
-    cSettingWnd* _settingWnd;
-
-    const std::vector<std::string>* _saves;
 
     bool _savesChanged; // files of the game are new or have other names
 

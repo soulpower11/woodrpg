@@ -44,6 +44,8 @@ public:
 
     cWindow& loadAppearance(const std::string& aFileName );
 
+    size_t items() const { return _items.size(); }
+
     u32 selectedItemId() { return _selectedItemId; }
 
     void selectItem( u32 id );

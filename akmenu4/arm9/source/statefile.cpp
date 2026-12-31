@@ -9,6 +9,7 @@
 #if defined(_STORAGE_ace3dsp)
 #include "plainskin.h"
 #include "statefile.h"
+#include "savefiles.h"
 #include "cheatundo.h"
 #include "globalsettings.h"
 #include "systemfilenames.h"
@@ -370,6 +371,7 @@ static void WriteBackup(int aFile,const std::string& aSaveName)
   if(f>=0) close(f);
   delete[] buffer;
   if(!res) return;
+  CopyDate(aSaveName,aSaveName+".bak");
   memset(&gSector,0,sizeof(gSector));
   backup.pending=0;
   gSector.backup=backup;
@@ -408,7 +410,6 @@ static bool Prepare(const std::string& aName,const std::string& aRomPath,const s
   int f=open(aName.c_str(),O_RDWR|O_CREAT);
   if(f<0) return false;
   bool res=Extend(f,SaveSectors(aSaveName));
-  WriteBackup(f,aSaveName);
   const u32 sectors=res?ExtendSaves(f,aSaveName):0;
   close(f); //table of the card is written now
   if(!res) return false;
@@ -448,6 +449,17 @@ std::string StateFile(const std::string& aRomPath)
   const std::string name=StateName(aRomPath,old);
   struct stat st;
   return 0==stat(name.c_str(),&st)?name:(0==stat(old.c_str(),&st)?old:"");
+}
+
+void WriteStateBackup(const std::string& aRomPath,const std::string& aSaveName)
+{
+  if(gRestart||aSaveName.empty()) return;
+  const std::string name=StateFile(aRomPath);
+  if(name.empty()) return;
+  int f=open(name.c_str(),O_RDWR);
+  if(f<0) return;
+  WriteBackup(f,aSaveName);
+  close(f);
 }
 
 u32 StateFileNew(const std::string& aRomPath,u32 aSaveSize)

@@ -15,6 +15,7 @@
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
+#include <utime.h>
 #include <sys/stat.h>
 #include <sys/iosupport.h>
 #include "savefiles.h"
@@ -134,9 +135,18 @@ std::string FileDate(const std::string& aName)
   struct stat st;
   if(stat(aName.c_str(),&st)) return "";
   const struct tm* date=gmtime(&st.st_mtime);
-  char text[24];
-  snprintf(text,sizeof(text),"%d-%02d-%02d %02d:%02d",date->tm_year+1900,date->tm_mon+1,date->tm_mday,date->tm_hour,date->tm_min);
-  return text;
+  std::string months=LANG("saves","months")+" "; // twelve names
+  for(int ii=0;ii<date->tm_mon&&months.find(' ')!=months.npos;++ii) months.erase(0,months.find(' ')+1);
+  return formatString("%d %s %d, %02d:%02d",date->tm_mday,months.substr(0,months.find(' ')).c_str(),date->tm_year+1900,date->tm_hour,date->tm_min);
+}
+
+void CopyDate(const std::string& aSource,const std::string& aDest)
+{
+  struct stat st;
+  if(stat(aSource.c_str(),&st)) return;
+  struct utimbuf times;
+  times.actime=times.modtime=st.st_mtime;
+  utime(aDest.c_str(),&times);
 }
 
 // aSource gets the name aDest. The file which was there is only deleted if this works
@@ -161,9 +171,32 @@ static bool Swap(const std::string& aSource,const std::string& aDest)
 bool ReplaceFile(const std::string& aSource,const std::string& aDest)
 {
   const std::string part=aDest+".tmp";
-  if(copyFile(aSource,part,true)&&getFileSize(part)==getFileSize(aSource)&&Swap(part,aDest)) return true;
+  if(copyFile(aSource,part,true)&&getFileSize(part)==getFileSize(aSource))
+  {
+    CopyDate(aSource,part);
+    if(Swap(part,aDest)) return true;
+  }
   unlink(part.c_str());
   return false;
+}
+
+bool RestoreSave(const std::string& aSaveName,u32 aNumber)
+{
+  const std::string source=BackupName(aSaveName,aNumber),old=BackupName(aSaveName,0),part=aSaveName+".tmp";
+  unlink(part.c_str());
+  if(aNumber?!ReplaceFile(source,part):0!=rename(source.c_str(),part.c_str())) return false;
+  const bool replace=Exists(aSaveName);
+  bool res=!replace||Swap(aSaveName,old);
+  if(res)
+  {
+    res=0==rename(part.c_str(),aSaveName.c_str());
+    if(!res&&replace) rename(old.c_str(),aSaveName.c_str());
+  }
+  if(!res)
+  {
+    if(aNumber) unlink(part.c_str()); else rename(part.c_str(),old.c_str());
+  }
+  return res;
 }
 
 static bool Allowed(u8 aSetting,const char* aSection,const char* aTitle,const std::string& aText,u32 aStyle)

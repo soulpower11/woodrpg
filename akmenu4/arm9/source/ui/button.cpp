@@ -60,6 +60,7 @@ void cButton::draw()
 
 cWindow& cButton::loadAppearance(const std::string& aFileName )
 {
+    if( _renderDesc ) delete _renderDesc;
     _renderDesc = new cButtonDesc();
     _renderDesc->setButton( this );
     _renderDesc->loadData( aFileName );

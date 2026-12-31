@@ -38,13 +38,16 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   - Delete asks for the saves, and then for the file of the save states. Only X deletes them, A and B keep them
   - Settings "Copy/Cut saves with game" and "Delete saves with game" on the page File system settings: Ask, Yes or No. The second is for save states too
   - A file `<game>.sav` that can be the save of other game in the same folder too, is not deleted
-- Backups of saves: in the settings of a game Y opens "Saves": a list of the backups with their dates. A backs up, Y restores, X copies to other slot, Left/Right
-  changes the slot. If saves have the other ending (`.sav` or `.nds.sav`), the last line renames them
-  - Three backups for each slot, `<save file>.1.bak` to `<save file>.3.bak`.
-  - Restore has "Before a state" too: the save that was there before a save state was loaded, `<save file>.bak`
+- Save slots and backups have their own window: Y on a game, then L or "Saves". File information shows the slot in use and its date
+  - "Save slots": A uses the slot, X copies it to other one. The slots have the numbers 1 to 4 now, the names of the files are the same as before
+    (slot 2 is `<game>.nds.1.sav`)
+  - "Back up": three backups for each slot, `<save file>.1.bak` to `<save file>.3.bak`. L/R or Y changes to "Restore", X deletes a backup
+  - "Restore": the current save stays as "Old save" (`<save file>.bak`) and can be put back. A load of a save state writes it too
+  - The date is the last start of the game with this save. Backups and copies keep it
   - "Rename" is shown if the game has saves with the ending which is not selected in the settings (`.nds.sav` and `.sav`), and gives them the selected one
   - The old file is only deleted when the new one is complete
-  - New file list type "NDS/SAV/BAK" shows the backups in the list too
+- New file list types: "NDS + SAV" shows games and saves, "NDS/SAV/BAK" the backups too
+- Fixed: the save from before a save state was loaded came to the wrong slot if other slot was selected before the next start of the game
 - In-game menu:
   - Fixed: music with echo was wrong after the menu, in Zelda - Spirit Tracks there was a buzz or a loud beep
   - Fixed: games could freeze after a cheat was changed in the menu. A cheat that is turned off only puts code back now. Values such as "sword" stay until the

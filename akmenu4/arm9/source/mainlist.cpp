@@ -158,7 +158,6 @@ static bool extnameFilter( const std::vector<std::string> & extNames, std::strin
 
 bool cMainList::enterDir( const std::string & dirName )
 {
-    _saves.clear();
     if( "..." == dirName ) // select RPG or SD card
     {
         removeAllRows();
@@ -239,8 +238,6 @@ bool cMainList::enterDir( const std::string & dirName )
     associations().AddVisible( extNames );
     if( _showAllFiles || cGlobalSettings::EFilesAll == gs().fileListType )
         extNames.clear();
-    std::vector< std::string > savNames;
-    savNames.push_back( ".sav" );
 
     // insert 一堆文件, 两列，一列作为显示，一列作为真实文件名
     struct stat st;
@@ -333,15 +330,10 @@ bool cMainList::enterDir( const std::string & dirName )
                   _romInfoList.push_back( rominfo );
 
               }
-              if(extnameFilter(savNames,extName))
-              {
-                _saves.push_back(dirName+lfn);
-              }
           }
           dirclose( dir );
         }
         std::sort( _rows.begin(), _rows.end(), itemSortComp );
-        std::sort(_saves.begin(),_saves.end(),stringComp);
 
         for( size_t ii = 0; ii < _rows.size(); ++ii )
         {
@@ -717,10 +709,6 @@ bool cMainList::IsFavorites(void)
   return ("favorites:/"==_currentDir);
 }
 
-const std::vector<std::string>* cMainList::Saves(void)
-{
-  return IsFavorites()?NULL:&_saves;
-}
 
 void cMainList::SwitchShowAllFiles(void)
 {

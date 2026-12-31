@@ -8,6 +8,7 @@
 #include <nds.h>
 #include <nds/arm9/dldi.h>
 #include <fat.h>
+#include <utime.h>
 #include <string.h>
 #include <stdlib.h>
 #include <fcntl.h>
@@ -176,6 +177,13 @@ int __wrap_rename(const char* from,const char* to)
   FIXED(from,-1);
   char buffer2[MAX_FILENAME_LENGTH+8];
   return __real_rename(fixed,fixPath(to,buffer2,sizeof(buffer2)));
+}
+
+int __real_utime(const char* path,const struct utimbuf* times);
+int __wrap_utime(const char* path,const struct utimbuf* times)
+{
+  FIXED(path,-1);
+  return __real_utime(fixed,times);
 }
 
 DIR_ITER* diropen(const char* path)

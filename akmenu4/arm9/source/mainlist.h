@@ -109,7 +109,6 @@ public:
 
     void SwitchShowAllFiles(void);
 
-    const std::vector<std::string>* Saves(void);
 
 protected:
 
@@ -150,7 +149,6 @@ protected:
 
     bool _showAllFiles;
 
-    std::vector< std::string > _saves;
 
 protected:
     u32 _topCount;
