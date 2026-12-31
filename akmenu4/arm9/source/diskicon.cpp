@@ -78,12 +78,20 @@ void cDiskIcon::blink( void )
         _icon.show();
 }
 
+// The interrupt can be late when the card is busy. Then the icon would change in the middle of the picture
+static inline bool drawing( void )
+{
+    return REG_VCOUNT < 192;
+}
+
 void cDiskIcon::turnOn()
 {
+    if( drawing() ) return;
     _icon.show();
 }
 
 void cDiskIcon::turnOff()
 {
+    if( drawing() ) return;
     _icon.hide();
 }
