@@ -227,7 +227,7 @@ void cMainWnd::startMenuItemClicked( s16 i )
         struct stat st;
         stat( _mainList->getSelectedFullPath().c_str(), &st );
         if( st.st_mode & S_IFDIR ) {
-            messageBox( this, LANG("no copy dir", "title"), LANG("no copy dir", "text"), MB_YES | MB_NO );
+            messageBox( this, LANG("no copy dir", "title"), LANG("no copy dir", "text"), MB_OK );
             return;
         }
         setSrcFile( _mainList->getSelectedFullPath(), SFM_COPY );
@@ -239,7 +239,7 @@ void cMainWnd::startMenuItemClicked( s16 i )
         struct stat st;
         stat( _mainList->getSelectedFullPath().c_str(), &st );
         if( st.st_mode & S_IFDIR ) {
-            messageBox( this, LANG("no copy dir", "title"), LANG("no copy dir", "text"), MB_YES | MB_NO );
+            messageBox( this, LANG("no copy dir", "title"), LANG("no copy dir", "text"), MB_OK );
             return;
         }
         setSrcFile( _mainList->getSelectedFullPath(), SFM_CUT );
