@@ -277,6 +277,7 @@ animation = Animation
 12 hour = 12-hour clock
 sorting = Sorting
 hide extension = Hide file endings
+inverted scrolling = Inverted Touch Scrolling
 
 [gba settings]
 title = GBA settings

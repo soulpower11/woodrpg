@@ -696,6 +696,7 @@ void cMainWnd::setParam(void)
   _values.push_back(LANG("switches","Disable"));
   _values.push_back(LANG("switches","Enable"));
   settingWnd.addSettingItem(LANG("interface settings","hide extension"),_values,gs().hideExtension);
+  settingWnd.addSettingItem(LANG("interface settings","inverted scrolling"),_values,gs().invertedScrolling);
 
   //page 3: filesystem
   settingWnd.addSettingTab(LANG("file settings","title"));
@@ -796,6 +797,7 @@ void cMainWnd::setParam(void)
   gs().show12hrClock=settingWnd.getItemSelection(1,2);
   gs().sortDown=settingWnd.getItemSelection(1,3);
   gs().hideExtension=settingWnd.getItemSelection(1,4);
+  gs().invertedScrolling=settingWnd.getItemSelection(1,5);
 
   //page 3: filesystem
   gs().showHiddenFiles=settingWnd.getItemSelection(2,0);

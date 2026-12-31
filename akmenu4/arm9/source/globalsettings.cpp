@@ -56,6 +56,7 @@ cGlobalSettings::cGlobalSettings()
     saveExt=false;
     sortDown=false;
     hideExtension=false;
+    invertedScrolling=true;
     copySaves=ESavesAsk;
     deleteSaves=ESavesAsk;
     lockStartMenu=false;
@@ -152,6 +153,7 @@ void cGlobalSettings::loadSettings()
 
     sortDown=!ini.GetInt("system","sortListAlpha",1); // name of AKAIO
     hideExtension=ini.GetInt("system","hideExtension",hideExtension); // same
+    invertedScrolling=ini.GetInt("system","invertedScrolling",invertedScrolling); // same
 
     temp=ini.GetString("system","copySaves","ask");
     copySaves=(temp=="yes")?ESavesYes:((temp=="no")?ESavesNo:ESavesAsk);
@@ -210,6 +212,7 @@ bool cGlobalSettings::saveSettings()
     ini.SetString( "system", "saveext", saveExt?".sav":".nds.sav" );
     ini.SetInt("system","sortListAlpha",!sortDown);
     ini.SetInt("system","hideExtension",hideExtension);
+    ini.SetInt("system","invertedScrolling",invertedScrolling);
     ini.SetString("system","copySaves",(copySaves==ESavesYes)?"yes":((copySaves==ESavesNo)?"no":"ask"));
     ini.SetString("system","deleteSaves",(deleteSaves==ESavesYes)?"yes":((deleteSaves==ESavesNo)?"no":"ask"));
 

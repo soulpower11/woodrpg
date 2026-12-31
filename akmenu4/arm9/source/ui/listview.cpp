@@ -23,6 +23,7 @@
 #include "ui.h"
 #include "listview.h"
 #include "font.h"
+#include "globalsettings.h"
 #include <algorithm>
 #include <stdlib.h>
 //#include "gdi.h"
@@ -305,7 +306,7 @@ bool cListView::process( const cMessage & msg )
     return ret;
 }
 
-// content follows the stylus
+// positive: content goes down
 void cListView::scrollByTouch( int distance )
 {
     const int limit = std::max( (int)_rows.size() - (int)_visibleRowCount, 0 ) * _rowHeight * 16;
@@ -357,7 +358,7 @@ bool cListView::processTouchMessage( const cTouchMessage & msg )
     bool ret = false;
 
     if( msg.id() == cMessage::touchMove && isFocused() ) {
-        int distance = msg.position().y * 16;
+        int distance = msg.position().y * ( gs().invertedScrolling ? 16 : -16 );
         _scrollVelocity = ( _scrollVelocity + distance ) / 2;
         _scrollMoved = true;
         if( !_scrolling ) {

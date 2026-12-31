@@ -70,6 +70,8 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   - The in-game menu has it too
   - Letters which are not in it come from the font of the language. The name `customUnicodeFont` of AKAIO skins works too
   - Fonts can be made with `bdftopcf` without options, and the letters can be in any order
+- New setting "Inverted Touch Scrolling" on the page Interface settings. On: the list follows the stylus as on a phone, as before. Off: the other way round.
+  The name in `globalsettings.ini` is the one of AKAIO, `invertedScrolling`
 - New file list types: "NDS + SAV" shows games and saves, "NDS/SAV/BAK" the backups too
 - Fixed: the save from before a save state was loaded came to the wrong slot if other slot was selected before the next start of the game
 - In-game menu:
