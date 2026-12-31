@@ -29,6 +29,8 @@
 
 bool isSkin(const std::string& name); // folder in __rpg/ui with uisettings.ini
 
+class CIniFile;
+
 class cGlobalSettings
 {
 public:
@@ -72,7 +74,9 @@ public:
 
     void loadSettings();
     bool saveSettings();
+    bool leaveSafeMode(void);
     void updateSafeMode(void);
+    void loadListSettings(CIniFile& ini);
     void checkSkin();
     static u32 CopyBufferSize(void);
     void nextBrightness(void);

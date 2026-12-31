@@ -303,7 +303,7 @@ void cMainWnd::startButtonClicked()
         _startMenu->hide();
     }
     else {
-        if(!gs().safeMode&&!gs().lockStartMenu) _startMenu->show();
+        if(!gs().lockStartMenu&&!askSafeMode()) _startMenu->show();
     }
 }
 
@@ -491,7 +491,7 @@ bool cMainWnd::processTouchMessage( const cTouchMessage & msg )
 
 void cMainWnd::onKeyYPressed()
 {
-    if(gs().safeMode) return;
+    if(askSafeMode()) return;
 #ifdef DEBUG
     // hardware version check
     {
@@ -945,9 +945,21 @@ bool cMainWnd::gameShortcut(u32 aKey)
   return true;
 }
 
+// true: Safe Mode is on, so the key does nothing else
+bool cMainWnd::askSafeMode(void)
+{
+  if(!gs().safeMode) return false;
+  if(ID_YES!=messageBox(this,LANG("system setting","safe mode"),LANG("system setting","safe mode text"),MB_YES_NO)) return true;
+  const bool saved=gs().leaveSafeMode();
+  _mainList->setViewMode((cMainList::VIEW_MODE)gs().viewMode);
+  _mainList->reloadDir();
+  if(!saved) messageBox(this,LANG("system setting","title"),formatString("Settings were not saved.\nError %d",CIniFile::m_LastError),MB_OK);
+  return true;
+}
+
 void cMainWnd::showSettings(void)
 {
-  if(gs().safeMode) return;
+  if(askSafeMode()) return;
   u8 currentFileListType = gs().fileListType,currentShowHiddenFiles=gs().showHiddenFiles;
   const bool currentSortDown=gs().sortDown,currentHideExtension=gs().hideExtension;
   setParam();

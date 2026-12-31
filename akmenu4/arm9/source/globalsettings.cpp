@@ -112,9 +112,7 @@ void cGlobalSettings::loadSettings()
     checkSkin();
     startupFolder = ini.GetString( "system", "startupFolder", startupFolder );
     if('/'!=startupFolder[startupFolder.length()-1]) startupFolder+='/';
-    fileListType = ini.GetInt( "system", "fileListType", fileListType );
     romTrim = ini.GetInt( "system", "romTrim", romTrim );
-    showHiddenFiles = ini.GetInt( "system", "showHiddenFiles", showHiddenFiles );
     ini.GetStringVector( "system", "hiddenFileNames", hiddenFileNames, ',' );
     for( size_t ii = 0; ii < hiddenFileNames.size(); ++ii )
     {
@@ -142,8 +140,7 @@ void cGlobalSettings::loadSettings()
 
     lameboy=ini.GetInt("system","lameboy",lameboy); // only in the file, not in the menu, same as 1.36+
 
-    temp = ini.GetString( "system", "viewMode", "icon" );
-    viewMode = (temp=="list")?EViewList:((temp=="icon")?EViewIcon:((temp=="smallicon")?EViewSmall:EViewInternal));
+    loadListSettings( ini );
 
     temp = ini.GetString( "system", "slot2mode", "ask" );
     slot2mode = (temp=="gba")?ESlot2Gba:((temp=="nds")?ESlot2Nds:ESlot2Ask);
@@ -219,6 +216,23 @@ bool cGlobalSettings::saveSettings()
     bool saved=ini.SaveIniFile( SFN_GLOBAL_SETTINGS );
     updateSafeMode();
     return saved;
+}
+
+// those that are not used in Safe Mode
+void cGlobalSettings::loadListSettings(CIniFile& ini)
+{
+  fileListType=ini.GetInt("system","fileListType",fileListType);
+  showHiddenFiles=ini.GetInt("system","showHiddenFiles",showHiddenFiles);
+  const std::string temp=ini.GetString("system","viewMode","icon");
+  viewMode=(temp=="list")?EViewList:((temp=="icon")?EViewIcon:((temp=="smallicon")?EViewSmall:EViewInternal));
+}
+
+bool cGlobalSettings::leaveSafeMode(void)
+{
+  CIniFile ini(SFN_GLOBAL_SETTINGS);
+  loadListSettings(ini);
+  safeMode=false;
+  return saveSettings();
 }
 
 void cGlobalSettings::updateSafeMode(void)

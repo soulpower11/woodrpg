@@ -115,6 +115,7 @@ tab2 = Features
 [system setting]
 title = System settings
 safe mode = Safe Mode
+safe mode text = Safe Mode is on. Turn it off?
 autorun = Start last game at power on
 
 [rom info]
