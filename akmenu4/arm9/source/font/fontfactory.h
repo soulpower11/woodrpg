@@ -36,9 +36,13 @@ public:
 
     cFont & font() { return *_font; }
 
+    bool ofSkin() { if( !_font ) makeFont(); return _ofSkin; } // the skin has its own. Wood Loader makes the font here
+
 protected:
 
     cFont * _font;
+
+    bool _ofSkin;
 };
 
 typedef t_singleton< cFontFactory > fontFactory_s;

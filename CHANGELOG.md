@@ -67,6 +67,7 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   - Black (0,0,0) is transparent as before. In 32-bit pictures pixels which are more than half transparent are too. A color such as (1,1,1) stays black
   - A picture of a kind which can not be read is left out. Before it was shown as noise
 - Skins can have their own font: `font = name.pcf` in `[global settings]` of `uisettings.ini`. The file is in the folder of the skin or in `__rpg/fonts`
+  - The in-game menu has it too
   - Letters which are not in it come from the font of the language. The name `customUnicodeFont` of AKAIO skins works too
   - Fonts can be made with `bdftopcf` without options, and the letters can be in any order
 - New file list types: "NDS + SAV" shows games and saves, "NDS/SAV/BAK" the backups too

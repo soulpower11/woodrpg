@@ -15,6 +15,7 @@
 #include "systemfilenames.h"
 #include "inifile.h"
 #include "bmp15.h"
+#include "fontfactory.h"
 #include "ui.h"
 #include "../../../akloader/patches/rts/rts.h"
 #include "rts_engine_bin.h"
@@ -110,19 +111,26 @@ static bool PlainPicture(int aFile,SRtsTheme& t)
   return res;
 }
 
+static void AddFile(u32* aSum,const std::string& aName)
+{
+  struct stat st;
+  u32 known[2]={0,0};
+  if(stat(aName.c_str(),&st)==0) {known[0]=st.st_size;known[1]=st.st_mtime;}
+  Add(aSum,aName.c_str(),aName.size()+1);
+  Add(aSum,known,sizeof(known));
+}
+
 static void Content(u32* aSum)
 {
   aSum[0]=0x811c9dc5;aSum[1]=1;
   Add(aSum,rts_engine_bin,rts_engine_bin_size);
   u32 count;
   const std::string* files=ThemeFiles(count);
-  for(u32 ii=0;ii<count;++ii)
+  for(u32 ii=0;ii<count;++ii) AddFile(aSum,files[ii]);
+  if(!uis().font.empty())
   {
-    struct stat st;
-    u32 known[2]={0,0};
-    if(stat(files[ii].c_str(),&st)==0) {known[0]=st.st_size;known[1]=st.st_mtime;}
-    Add(aSum,files[ii].c_str(),files[ii].size()+1);
-    Add(aSum,known,sizeof(known));
+    AddFile(aSum,SFN_UI_CURRENT_DIRECTORY+uis().font);
+    AddFile(aSum,SFN_FONTS_DIRECTORY+uis().font);
   }
   if(!HasSkin()) Add(aSum,&KPlain,sizeof(KPlain));
   if(!aSum[0]) aSum[0]=1;
@@ -146,12 +154,41 @@ static bool WriteIndex(int aFile,u32 aSlots,u32 aSaveSectors=0)
   return Write(aFile,0,&gSector,512);
 }
 
+// The menu in the game has the font of the skin too. Its letters are a table in the engine, see font.h of patches/rts:
+// 5 signs of the buttons, which stay, then 32-126, 160-255 and the arrow down
+static void SkinFont(u8* aEngine,u32 aSize)
+{
+  enum {ESigns=5,ERows=11,ELetters=95+96+1};
+  struct SLetter {u16 width,row[ERows];};
+  static const SLetter first={10,{0x3e00,0x7f00,0xf780,0xeb80,0xeb80,0xc180,0xdd80,0x7f00,0x3e00,0,0}}; // sign of A
+  if(uis().font.empty()||!fontFactory().ofSkin()) return;
+  const u32 size=(ESigns+ELetters)*sizeof(SLetter);
+  u32 pos=0;
+  while(pos+size<=aSize&&memcmp(aEngine+pos,&first,sizeof(first))) pos+=2;
+  if(pos+size>aSize) return;
+  SLetter* letters=(SLetter*)(aEngine+pos)+ESigns;
+  u16 width,rows[16];
+  s32 base=9; // as in the font which is there. Higher letters stand lower, up to the last row
+  if(font().Rows('H',16,16,&width,rows))
+  {
+    s32 top=0;
+    while(top<16&&!rows[top]) ++top;
+    if(16-top>base) base=16-top<ERows?16-top:ERows;
+  }
+  for(u32 ii=0;ii<ELetters;++ii)
+  {
+    const u32 code=ii<95?32+ii:ii<95+96?160+ii-95:0x2193;
+    font().Rows(code,base,ERows,&letters[ii].width,letters[ii].row);
+  }
+}
+
 static bool WriteEngine(int aFile)
 {
   const u32 size=RTS_ENGINE_SECTORS*512;
   u8* buffer=new u8[size];
   memset(buffer,0,size);
   decompress(rts_engine_bin,buffer,LZ77); //packed by lz.py
+  SkinFont(buffer,size);
   const bool res=Write(aFile,RTS_ENGINE_SECTOR,buffer,size);
   delete[] buffer;
   return res;

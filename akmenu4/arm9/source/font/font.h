@@ -40,6 +40,8 @@ class cFont
   public:
     virtual void Info(const char* aString,u32* aWidth,u32* aSymbolCount)=0;
     virtual void Draw(u16* mem,s16 x,s16 y,const u8* aText,u16 color)=0;
+    // letter as rows of 16 pixels for the menu in the game, false: not changed. aBase is the row below a letter such as H
+    virtual bool Rows(u32 aCode,s32 aBase,u32 aHeight,u16* aWidth,u16* aRows) {return false;}
     virtual bool HasGlyph(u32 aCode) {return true;}
     virtual bool Load(const char* aFileName)=0;
     virtual u32 FontRAM(void);

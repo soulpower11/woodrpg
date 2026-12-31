@@ -20,6 +20,7 @@
 #include "font_pcf.h"
 #include "font_pcf_internals.h"
 #include <fcntl.h>
+#include <string.h>
 #include <unistd.h>
 
 cFontPcf::cFontPcf(): cFont(),iGlyphs(NULL),iData(NULL),iCount(0),iDataSize(0),iHeight(0),iAscent(0),iDescent(0),iPad(1),iNext(NULL)
@@ -335,6 +336,30 @@ void cFontPcf::Draw(u16* mem,s16 x,s16 y,const u8* aText,u16 color)
     };
     DrawInternal(mem,x,y,special+(code-1)*18,color,9,9,1);
   }
+}
+
+bool cFontPcf::Rows(u32 aCode,s32 aBase,u32 aHeight,u16* aWidth,u16* aRows)
+{
+  s32 index;
+  const cFontPcf* font=Search(aCode,index);
+  if(index<0) return false;
+  const SGlyph& glyph=font->iGlyphs[index];
+  const s32 width=glyph.iRight-glyph.iLeft,height=glyph.iAscent+glyph.iDescent;
+  const s32 pitch=((width+7)/8+font->iPad-1)&~(font->iPad-1);
+  *aWidth=glyph.iWidth;
+  memset(aRows,0,aHeight*sizeof(u16));
+  for(s32 y=0;y<height;++y)
+  {
+    const s32 row=aBase-glyph.iAscent+y;
+    if(row<0||row>=(s32)aHeight) continue;
+    const u8* data=font->iData+glyph.iOffset+y*pitch;
+    for(s32 x=0;x<width;++x)
+    {
+      const s32 column=glyph.iLeft+x;
+      if(column>=0&&column<16&&(data[x>>3]&(1<<(x&7)))) aRows[row]|=0x8000>>column;
+    }
+  }
+  return true;
 }
 
 #define ONE_BYTE_MASK 0x80

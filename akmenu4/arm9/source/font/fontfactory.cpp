@@ -25,7 +25,7 @@
 #include "language.h"
 #include "uisettings.h"
 
-cFontFactory::cFontFactory() : _font( NULL )
+cFontFactory::cFontFactory() : _font( NULL ), _ofSkin( false )
 {
 }
 
@@ -50,6 +50,7 @@ void cFontFactory::makeFont(void)
   {
     skin->SetNext(font);
     _font=skin;
+    _ofSkin=true;
   }
   else delete skin;
 }

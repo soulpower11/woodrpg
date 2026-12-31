@@ -40,6 +40,8 @@ class cProgressWnd
 };
 cProgressWnd& progressWnd();
 #define LANG(i,t) ""
+struct cLanguage {std::string GetString(const std::string&,const std::string&,const std::string& aDefault) {return aDefault;}};
+static inline cLanguage lang() {return cLanguage();}
 #define LANGDEF(i,t,d) ""
 
 bool getDiskSpaceInfo(const std::string& aDisk,u64& aTotal,u64& aUsed,u64& aFree);
