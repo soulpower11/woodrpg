@@ -225,6 +225,7 @@ reader = Text reader
 this file = This file
 all = All %s
 ask = Ask
+remove = Remove
 
 [text reader]
 bookmark = Bookmark

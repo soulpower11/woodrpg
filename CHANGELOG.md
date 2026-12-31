@@ -82,7 +82,8 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   - With a program for `.txt` in `associations.ini` Wood asks which one to use
 - Icons for music, pictures, video, NES, SNES, Game Boy, Game Boy Color, Mega Drive and ZIP files. Own ones in `__rpg/icons` are used first, as before
 - More than one program for a file type: one line `launcher = ` for each in `associations.ini`. A on the file opens the window "Open with"
-  - X marks a program for this file (one sheet) or for all files of its type (three sheets), then A opens it at once. X again: Wood asks
+  - X marks a program for this file (one sheet) or for all files of its type (three sheets), then A opens it at once. X again: Wood asks.
+    If other program is the one for all files, X only removes the mark of this file
   - With one program it opens at once, as before. "Open with" in the file information (Y, then Y) changes the mark
   - The marks are in `__rpg/openwith.lst`. The one of a file goes along if it is moved in the menu
   - `[gba]` works too. The expansion card is in the same list if it is inserted: play, write to NOR, load to RAM. The two buttons in the file information are gone

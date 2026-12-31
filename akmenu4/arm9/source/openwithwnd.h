@@ -59,6 +59,8 @@ class cOpenWithWnd: public akui::cForm
     enum TState {EAsk,EFile,EAll};
     TState state(size_t aItem) const;
     std::string stateText(TState aState) const;
+    TState nextState(void) const; // after X
+    bool isOtherMarked(void) const;
     void initButton(akui::cButton& aButton,const std::string& aText,const std::string& aFile);
     void select(size_t aItem);
     bool isBar(void) const {return _items.size()>ERows;}

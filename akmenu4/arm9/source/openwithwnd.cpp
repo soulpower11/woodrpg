@@ -194,6 +194,24 @@ cOpenWithWnd::TState cOpenWithWnd::state(size_t aItem) const
   return associations().Choice(_extension)==_items[aItem].id?EAll:EAsk;
 }
 
+// is there a mark at other program
+bool cOpenWithWnd::isOtherMarked(void) const
+{
+  for(size_t ii=0;ii<_items.size();++ii)
+  {
+    if(ii!=_selected&&_items[ii].starts&&EAsk!=state(ii)) return true;
+  }
+  return false;
+}
+
+// the mark of all files stays where it is, if other program has it
+cOpenWithWnd::TState cOpenWithWnd::nextState(void) const
+{
+  const TState now=state(_selected);
+  if(EAsk==now) return EFile;
+  return EFile==now&&!isOtherMarked()?EAll:EAsk;
+}
+
 std::string cOpenWithWnd::stateText(TState aState) const
 {
   if(EAll==aState) return formatString(LANG("open with","all").c_str(),_extension.c_str());
@@ -238,9 +256,9 @@ void cOpenWithWnd::select(size_t aItem)
     _rowButtons[ii].setSelected(item==_selected);
     _rowButtons[ii].show();
   }
-  // the button says what comes next: ask, this file, all files
-  const TState now=state(_selected);
-  _buttonAlways.setText("\x03 "+stateText(EAll==now?EAsk:(EFile==now?EAll:EFile)));
+  // the button says what comes next: ask, this file, all files. "Ask" is not right if other mark stays
+  const TState next=nextState();
+  _buttonAlways.setText("\x03 "+(EAsk==next&&isOtherMarked()?LANG("open with","remove"):stateText(next)));
   if(_items[_selected].starts) _buttonAlways.show(); else _buttonAlways.hide();
 }
 
@@ -254,6 +272,7 @@ void cOpenWithWnd::onAlways(void)
 {
   if(!_items[_selected].starts) return;
   const std::string& id=_items[_selected].id;
+  const TState next=nextState();
   switch(state(_selected))
   {
     case EAsk:
@@ -261,7 +280,7 @@ void cOpenWithWnd::onAlways(void)
       break;
     case EFile:
       associations().SetChoice(_fileName,"");
-      associations().SetChoice(_extension,id);
+      if(EAll==next) associations().SetChoice(_extension,id);
       break;
     case EAll:
       associations().SetChoice(_extension,"");
