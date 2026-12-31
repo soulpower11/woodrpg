@@ -725,6 +725,7 @@ void cMainWnd::setParam(void)
   settingWnd.addSettingItem(LANG("patches","homebrew reset"),_values,gs().homebrewreset);
 #if defined(_STORAGE_ace3dsp)
   settingWnd.addSettingItem(LANG("patches","rts"),_values,gs().saveStates);
+  settingWnd.setNeeds(3,4,3,2);
 #endif
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)
   settingWnd.addSettingItem(LANG("patches","dma"),_values,gs().dma);

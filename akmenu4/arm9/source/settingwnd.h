@@ -39,6 +39,8 @@ class cSettingWnd: public akui::cForm
     cWindow& loadAppearance(const std::string& aFileName);
     void addSettingTab(const std::string& text);
     void showTabWith(size_t tabId,size_t itemId); // the last page is only there while this item is on
+    // this item can only be on together with another one: a change of one changes the other. The value 2 is the global one
+    void setNeeds(size_t tabId,size_t itemId,size_t needTab,size_t needId,bool global=false,bool needGlobal=false);
     void addSettingItem(const std::string& text,const std::vector<std::string>& itemTexts,size_t defaultValue);
     ssize_t getItemSelection(size_t tabId,size_t itemId);
     void setRows(size_t rows); // not lower than with this number of items
@@ -77,6 +79,7 @@ class cSettingWnd: public akui::cForm
     void onUIKeyR(void);
     bool processKeyMessage(const akui::cKeyMessage& msg);
     void onItemChanged(akui::cSpinBox* item);
+    void onLinkChanged(akui::cSpinBox* item);
     ssize_t focusedItemId(void);
     akui::cSpinBox* focusedItem(void);
 
@@ -93,6 +96,9 @@ class cSettingWnd: public akui::cForm
     size_t _currentTab;
     size_t _maxTabSize;
     std::string _confirmMessage;
+    struct sLink {akui::cSpinBox* _item;bool _global;size_t _value;}; // _value: without the change by the other one
+    sLink _link[2]; // the item and the one which it needs
+    size_t _linkLast; // the user has changed this one, 2: the change is from here
 
     akui::cSpinBox _tabSwitcher;
     akui::cButton _buttonOK;

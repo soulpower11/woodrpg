@@ -221,6 +221,33 @@ void cSettingWnd::showTabWith(size_t tabId,size_t itemId)
   _tabs.back()._switch=items(tabId)[itemId]._item;
 }
 
+void cSettingWnd::setNeeds(size_t tabId,size_t itemId,size_t needTab,size_t needId,bool global,bool needGlobal)
+{
+  cSpinBox* const boxes[2]={items(tabId)[itemId]._item,items(needTab)[needId]._item};
+  for(size_t ii=0;ii<2;++ii)
+  {
+    _link[ii]._item=boxes[ii];
+    _link[ii]._global=ii?needGlobal:global;
+    _link[ii]._value=boxes[ii]->selectedItemId();
+    boxes[ii]->changed.connect(this,&cSettingWnd::onLinkChanged);
+  }
+  _linkLast=1;
+  onLinkChanged(boxes[1]);
+}
+
+void cSettingWnd::onLinkChanged(akui::cSpinBox* item)
+{
+  if(_linkLast>1) return;
+  const size_t index=item==_link[0]._item?0:1,other=1-index;
+  if(index!=_linkLast) _link[other]._value=_link[other]._item->selectedItemId();
+  _link[index]._value=item->selectedItemId();
+  bool on[2];
+  for(size_t ii=0;ii<2;++ii) on[ii]=2==_link[ii]._value?_link[ii]._global:_link[ii]._value;
+  _linkLast=2;
+  _link[other]._item->selectItem((on[0]&&!on[1])?other:_link[other]._value); // the item goes off, or the other one on
+  _linkLast=index;
+}
+
 void cSettingWnd::setRows(size_t rows)
 {
   _maxTabSize=rows;

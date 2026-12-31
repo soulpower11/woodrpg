@@ -125,7 +125,7 @@ There are more shortcuts, see "Help" in the START menu. The keys in the game can
 <img width="320" src="docs/images/help_shortcuts.png" alt="Help, page Shortcuts">
 
 ### Turn on the in-game menu
-START, "Settings", page "Patches": set "Real Time Save" to on. "Reset in Game" must be on too, as it is at first. It can be set for a single game too, with Y on the game. The next start of a game makes
+START, "Settings", page "Patches": set "Real Time Save" to on. "Reset in Game" goes on with it, and turning the reset off turns it off. It can be set for a single game too, with Y on the game. The next start of a game makes
 a file for its states. The keys are on the page "In-game menu", which is there from then on.
 
 <img width="320" src="docs/images/settings_igm.png" alt="Settings of the in-game menu">

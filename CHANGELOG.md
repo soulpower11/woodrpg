@@ -70,6 +70,7 @@ In-game menu:
 
 - The setting "Save States" is called "Real Time Save" now, `rts` in `globalsettings.ini`. Your setting is taken over
 - Its keys and "Ask before replacing" can be changed in the settings of Wood too, page "In-game menu". It is there while Real Time Save is on
+- "Reset in Game" off turns Real Time Save off too in the settings, and Real Time Save on turns the reset on. It does not work without it
 - Fixed: wrong music after the menu in games with echo. In Zelda - Spirit Tracks there was a buzz or a beep, and the game stopped after saving a state. Save its
   states again, old ones can have no sound
 - Fixed: games could freeze after a cheat was changed in the menu. A cheat that is turned off stops, but values such as "sword" stay until the game changes them.

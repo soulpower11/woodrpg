@@ -447,6 +447,7 @@ void cRomInfoWnd::pressSaveType(void)
     _values.push_back( LANG("switches", "Enable" ) );
     _values.push_back(formatString(LANG("switches","Global").c_str(),gs().saveStates?LANG("switches","Enable").c_str():LANG("switches","Disable").c_str()));
     settingWnd.addSettingItem( LANG("patches","rts"), _values, _romInfo.saveInfo().getStates() );
+    settingWnd.setNeeds(ITEM_STATES,ITEM_SOFTRESET,gs().saveStates,gs().softreset);
 #endif
 
 #if defined(_STORAGE_rpg)
