@@ -22,6 +22,7 @@ static u32 fontIndex(u32 c)
   if(c>=1&&c<=5) return c-1;
   if(c>=32&&c<127) return c-32+5;
   if(c>=160&&c<256) return c-160+100;
+  if(c==0x2193) return 196; //arrow down
   return '?'-32+5;
 }
 
@@ -463,8 +464,9 @@ void keysApply(SConfig* c)
 
 static void settingsWindow(void)
 {
+  // written like the keys for reset in the settings of Wood
   static const char* const names[4]={"Open menu","Quick save","Quick load","Ask before replacing"};
-  static const char* const values[4][3]={{"L+R+Select","L+R+Start","L+R+Down"},{"Select+X","off"},{"Select+Y","off"},{"on","off"}};
+  static const char* const values[4][3]={{"l-r-select","l-r-start","l-r-\xe2\x86\x93"},{"select-x","off"},{"select-y","off"},{"on","off"}};
   static const u8 counts[4]={3,2,2,2};
   static SButton b[]={{"\1 OK",KEY_A},{"\2 Cancel",KEY_B}};
   u8 v[4]={settings.menu,settings.save,settings.load,settings.ask};

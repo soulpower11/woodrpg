@@ -141,7 +141,31 @@ u8* ReadProgram(int aFile,u32 aOffset,u32 aSize,u32 aPacked,u32& aResult)
   return data;
 }
 
-// Remembers what is in the program at the places of cheats
+bool HigherAddress(const SWrite& aFirst,const SWrite& aSecond) {return aFirst.address>aSecond.address;}
+
+// Only code can be put back. The game changes its variables, what is in the file is wrong for them later.
+// Code of ARM has many commands with 0xe as the upper 4 bits. Code of THUMB does not have many small numbers, like data has
+bool IsCode(const u8* aData,u32 aSize,u32 aPos)
+{
+  const u32 pos=aPos&~3,from=pos<32?0:pos-32,to=std::min((aSize&~3),pos+36);
+  u32 all=0,arm=0,data=0;
+  for(u32 ii=from;ii<to;ii+=4)
+  {
+    u32 word;
+    memcpy(&word,aData+ii,4);
+    ++all;
+    if(0xe==(word>>28)) ++arm;
+    for(u32 jj=0;jj<2;++jj,word>>=16)
+    {
+      const u32 upper=(word>>8)&0xff;
+      if(0==upper||2==upper||3==upper||0xff==upper) ++data;
+    }
+  }
+  return arm*3>=all||data*2<=all;
+}
+
+// Remembers what is in the program at the places of cheats. The list goes from the highest address down: the menu checks the word
+// 8 bytes after each place, and the same cheat can have changed it
 void Compare(const u8* aData,u32 aStart,u32 aSize,u32 aSkip,bool anOverlay,const std::vector<SWrite>& aList,TUndo& aResult)
 {
   for(size_t ii=0;ii<aList.size()&&aResult.size()<RTS_UNDO_COUNT;++ii)
@@ -151,7 +175,7 @@ void Compare(const u8* aData,u32 aStart,u32 aSize,u32 aSkip,bool anOverlay,const
     const u32 pos=w.address-aStart;
     u32 original=0;
     memcpy(&original,aData+pos,w.width);
-    if(original==w.value) continue;
+    if(original==w.value||!IsCode(aData,aSize,pos)) continue;
     SRtsUndo u={w.address|(w.width==4?0:w.width<<28),w.value,original,w.pos,0};
     if(anOverlay)
     {
@@ -165,6 +189,25 @@ void Compare(const u8* aData,u32 aStart,u32 aSize,u32 aSkip,bool anOverlay,const
   }
 }
 
+// Two programs for the same place which the check can not tell apart: nothing is put back
+void RemoveUnclear(TUndo& aResult)
+{
+  std::vector<bool> unclear(aResult.size(),false);
+  for(size_t ii=0;ii<aResult.size();++ii)
+  {
+    const SRtsUndo& a=aResult[ii];
+    if(!(a.address&RTS_UNDO_CHECK)) continue;
+    for(size_t jj=ii+1;jj<aResult.size();++jj)
+    {
+      const SRtsUndo& b=aResult[jj];
+      if(a.address==b.address&&a.check==b.check&&a.value==b.value&&a.original!=b.original) unclear[ii]=unclear[jj]=true;
+    }
+  }
+  size_t count=0;
+  for(size_t ii=0;ii<aResult.size();++ii) if(!unclear[ii]) aResult[count++]=aResult[ii];
+  aResult.resize(count);
+}
+
 void Collect(int aRom,const std::vector<SWrite>& aList,TUndo& aResult)
 {
   u32 header[0x58/4];
@@ -172,17 +215,23 @@ void Collect(int aRom,const std::vector<SWrite>& aList,TUndo& aResult)
   const u32 offset=header[0x20/4],start=header[0x28/4],size=header[0x2c/4];
   if(start<0x02000000||size<0x4000||size>0x380000) return;
   // place of the packed end is in the parameters of the program, they are in the first part
-  u32 packed=0;
+  u32 packed=0,end=0; //end: of the program. After it are parts which are moved at the start, then variables are there
   {
     const u32 part=0x1000;
     std::vector<u32> data(part/4);
     if(Read(aRom,offset,&data[0],part))
-      for(u32 ii=8;ii+1<part/4;++ii) if(0xdec00621==data[ii]&&0x2106c0de==data[ii+1]) {if(data[ii-2]>start) packed=data[ii-2]-start;break;}
+      for(u32 ii=8;ii+1<part/4;++ii) if(0xdec00621==data[ii]&&0x2106c0de==data[ii+1]) 
+      {
+        if(data[ii-2]>start) packed=data[ii-2]-start;
+        if(data[ii-5]>start) end=data[ii-5]-start;
+        break;
+      }
   }
   u32 result;
   u8* data=ReadProgram(aRom,offset,size,packed,result);
   if(data)
   {
+    if(end&&end<result) result=end;
     Compare(data,start,result,0x800,false,aList,aResult);
     free(data);
   }
@@ -215,7 +264,7 @@ bool WriteCheatUndo(int aFile,const std::string& aRomPath,u32 aCheatOffset,u32 a
   int rom=cheats<0?-1:open(aRomPath.c_str(),O_RDONLY);
   SRtsUndoHeader key;
   memset(&key,0,sizeof(key));
-  key.magic=RTS_UNDO_MAGIC;
+  key.magic=RTS_UNDO_MAGIC;key.rules=RTS_UNDO_RULES;
   if(rom>=0)
   {
     key.cheatFile=lseek(cheats,0,SEEK_END);
@@ -246,7 +295,9 @@ bool WriteCheatUndo(int aFile,const std::string& aRomPath,u32 aCheatOffset,u32 a
   {
     std::vector<SWrite> list;
     Parse(&data[0],aCheatSize,list);
+    std::stable_sort(list.begin(),list.end(),HigherAddress);
     if(list.size()) Collect(rom,list,undo);
+    RemoveUnclear(undo);
   }
   if(cheats>=0) close(cheats);
   if(rom>=0) close(rom);
@@ -256,13 +307,25 @@ bool WriteCheatUndo(int aFile,const std::string& aRomPath,u32 aCheatOffset,u32 a
     const u32 pos=undo[ii].pos&~RTS_UNDO_ON;
     undo[ii].pos=pos|((pos+4<=data.size()&&(*(const u32*)&data[pos]>>24))?RTS_UNDO_ON:0);
   }
-  for(size_t ii=0,sector=0;ii<undo.size();ii+=RTS_UNDO_IN_SECTOR,++sector)
+  // All sectors at once, from the first to the last one with a change: each write is slow
+  const size_t sectors=(undo.size()+RTS_UNDO_IN_SECTOR-1)/RTS_UNDO_IN_SECTOR;
+  if(sectors)
   {
-    union {SRtsUndo undo[RTS_UNDO_IN_SECTOR];u32 sector[128];} part;
-    memset(&part,0,sizeof(part));
-    memcpy(part.undo,&undo[ii],std::min<u32>(undo.size()-ii,RTS_UNDO_IN_SECTOR)*sizeof(SRtsUndo));
-    const u32 pos=(RTS_UNDO_SECTOR+1+sector)*512;
-    if(lseek(aFile,pos,SEEK_SET)!=(off_t)pos||write(aFile,&part,512)!=512) return false;
+    const u32 start=(RTS_UNDO_SECTOR+1)*512;
+    std::vector<u32> list(sectors*128,0),old(sectors*128,0);
+    for(size_t ii=0;ii<sectors;++ii)
+    {
+      const size_t from=ii*RTS_UNDO_IN_SECTOR;
+      memcpy(&list[ii*128],&undo[from],std::min<size_t>(undo.size()-from,RTS_UNDO_IN_SECTOR)*sizeof(SRtsUndo));
+    }
+    size_t first=0,last=sectors;
+    if(Read(aFile,start,&old[0],sectors*512))
+    {
+      while(first<last&&!memcmp(&list[first*128],&old[first*128],512)) ++first;
+      while(last>first&&!memcmp(&list[(last-1)*128],&old[(last-1)*128],512)) --last;
+    }
+    const u32 pos=start+first*512,size=(last-first)*512;
+    if(size&&(lseek(aFile,pos,SEEK_SET)!=(off_t)pos||write(aFile,&list[first*128],size)!=(ssize_t)size)) return false;
   }
   if(same&&undo.size()==key.count) return true;
   memset(&head,0,sizeof(head));

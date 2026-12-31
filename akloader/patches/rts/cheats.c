@@ -15,7 +15,8 @@
 #define F_CHANGED  0x10000000u
 #define F_OPEN     0x08000000u
 #define F_ONE      0x04000000u // only one of the folder
-#define POS(v) ((v)&0x03ffffffu)
+#define F_WAS      0x02000000u // on when the window was opened
+#define POS(v) ((v)&0x01ffffffu)
 #define ITEMS (WORK_SIZE/4-160)
 #define ROWS 9
 
@@ -139,15 +140,18 @@ void cheatsUndo(bool fromList)
     for(u32 ii=0;ii<RTS_UNDO_IN_SECTOR&&left;++ii,--left)
     {
       SRtsUndo* u=part->undo+ii;
+      bool was=!fromList; //a cheat that was off has changed nothing: the game itself can have the same value there
       if(fromList)
       {
         for(u32 jj=0;jj<count;++jj) if(!(WORK[jj]&F_FOLDER)&&POS(WORK[jj])==(u->pos&~RTS_UNDO_ON))
         {
           const u32 pos=POS(WORK[jj])|((WORK[jj]&F_ON)?RTS_UNDO_ON:0);
           if(pos!=u->pos) {u->pos=pos;changed=true;}
+          was=WORK[jj]&F_WAS;
           break;
         }
       }
+      if(!was) continue;
       const u32 a=u->address&0x0fffffff,width=(u->address>>28)&3;
       if((u->pos&RTS_UNDO_ON)||(a>=RTS_X&&a<RTS_X+RTS_X_SIZE)) continue;
       if((u->address&RTS_UNDO_CHECK)&&R32((a&~3)+8)!=u->check) continue;
@@ -260,6 +264,7 @@ u32 cheatsOpen(SConfig* c)
   text(8,28,"Reading...",theme.formText,256);
   parse();
   if(!count) return 1;
+  for(u32 ii=0;ii<count;++ii) if((WORK[ii]&(F_ON|F_FOLDER))==F_ON) WORK[ii]|=F_WAS;
   s32 top=0,on=0;
   bool again=true; //whole window
   while(1)

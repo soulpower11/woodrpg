@@ -45,6 +45,14 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   - "Rename" is shown if the game has saves with the ending which is not selected in the settings (`.nds.sav` and `.sav`), and gives them the selected one
   - The old file is only deleted when the new one is complete
   - New file list type "NDS/SAV/BAK" shows the backups in the list too
+- In-game menu:
+  - Fixed: music with echo was wrong after the menu, in Zelda - Spirit Tracks there was a buzz or a loud beep
+  - Fixed: games could freeze after a cheat was changed in the menu. A cheat that is turned off only puts code back now. Values such as "sword" stay until the
+    game changes them. The first start of a game with cheats makes its list again, this takes a moment
+  - Fixed: on EZ-Flash Parallel, DSpico, R4 SDHC, r4dsl.net, r4-dsl.net, EDGE and CycloDS Evolution, saving a state in games with echo could write over memory of
+    the menu itself
+  - Keys are written as in the settings of Wood: `l-r-select`
+- Fixed: wrong pixels at the card icon in the menu while it flashes
 
 ## 1.65.5
 

@@ -14,7 +14,10 @@
 #define PACK_HASH (THUMBS)          // 2K
 #define PACK_IN   (THUMBS+0x400)    // 8K
 #define PACK_OUT  (THUMBS+0x1400)   // 8K
-#if defined(CARD_ezp)||defined(CARD_dspico)||defined(CARD_r4ds)||defined(CARD_edge)
+#if defined(CARD_ezp) //it has the largest one
+#define WORK   ((u32*)(RTS_X+0xdc00))
+#define WORK_SIZE 0x2400
+#elif defined(CARD_dspico)||defined(CARD_r4ds)||defined(CARD_edge)
 #define WORK   ((u32*)(RTS_X+0xda00)) //the card needs a larger buffer or compression, see card_ezp.h, card_dspico.h, card_r4ds.h
 #define WORK_SIZE 0x2600
 #else

@@ -5,7 +5,7 @@ and Acekard 2 / R4iTT (`ak2`),
 also in DSi enhanced games (Pokemon Black 2 works on real cards).
 
 - Settings, page Patches: "Save States" on. "Reset in Game" must be on too.
-- In the game: L+R+Select opens the menu, Select+X saves and Select+Y loads the slot "Quick save". Hold the keys for a moment.
+- In the game: l-r-select opens the menu, select-x saves and select-y loads the slot "Quick save". Hold the keys for a moment.
   If the game is busy, the keys are remembered for up to 1.5 seconds. Keys can be changed in the menu.
 - Menu: A loads, X saves, Y deletes, B or L goes back to the game, R changes brightness. START: Cheats, Settings, Reset, Exit.
 - It has the look of the skin which is selected in Wood.
@@ -58,9 +58,11 @@ Address, length and speed of a sound can not be read. Games start streams (music
 state is saved (`engine7.c`, `soundFind`) and start again after a load, at the same position. The sdk has a table for its own
 channels. Games can capture the sound, change it and play it again (`captureFind`): the position in this memory has to fit the
 timers of the game exactly, and left and right have to stay together. The position and speed come from the alarm
-of the sdk that does this work and from the half the game is at (`captureAlarm`). The game never notices a lost alarm and would
-work on the wrong half from then on. So its clock stands still in the menu, and until the card has restored the last memory: the
-end of `engine.s` runs on the stack of arm7 and starts it. arm9 looks for the number of the half in the memory of the game
+of the sdk that does this work and from the part (one of 2, 4 or 8) the game is at (`captureAlarm`). The game never notices a lost alarm and would
+work on the wrong part from then on. So its clock stands still in the menu, and until the card has restored the last memory: the
+end of `engine.s` runs on the stack of arm7 and starts it. The time comes from the timers 2 and 3 of arm7, or from the clock of the
+sdk (timer 0) if the game uses them (Zelda Spirit Tracks; not for states). The game can also mix the echo into its own capture, nobody makes it lower
+in the menu and it gets louder until it is a beep. So the echo is empty after the menu and starts with the clock. arm9 looks for the number of the part in the memory of the game
 (`echoFind`): on a console arm7 needs seconds for this. For others memory is filled with the position of each sample, and what the channel plays is captured
 (`soundMeasure`); memory comes back from the state then. arm7 is slower than the sound on a console, so the capture has to be
 long enough for all of it, and it has to be off before memory comes back. Sounds with an end are not in a state.

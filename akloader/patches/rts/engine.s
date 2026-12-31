@@ -229,12 +229,10 @@ engine7:
 	str	r1, [r3, #0xc]
 	ldr	r1, =shareData
 	ldr	r1, [r1, #20]		@ share.back
-	ldr	r2, =resume
-	ldr	r12, [r2], #4
-	cmp	r12, #0
-	bxeq	r1
-	@ The card is still needed for memory at the place of the engine and the game would lose alarms in this time. So its
-	@ clock starts after it. This code waits below the stack, interrupts are disabled
+	ldr	r2, =resumeCode
+	@ The card is still needed for memory at the place of the engine. Sounds which are held would be heard as a buzz in this time
+	@ and the game would lose alarms. So the sound, and its clock if needed, start after it. This code waits below the stack,
+	@ interrupts are disabled
 	str	r1, [r2, #resumeBack-resumeCode]
 	sub	r3, sp, #resumeEnd-resumeCode
 	ldr	r1, =resumeEnd
@@ -247,8 +245,7 @@ engine7:
 	.pool
 
 	.global	resume
-resume:	.word	0			@ is it needed? The rest is copied, SResume in engine.h
-resumeCode:
+resumeCode:				@ it is copied
 	ldr	r3, 5f
 	ldr	r12, 5f+4
 1:	ldrh	r1, [r12, #0x36]	@ as the handler: keys show that it is there
@@ -256,16 +253,36 @@ resumeCode:
 	ldr	r1, [r3, #0xc]
 	cmn	r1, #20
 	beq	1b
-2:	ldrh	r1, [r12, #0xc]		@ timer 3. The sound is at the place for the time of the clock now?
+	ldr	r3, resumeTimer
+	ldr	r1, resumeCapture
+	cmp	r1, #0
+	beq	4f
+	@ the echo starts here: left, right, both captures. The clock waits until it is at its place
+	ldr	r2, resumeEcho
+	str	r2, [r12, #0x310]
+	ldr	r2, resumeEcho+4
+	str	r2, [r12, #0x330]
+	add	r2, r12, #0x400
+	strh	r1, [r2, #8]
+	ldrh	r1, [r3]
+	ldr	r2, 6f
+	add	r2, r1, r2
+	str	r2, 6f
+4:	ldr	r1, 6f+4		@ 0: the clock does not have to wait
+	cmp	r1, #0
+	beq	3f
+2:	ldrh	r1, [r3]		@ timer 3, or 0 if the game uses it. The sound is at the place for the time of the clock now?
 	ldr	r2, 6f
 	sub	r1, r1, r2
 	ldr	r2, 6f+4
 	tst	r1, r2
 	bne	2b
 	mov	r2, #0
-	strh	r2, [r12, #0xa]
-	strh	r2, [r12, #0xe]
-	mov	r1, #0x78
+	strh	r2, [r12, #2]		@ it can still count
+	cmp	r3, r12
+	strneh	r2, [r12, #0xa]
+	strneh	r2, [r12, #0xe]
+	ldr	r1, resumeFlags
 	str	r1, [r12, #0x114]
 	ldr	r1, 6f+8
 	str	r1, [r12]
@@ -273,13 +290,20 @@ resumeCode:
 	ldr	r1, 6f+12
 	str	r1, [r12, #4]
 	strh	r2, [r12, #4]
+3:	ldr	r3, 5f			@ the stub needs it
+	ldr	r1, resumeSound
+	str	r1, [r12, #0x400]	@ 0x4000500
 	ldr	pc, resumeBack
 5:	.word	0x27fff60, 0x4000100
 resumeBack: .word 0
+resume:					@ order as in engine7.c
+resumeSound: .word 0
+resumeTimer: .word 0x400010c
+resumeFlags: .word 0
+resumeCapture: .word 0
+resumeEcho: .word 0, 0
 6:	.word	0, 0, 0, 0		@ time, length of the loop-1, timers 0 and 1
 resumeEnd:
-	.equ	resumeData, 6b
-	.global	resumeData
 
 	.section .bss
 	.align	3

@@ -6,7 +6,7 @@
     the Free Software Foundation, either version 3 of the License, or
     (at your option) any later version.
 */
-#include "engine.h"
+#include "draw.h"
 
 static void copy(u32* to,const u32* from,const u32* end) {while(from<end) *to++=*from++;}
 
@@ -102,17 +102,18 @@ static void clock(void)
 
 #define SOUND(ch,reg) (0x4000400+(ch)*16+(reg))
 #define CAPTURE(ii) R8(0x4000508+(ii))
-#define RING ((volatile signed short*)(RTS_X+0xd000))
-#define COPY_SIZE 0x3000
+#define COPY_SIZE WORK_SIZE //memory of the game is kept in WORK
 
 // Time since the start of the engine, in 512 cycles. That is one sample of a capture with the timer -256
 static u32 time,timeFirst;
 static u16 timeLast;
-static bool timeOn;
+static bool timeGame;  //timers 2 and 3 are not free: the clock of the sdk (timer 0, 64 cycles) is read. Not for states
+static bool timeOn;    //they are free
 static u16 timers[4][2]; //of the game, at the start of the engine
 
 static void timeStart(void)
 {
+  if(timeGame) {timeLast=R16(0x4000100);return;}
   R16(0x400010a)=0;R16(0x400010e)=0;
   R16(0x4000108)=0xfe00;R16(0x400010c)=0;
   R16(0x400010e)=0x84;R16(0x400010a)=0x80;
@@ -120,6 +121,12 @@ static void timeStart(void)
 }
 static u32 timeNow(void)
 {
+  if(timeGame)
+  {
+    const u16 gone=(R16(0x4000100)-timeLast)&~7;
+    timeLast+=gone;
+    return time+=gone>>3;
+  }
   const u16 now=R16(0x400010c);
   time+=(u16)(now-timeLast);
   timeLast=now;
@@ -169,37 +176,40 @@ static const u8* sdkChannels(void)
   return 0;
 }
 
-// The game works on the two halves of a capture in turn, called by an alarm of the sdk. Its values are exact, unlike the measured ones
-// of the state: they can be wrong for good once a state has been made of a loaded one.
-extern u32 resume,resumeData[4]; //engine.s: the clock of the sdk starts at the end, together with this place of the sound
+// engine.s: the clock of the sdk starts at the end, together with this place of the sound
+extern struct {u32 sound,timer,flags,capture,echo[2],data[4];} resume;
+
+// The game works on the parts of a capture in turn (2, or 4 in rooms of Zelda Spirit Tracks), called by an alarm of the sdk. Its values
+// are exact, unlike the measured ones of the state: they can be wrong for good once a state has been made of a loaded one.
 static bool captureAlarm(SLoop* l) //size 0: not known yet
 {
   SRegs7* r=&share.regs7;
-  // The game counts the halves itself. arm9 has looked for this: both addresses, size, half of it, number of the half
+  // The game counts the parts itself. arm9 has looked for this, see echoParts
   const u32* m=(const u32*)share.from;
   if(!m||m[l->channel>>1]!=l->address||(l->size&&m[2]!=l->size*4)) return false;
+  const u32 parts=divide(m[2],m[3]);
   const u32 samples=(m[2]>>2)*(((r->capture>>(l->channel>>1)*8)&8)?4:2);
   // 0: on, 1: first time, 3: period, 5: OSAlarm (6: argument, 8: next time, 12: its period, 14: its start)
   for(const u32* p=(const u32*)0x37f8000;p<(const u32*)0x3810000-16;++p)
   {
-    const u32 period=p[3];
-    if(!(p[0]&1)||p[12]!=period||(p[2]|p[4]|p[13])||p[6]!=(p[0]&0xff00)||period-1>=0x8000||(period&(period-1))) continue;
-    const u32 timer=divide(period*64,samples);
+    const u32 period=p[3],loop=period*parts;
+    if(!(p[0]&1)||p[12]!=period||(p[2]|p[4]|p[13])||p[6]!=(p[0]&0xff00)||loop-1>=0x8000||(period&(period-1))) continue;
+    const u32 timer=divide(loop*32,samples);
     if(rest||timer>0xffff||(l->size&&(u16)(l->timer+timer+16)>32)) continue;
     l->size=m[2]>>2;l->timer=-timer;
     // The alarm is late if it had to ring while the menu was loaded. It has to ring at once then, see main7
-    u32 half=m[4],now=r->timer[0][0];
+    u32 part=m[4],now=r->timer[0][0];
     const u32 next=p[8]&0xffff;
     if(((next-now)&0xffff)>period&&now<next) now=0xffff;
     // too close to the next one: both would be one
     if(((now-p[14])&(period-1))+0x200>=period&&now>=0x200) now-=0x200;
-    if(((next-now)&0xffff)>period) {r->timer[1][0]=0xffff;half^=1;}
+    if(((next-now)&0xffff)>period) {r->timer[1][0]=0xffff;++part;}
     r->timer[0][0]=now;
     // it can be on the way to arm9 as well
-    for(u32 ii=0;ii<share.regs9.fifoCount;++ii) if(share.regs9.fifo[ii]>>6==p[6]) half^=1;
+    for(u32 ii=0;ii<share.regs9.fifoCount;++ii) if(share.regs9.fifo[ii]>>6==p[6]) ++part;
     // It never notices if an alarm was lost, so its number decides
-    l->wait=((p[1]+((now-p[14])&(period-1))+(half?0:period))&(period*2-1))>>3;
-    resume=1;resumeData[1]=(period>>2)-1;
+    l->wait=((p[1]+((now-p[14])&(period-1))+(part-1)*period)&(loop-1))>>3;
+    resume.data[1]=(loop>>3)-1;
     return true;
   }
   return false;
@@ -216,7 +226,7 @@ static bool captureFind(u32 ch)
   if(captureAlarm(l)) {++share.regs7.loops;return true;}
   u32* p=(u32*)address;
   volatile u32* first=p;
-  copy((u32*)RING,p,p+COPY_SIZE/4);
+  copy(WORK,p,p+COPY_SIZE/4);
   enum {MARK=0x5a3cc3a5};
   for(u32 ii=0;ii<COPY_SIZE/4;++ii) p[ii]=MARK;
   const u32 start=timeNow();
@@ -239,7 +249,7 @@ static bool captureFind(u32 ch)
   while(count<4&&now-start<0x18000);
   u32 size=1;
   while(size<COPY_SIZE/4&&p[size]!=MARK&&size*4!=other) ++size; //both can be side by side
-  copy(p,(const u32*)RING,(const u32*)RING+COPY_SIZE/4);
+  copy(p,WORK,WORK+COPY_SIZE/4);
   if(count<2||size==COPY_SIZE/4) return false;
   const u32 wide=(CAPTURE(unit)&8)?4:2,samples=size*wide*count;
   l->size=size;
@@ -371,12 +381,21 @@ static void soundStart(bool all)
   for(u32 ii=0;ii<loops;++ii)
   {
     SLoop* l=r->loop+ii;
-    if(!all&&!l->capture) {started|=1<<ii;continue;}
-    // left and right have to stay together
+    if(!all&&!l->capture) continue;
     if(l->capture)
     {
+      // left and right have to stay together
       if(both&&(u16)(l->timer-both->timer+16)<=32) {l->timer=both->timer;l->wait=both->wait;} else captureAlarm(l);
       both=l;
+      R32(0x4000510+(l->channel>>1)*8)=l->address;R16(0x4000514+(l->channel>>1)*8)=l->size;
+      // The game can mix the echo into its own capture again (rooms in Zelda Spirit Tracks). Nobody made it lower in the menu, so it
+      // got louder each time: it starts with silence, and not before the game runs
+      if(!all)
+      {
+        for(u32 jj=l->size;jj--;) R32(l->address+jj*4)=0;
+        resume.capture=r->capture;
+        resume.echo[l->channel>>1]=r->sound[l->channel]|0x80000000;
+      }
     }
     R32(SOUND(l->channel,0))=r->sound[l->channel]&0x7fffffff;
     R32(SOUND(l->channel,4))=l->address;
@@ -385,20 +404,23 @@ static void soundStart(bool all)
     if(l->wait>most) most=l->wait;
   }
   timeStart();
-  resumeData[0]=most;
+  resume.data[0]=most;resume.flags=0x78;
+  if(timeGame) {resume.data[0]*=8;resume.data[1]<<=3;resume.timer=0x4000100;resume.flags=0x18;}
+  if(!all) return;
   const u32 start=timeNow();
   for(u32 now=0;now<most||started!=(1u<<loops)-1;now=timeNow()-start)
+  {
+    u32 capture=0; //left and right start at the same time, so nothing else is done between them
     for(u32 ii=0;ii<loops;++ii)
     {
       const SLoop* l=r->loop+ii;
       if((started&(1<<ii))||now+l->wait<most) continue;
       started|=1<<ii;
       R32(SOUND(l->channel,0))=r->sound[l->channel]|0x80000000;
-      if(!l->capture) continue;
-      const u32 unit=l->channel>>1;
-      R32(0x4000510+unit*8)=l->address;R16(0x4000514+unit*8)=l->size;
-      CAPTURE(unit)=r->capture>>(unit*8);
+      if(l->capture) capture|=0xff<<(l->channel>>1)*8;
     }
+    if(capture) R16(0x4000508)|=r->capture&capture;
+  }
 }
 
 static void timersLoad(u32 count)
@@ -496,7 +518,8 @@ void main7(void)
   r->capture=R16(0x4000508);
   timeFirst=time;
   timeOn=!((timers[2][1]|timers[3][1])&0x80);
-  if(timeOn) timeStart();
+  timeGame=!timeOn&&(timers[0][1]&0x83)==0x81;
+  if(timeOn||timeGame) timeStart();
   const u16 soundCnt=R16(0x4000500);
   const u16 spiCnt=R16(0x40001c0);
   R16(0x4000500)=soundCnt&~0x7f;
@@ -506,7 +529,7 @@ void main7(void)
   while(1)
   {
     const u32 cmd=share.cmd;
-    if(timeOn) timeNow();
+    if(timeOn||timeGame) timeNow();
     if(cmd==CMD_NONE) continue;
     if(cmd==CMD_COPY) copy((u32*)share.to,(const u32*)share.from,(const u32*)(share.from+share.size));
     else if(cmd==CMD_REGS_SAVE)
@@ -539,7 +562,7 @@ void main7(void)
       for(u32 ii=0;ii<2;++ii) if(CAPTURE(ii)&0x80) (&share.from)[ii]=R32(0x4000510+ii*8)&0x7fffffc;
       for(u32 ii=0;ii<r->loops&&ii<LOOPS;++ii) if(r->loop[ii].capture) (&share.from)[r->loop[ii].channel>>1]=r->loop[ii].address;
     }
-    else if(cmd==CMD_SOUND_FIND) soundFind();
+    else if(cmd==CMD_SOUND_FIND) {timeGame=false;soundFind();}
     else if(cmd==CMD_SOUND_MEASURE)
     {
       soundMeasure(share.from,(const volatile signed char*)share.to);
@@ -552,7 +575,8 @@ void main7(void)
   R16(0x40001c0)=(loaded?r->spi:spiCnt)&~0x80;
   // Time goes on in the menu too: the game would lose alarms, and with them the half of a capture it has to work on
   const u32 all=share.size;
-  if(!all&&timeOn&&share.from)
+  if(all) timeGame=false;
+  if(!all&&(timeOn||timeGame)&&share.from)
   {
     if(!r->loops) for(u32 ch=1;ch<4;ch+=2)
     {
@@ -563,13 +587,14 @@ void main7(void)
     share.size=r->loops;
   }
   if(share.size) soundStart(all);
-  else if(timeOn&&share.to) alarmsMove();
-  if(resume) for(u32 ii=0;ii<2;++ii) {R16(0x4000102+ii*4)=0;resumeData[2+ii]=r->timer[ii][0]|(r->timer[ii][1]<<16);}
-  else if(timeOn||share.size) {R16(0x400010a)=0;R16(0x400010e)=0;}
-  R32(0x4000214)=0x78&(share.size?~0:0);
-  if(share.size&&!resume) timersLoad(loaded?4:2);
+  else if((timeOn||timeGame)&&share.to) alarmsMove();
+  if(resume.data[1]) for(u32 ii=0;ii<2;++ii) {if(ii||!timeGame) R16(0x4000102+ii*4)=0;resume.data[2+ii]=r->timer[ii][0]|(r->timer[ii][1]<<16);}
+  else if(!timeGame&&(timeOn||share.size)) {R16(0x400010a)=0;R16(0x400010e)=0;}
+  R32(0x4000214)=resume.flags; //0 if soundStart was not needed
+  if(share.size&&!resume.data[1]) timersLoad(loaded?4:2);
   fifoGive(share.regs9.fifo,share.regs9.fifoCount);
-  R16(0x4000500)=loaded?r->soundCnt:soundCnt;
+  resume.sound=loaded?r->soundCnt:soundCnt; //the game does not run yet, see engine.s
+  R16(0x4000500)=resume.sound&~0x7f;
   share.ready=0;
   share.cmd=CMD_NONE;
 }

@@ -65,6 +65,14 @@ extern SShare shareData;
 #endif
 extern u32 banks9[23],banks7[23],context7[10];
 
+// Description of a capture in the game: address left and right, size, size of a part, number of the part. 2, 4 or 8 parts
+static inline bool echoParts(const u32* m)
+{
+  u32 size=m[3],parts=1;
+  do {size*=2;parts*=2;} while(size<m[2]&&parts<8);
+  return size&&size==m[2]&&m[4]<parts;
+}
+
 #define FIFO_CNT R16(0x4000184)
 static inline u32 fifoTake(u32* p)
 {

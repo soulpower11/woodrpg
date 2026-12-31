@@ -29,6 +29,7 @@
 #define RTS_CHEAT_SECTOR   1985 // SRtsCheats
 #define RTS_UNDO_SECTOR    1986 // SRtsUndoHeader, then SRtsUndo: what cheats write over
 #define RTS_UNDO_MAGIC     0x31444e55 // UND1
+#define RTS_UNDO_RULES     2 // of WriteCheatUndo(), only for the menu of Wood: a list with older rules is made again
 #define RTS_UNDO_IN_SECTOR 25
 #define RTS_UNDO_COUNT     (61*RTS_UNDO_IN_SECTOR)
 #define RTS_UNDO_CHECK     0x40000000 // in address: only if the word 8 bytes later is SRtsUndo::check
@@ -112,7 +113,7 @@ typedef struct
   SRtsRun run[RTS_MAX_RUNS];
 } SRtsCheats;
 
-typedef struct {unsigned int magic,cheatFile,cheatStart,cheatSize,romSize,romCrc,count;} SRtsUndoHeader;
+typedef struct {unsigned int magic,cheatFile,cheatStart,cheatSize,romSize,romCrc,count,rules;} SRtsUndoHeader;
 // address: upper 4 bits - RTS_UNDO_CHECK and size (0 - 4 bytes, 1, 2). pos: the cheat in usrcheat.dat, from the start of the game
 typedef struct {unsigned int address,value,original,pos,check;} SRtsUndo;
 

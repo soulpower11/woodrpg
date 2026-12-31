@@ -730,7 +730,7 @@ static u32 echoFind(void)
   {
     p=scan(left,p,(const u32*)(RAM+0x3f0000));
     for(const u32* m=p-8;m<p;++m)
-      if(m[0]==left&&m[1]==right&&m[2]==m[3]*2&&m[4]<2&&m[3]&&(u32)m-RTS_X>=RTS_X_SIZE) return (u32)m;
+      if(m[0]==left&&m[1]==right&&echoParts(m)&&(u32)m-RTS_X>=RTS_X_SIZE) return (u32)m;
   }
   return 0;
 }
