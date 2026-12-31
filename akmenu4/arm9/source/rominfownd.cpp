@@ -545,7 +545,7 @@ void cRomInfoWnd::showSlot(void)
 // Four buttons have to fit
 void cRomInfoWnd::placeButtons(void)
 {
-  cButton* buttons[]={&_buttonOK,&_buttonOpen,&_buttonCheats,&_buttonSaveType,&_buttonSaves};
+  cButton* buttons[]={&_buttonOK,&_buttonOpen,&_buttonSaveType,&_buttonCheats,&_buttonSaves};
   s32 x=size().x-1;
   for(size_t ii=0;ii<sizeof(buttons)/sizeof(buttons[0]);++ii)
   {
