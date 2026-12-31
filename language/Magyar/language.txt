@@ -212,7 +212,6 @@ sd save = Mentés közvetlenül SD-re.
 homebrew reset = Reset in Homebrew
 reset hotkey = Reset Hotkey
 rts = Real Time Save
-save states = Save States
 
 [switches]
 Enable = Be

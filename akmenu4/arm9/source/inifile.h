@@ -44,6 +44,7 @@ class CIniFile
     void SetInt(const std::string& Section,const std::string& Item,int Value);
     void GetStringVector(const std::string& Section,const std::string& Item,std::vector<std::string>& strings,char delimiter=',');
     void SetStringVector(const std::string& Section,const std::string& Item,std::vector<std::string>& strings,char delimiter=',');
+    void RenameItem(const std::string& Section,const std::string& Item,const std::string& NewName);
   protected:
     std::string GetString(const std::string& Section,const std::string& Item);
     std::string m_sFileName;

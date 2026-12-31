@@ -4,7 +4,7 @@ In-game menu with four slots for each game and one for quick keys, cards r4i-sdh
 and Acekard 2 / R4iTT (`ak2`),
 also in DSi enhanced games (Pokemon Black 2 works on real cards).
 
-- Settings, page Patches: "Save States" on. "Reset in Game" must be on too.
+- Settings, page Patches: "Real Time Save" on. "Reset in Game" must be on too.
 - In the game: l-r-select opens the menu, select-x saves and select-y loads the slot "Quick save". Hold the keys for a moment.
   If the game is busy, the keys are remembered for up to 1.5 seconds. Keys can be changed in the menu.
 - Menu: A loads, X saves, Y deletes, B or L goes back to the game, R changes brightness. START: Cheats, Settings, Reset, Exit.

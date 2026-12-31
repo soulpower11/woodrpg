@@ -35,8 +35,10 @@ It is saved in `__rpg/globalsettings.ini`. You or your launcher can write it the
 
 ```
 [system]
-savestates = 1
+rts = 1
 ```
+
+Up to Wood Loader 1.1 and Wood 1.65.5 the name was `savestates`. It still works.
 
 ## In-game menu and save states
 
@@ -135,7 +137,7 @@ With save states on, Wood Loader reads `usrcheat.dat` itself, because the in-gam
 
 **Always give the name of your launcher.** Without it the reset can only try the names it knows.
 
-If you want save states in your own settings, write `savestates` as in [settings](#settings), and keep the other lines of the file.
+If you want save states in your own settings, write `rts` as in [settings](#settings), and keep the other lines of the file.
 
 ## How it works
 

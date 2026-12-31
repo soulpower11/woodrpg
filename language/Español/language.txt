@@ -219,7 +219,6 @@ sd save = Guardar directamente en la SD
 homebrew reset = SoftReset en apps. homebrew
 reset hotkey = Comb. botones del SoftReset
 rts = Real Time Save
-save states = Save States
 
 [switches]
 Enable = sí

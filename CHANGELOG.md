@@ -40,7 +40,7 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - Saves go along with a game, with those of other slots and backups
   - Cut and Copy ask for the saves after Paste. If there are other saves of the game in the new folder, Wood asks before it replaces them
   - Delete asks for the saves, and then for the file of the save states. A deletes them, B keeps them
-  - Settings "Copy/Cut saves with game" and "Delete saves with game" on the page File system settings: Ask, Yes or No. The second is for save states too
+  - Settings "Copy/Cut saves with game" and "Delete saves with game" on the page File system settings: ask, yes or no. The second is for save states too
   - A file `<game>.sav` that can be the save of other game in the same folder too, is not deleted
 - Save slots and backups have their own window: Y on a game, then L or "Saves". File information shows the slot in use and its date
   - "Save slots": A uses the slot, X copies it to other one. The slots have the numbers 1 to 4 now, the names of the files are the same as before
@@ -53,6 +53,8 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - New file list types: "NDS + SAV" shows games and saves, "NDS/SAV/BAK" the backups too
 - Fixed: the save from before a save state was loaded came to the wrong slot if other slot was selected before the next start of the game
 - In-game menu:
+  - The setting "Save States" is called "Real Time Save" now, in all languages. In `globalsettings.ini` it is `rts`, was `savestates`.
+    Your setting is taken over. Wood Loader 1.1 only knows the old name, use the new one with this Wood
   - Fixed: music with echo was wrong after the menu, in Zelda - Spirit Tracks there was a buzz or a loud beep
   - Fixed: after saving a state in Zelda - Spirit Tracks there was a beep and the game could stop. Its states have the echo now too, before there could be no
     sound after a load. Save such states again

@@ -251,7 +251,7 @@ void DeleteSaves(const std::string& aRom)
   }
   if(!IsGame(Name(aRom))) return;
   const std::string states=StateFile(aRom);
-  if(!states.empty()&&Allowed(gs().deleteSaves,"patches","save states",formatString(LANG("saves","delete states").c_str(),(getFileSize(states)+524288)>>20),MB_DELETE_KEEP)) unlink(states.c_str());
+  if(!states.empty()&&Allowed(gs().deleteSaves,"patches","rts",formatString(LANG("saves","delete states").c_str(),(getFileSize(states)+524288)>>20),MB_DELETE_KEEP)) unlink(states.c_str());
 }
 
 bool HasOldNames(const std::string& aRom)

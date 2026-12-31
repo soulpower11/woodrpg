@@ -304,7 +304,7 @@ void picoStates(const char* aGame,const char* aSave,u32* aParams)
   if((aParams[0]&PATCH_SAVE_MASK)==0&&!aSave[0]) return; // homebrew
   if(0==access(STATES_FILE,F_OK)) showText(104,"Hold SELECT at start for settings");
   const bool ask=gSelect||!(REG_KEYINPUT&KEY_SELECT);
-  if(!ask&&(!settingOn("savestates",false)||!settingOn("softreset",true))) return;
+  if(!ask&&(!settingOn("rts",settingOn("savestates",false))||!settingOn("softreset",true))) return;
   int f=open(STATES_FILE,O_RDONLY);
   if(f<0) return;
   const int size=read(f,(void*)STATES_START,STATES_END-STATES_START);

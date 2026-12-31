@@ -180,7 +180,11 @@ static void ShowChoice(bool aOn)
   }
 }
 
-static bool StatesOn(CIniFile& aIni) {return aIni.GetInt("system","savestates",0)&&aIni.GetInt("system","softreset",1);}
+static bool StatesOn(CIniFile& aIni)
+{
+  aIni.RenameItem("system","savestates","rts"); //its name up to 1.1
+  return aIni.GetInt("system","rts",0)&&aIni.GetInt("system","softreset",1);
+}
 
 static void Settings()
 {
@@ -194,7 +198,7 @@ static void Settings()
   const bool before=StatesOn(ini);
   bool on=before;
   Text(20,"Wood Loader settings",RGB15(31,31,0));
-  Text(56,"Save states and in-game menu",RGB15(31,31,31));
+  Text(56,"Real Time Save and in-game menu",RGB15(31,31,31));
   ShowChoice(on);
   Text(112,"In a game, L + R + SELECT opens the menu.",RGB15(20,20,20));
   Text(126,"Every game needs 30 MB on the memory card.",RGB15(20,20,20));
@@ -210,7 +214,7 @@ static void Settings()
   }
   if(on!=before)
   {
-    ini.SetInt("system","savestates",on);
+    ini.SetInt("system","rts",on);
     if(on) ini.SetInt("system","softreset",1); // the in-game menu needs it
     if(!ini.SaveIniFile(SFN_GLOBAL_SETTINGS))
     {

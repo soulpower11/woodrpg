@@ -127,7 +127,8 @@ void cGlobalSettings::loadSettings()
     homebrewreset=ini.GetInt("system","homebrewreset",homebrewreset);
     u32 hotkey=ini.GetInt("system","resethotkey",resetHotkey); // other kernels keep a key mask here
     resetHotkey=(hotkey<EHotkeyCount)?hotkey:0;
-    saveStates=ini.GetInt("system","savestates",saveStates);
+    ini.RenameItem("system","savestates","rts"); //its name up to 1.65.5
+    saveStates=ini.GetInt("system","rts",saveStates);
 
     lameboy=ini.GetInt("system","lameboy",lameboy); // only in the file, not in the menu, same as 1.36+
 
@@ -182,7 +183,8 @@ bool cGlobalSettings::saveSettings()
     ini.SetInt("system","homebrewreset",homebrewreset);
     ini.SetInt("system","resethotkey",resetHotkey);
 #if defined(_STORAGE_ace3dsp)
-    ini.SetInt("system","savestates",saveStates);
+    ini.RenameItem("system","savestates","rts");
+    ini.SetInt("system","rts",saveStates);
 #endif
 
     ini.SetString( "system", "viewMode", (viewMode==EViewList)?"list":((viewMode==EViewIcon)?"icon":((viewMode==EViewSmall)?"smallicon":"internal")) );

@@ -168,6 +168,30 @@ void CIniFile::SetStringVector(const std::string& Section,const std::string& Ite
   SetString(Section,Item,strValue);
 }
 
+// An item with a new name: its line in the file gets the name, the value stays. Nothing to do if the new one is there already
+void CIniFile::RenameItem(const std::string& Section,const std::string& Item,const std::string& NewName)
+{
+  GetFileString(Section,NewName);
+  if(m_bLastResult) return;
+  GetFileString(Section,Item);
+  if(!m_bLastResult) return;
+  bool inside=false;
+  for(size_t ii=0;ii<m_FileContainer.size();++ii)
+  {
+    const std::string& line=m_FileContainer[ii];
+    if('['==line[0]) inside=0==line.compare(0,Section.size()+2,"["+Section+"]");
+    else if(inside)
+    {
+      const size_t pos=line.find('=');
+      if(pos==line.npos||!pos) continue;
+      const size_t last=line.find_last_not_of(" \t",pos-1);
+      if(last==line.npos||line.substr(0,last+1)!=Item) continue;
+      ReplaceLine(ii,NewName+line.substr(last+1));
+      return;
+    }
+  }
+}
+
 int CIniFile::GetInt(const std::string& Section,const std::string& Item)
 {
   std::string value=GetFileString(Section,Item);

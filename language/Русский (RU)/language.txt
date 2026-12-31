@@ -212,7 +212,6 @@ sd save = Сохранение прямо на SD
 homebrew reset = Софт-ресет в Homebrew
 reset hotkey = Клавиши для софт-ресет'а
 rts = Real Time Save
-save states = Save States
 
 [switches]
 Enable = вкл
