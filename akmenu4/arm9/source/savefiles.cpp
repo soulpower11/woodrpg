@@ -21,6 +21,8 @@
 #include "savefiles.h"
 #include "files.h"
 #include "statefile.h"
+#include "dsrom.h"
+#include "savemngr.h"
 #include "globalsettings.h"
 #include "language.h"
 #include "msgbox.h"
@@ -208,6 +210,12 @@ static bool Allowed(u8 aSetting,const char* aSection,const char* aTitle,const st
 void PasteSaves(const std::string& aRom,const std::string& aNewRom,bool aMove)
 {
   const std::string from=Folder(aRom),to=Folder(aNewRom);
+  if(IsGame(Name(aRom))&&!StateFile(aRom).empty()) // save from before a loaded state: both games have the same state file
+  {
+    DSRomInfo info;
+    info.MayBeDSRom(aNewRom);
+    if(info.isDSRom()) WriteStateBackup(aRom,cSaveManager::generateSaveName(aRom,info.saveInfo().getSlot()));
+  }
   std::vector<SSaveFile> files;
   Find(from,Name(aRom),files);
   if(files.empty()) return;
