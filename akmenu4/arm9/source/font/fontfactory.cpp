@@ -23,6 +23,7 @@
 #include "systemfilenames.h"
 #include "stringtool.h"
 #include "language.h"
+#include "uisettings.h"
 
 cFontFactory::cFontFactory() : _font( NULL )
 {
@@ -37,7 +38,18 @@ cFontFactory::~cFontFactory()
 
 void cFontFactory::makeFont(void)
 {
-  std::string filename(SFN_FONTS_DIRECTORY+lang().GetString("font","main",SFN_DEFAULT_FONT));
-  _font=new cFontPcf();
-  _font->Load(filename.c_str());
+  const std::string main=lang().GetString("font","main",SFN_DEFAULT_FONT);
+  cFontPcf* font=new cFontPcf();
+  font->Load((SFN_FONTS_DIRECTORY+main).c_str());
+  _font=font;
+  // font of the skin, from its folder or the one of the fonts. Letters it does not have come from the font of the language
+  const std::string& own=uiSettings().font;
+  if(own.empty()) return;
+  cFontPcf* skin=new cFontPcf();
+  if(skin->Load((SFN_UI_CURRENT_DIRECTORY+own).c_str())||(own!=main&&skin->Load((SFN_FONTS_DIRECTORY+own).c_str())))
+  {
+    skin->SetNext(font);
+    _font=skin;
+  }
+  else delete skin;
 }

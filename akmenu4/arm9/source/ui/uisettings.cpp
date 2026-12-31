@@ -71,5 +71,6 @@ void cUISettings::loadSettings()
     popMenuTextColor = ini.GetInt( "global settings", "popMenuTextColor", popMenuTextColor );
     popMenuTextHighLightColor = ini.GetInt( "global settings", "popMenuTextHighLightColor", popMenuTextHighLightColor );
     popMenuBarColor = ini.GetInt( "global settings", "popMenuBarColor", popMenuBarColor );
+    font = ini.GetString( "global settings", "font", ini.GetString( "global settings", "customUnicodeFont", "" ) ); // the second is the name in skins of AKAIO
     thickness = ini.GetInt( "global settings", "thickness", thickness );
 }

@@ -66,6 +66,9 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - Skins: pictures can be 24-bit and 32-bit BMP files, and 16-bit ones in 5-6-5, as image programs save them. Skins of before look the same
   - Black (0,0,0) is transparent as before. In 32-bit pictures pixels which are more than half transparent are too. A color such as (1,1,1) stays black
   - A picture of a kind which can not be read is left out. Before it was shown as noise
+- Skins can have their own font: `font = name.pcf` in `[global settings]` of `uisettings.ini`. The file is in the folder of the skin or in `__rpg/fonts`
+  - Letters which are not in it come from the font of the language. The name `customUnicodeFont` of AKAIO skins works too
+  - Fonts can be made with `bdftopcf` without options, and the letters can be in any order
 - New file list types: "NDS + SAV" shows games and saves, "NDS/SAV/BAK" the backups too
 - Fixed: the save from before a save state was loaded came to the wrong slot if other slot was selected before the next start of the game
 - In-game menu:

@@ -24,6 +24,11 @@
 
 #define PCF_COMPRESSED_METRICS  0x00000100UL
 
+#define PCF_PAD(format)         (1<<((format)&3)) // lines of a letter are filled up to so many bytes
+#define PCF_BIG_ENDIAN          0x00000004UL
+#define PCF_FIRST_BIT_HIGH      0x00000008UL
+#define PCF_SCAN_UNIT           0x00000030UL
+
 #define PCF_FILE_VERSION ( ( 'p' << 24 ) | ( 'c' << 16 ) | ( 'f' <<  8 ) | 1 )
 
 #define PCF_PROPERTIES        ( 1 << 0 )

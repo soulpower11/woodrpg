@@ -22,6 +22,7 @@
 #define _UISETTINGS_H_
 
 #include <nds.h>
+#include <string>
 #include "gdi.h"
 #include "singleton.h"
 
@@ -60,6 +61,7 @@ public:
     COLOR popMenuBarColor;
 
     u32 thickness;
+    std::string font; // file name, empty: font of the language
 };
 
 typedef t_singleton< cUISettings > uiSettings_s;

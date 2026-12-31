@@ -19,11 +19,10 @@
 
 #include "font_pcf.h"
 #include "font_pcf_internals.h"
-#include "language.h"
 #include <fcntl.h>
 #include <unistd.h>
 
-cFontPcf::cFontPcf(): cFont(),iGlyphs(NULL),iData(NULL),iCount(0),iDataSize(0),iHeight(0),iAscent(0),iDescent(0)
+cFontPcf::cFontPcf(): cFont(),iGlyphs(NULL),iData(NULL),iCount(0),iDataSize(0),iHeight(0),iAscent(0),iDescent(0),iPad(1),iNext(NULL)
 {
   //FIXME: test on nds
   //printf("%d\n",sizeof(cFontPcf::SGlyph));
@@ -31,8 +30,28 @@ cFontPcf::cFontPcf(): cFont(),iGlyphs(NULL),iData(NULL),iCount(0),iDataSize(0),i
 
 cFontPcf::~cFontPcf()
 {
+  Clear();
+}
+
+void cFontPcf::Clear(void)
+{
   delete[]iGlyphs;
   delete[]iData;
+  iGlyphs=NULL;
+  iData=NULL;
+  iCount=0;
+  iDataSize=0;
+}
+
+// numbers in a font can be big endian, this is what bdftopcf makes without options
+static inline u32 Get32(u32 aFormat,u32 aValue)
+{
+  return (aFormat&PCF_BIG_ENDIAN)?__builtin_bswap32(aValue):aValue;
+}
+
+static inline u16 Get16(u32 aFormat,u16 aValue)
+{
+  return (aFormat&PCF_BIG_ENDIAN)?__builtin_bswap16(aValue):aValue;
 }
 
 void cFontPcf::Info(const char* aString,u32* aWidth,u32* aSymbolCount)
@@ -42,8 +61,9 @@ void cFontPcf::Info(const char* aString,u32* aWidth,u32* aSymbolCount)
   if(aSymbolCount) *aSymbolCount=len;
   if(aWidth)
   {
-    s32 index=Search(code);
-    *aWidth=(index>=0)?iGlyphs[index].iWidth:((code>0&&code<8)?10:0);
+    s32 index;
+    const cFontPcf* font=Search(code,index);
+    *aWidth=(index>=0)?font->iGlyphs[index].iWidth:((code>0&&code<8)?10:0);
   }
 }
 
@@ -54,8 +74,8 @@ bool cFontPcf::ParseAccels(int aFont,u32 aSize,u32 aOffset)
   SPcfAccel header;
   if(read(aFont,&header,sizeof(header))!=sizeof(header)) return false;
   res=true;
-  iAscent=header.iFontAscent;
-  iDescent=header.iFontDescent;
+  iAscent=Get32(header.iFormat,header.iFontAscent);
+  iDescent=Get32(header.iFormat,header.iFontDescent);
   iHeight=iAscent+iDescent;
   return res;
 }
@@ -66,6 +86,9 @@ bool cFontPcf::ParseBitmaps(int aFont,u32 aSize,u32 aOffset)
   if(lseek(aFont,aOffset,SEEK_SET)<0) return false;
   SPcfBitmapsHeader header;
   if(read(aFont,&header,sizeof(header))!=sizeof(header)) return false;
+  header.iCount=Get32(header.iFormat,header.iCount);
+  if((header.iFormat&PCF_SCAN_UNIT)||!header.iCount||header.iCount>0x10000||aSize<=sizeof(SPcfBitmapsHeader)+header.iCount*sizeof(u32)+16) return false;
+  iPad=PCF_PAD(header.iFormat);
   iGlyphs=new(std::nothrow)SGlyph[header.iCount];
   if(!iGlyphs) return false;
   iCount=header.iCount;
@@ -81,10 +104,21 @@ bool cFontPcf::ParseBitmaps(int aFont,u32 aSize,u32 aOffset)
         if(read(aFont,offsets,sizeof(u32)*header.iCount)!=(ssize_t)(sizeof(u32)*header.iCount)) break;
         for(u32 ii=0;ii<header.iCount;ii++)
         {
-          iGlyphs[ii].iOffset=offsets[ii];
+          iGlyphs[ii].iOffset=Get32(header.iFormat,offsets[ii]);
+          iGlyphs[ii].iCode=0xffff; // not every letter has a code
         }
         if(lseek(aFont,16,SEEK_CUR)<0) break;
         if(read(aFont,iData,iDataSize)!=(ssize_t)iDataSize) break;
+        if(header.iFormat&PCF_FIRST_BIT_HIGH)
+        {
+          for(u32 ii=0;ii<iDataSize;ii++)
+          {
+            u32 bits=iData[ii];
+            bits=((bits>>4)|(bits<<4))&0xff;
+            bits=((bits>>2)&0x33)|((bits&0x33)<<2);
+            iData[ii]=((bits>>1)&0x55)|((bits&0x55)<<1);
+          }
+        }
         res=true;
       } while(false);
       delete[]offsets;
@@ -105,7 +139,7 @@ bool cFontPcf::ParseMetrics(int aFont,u32 aSize,u32 aOffset)
       u32 format=*(u32*)buffer;
       if(format&PCF_COMPRESSED_METRICS)
       {
-        u32 count=*(u16*)(buffer+4);
+        u32 count=Get16(format,*(u16*)(buffer+4));
         if(count==iCount)
         {
           SPcfCompressedMetric* metrics=(SPcfCompressedMetric*)(buffer+6);
@@ -137,13 +171,19 @@ bool cFontPcf::ParseEncodings(int aFont,u32 aSize,u32 aOffset)
     if(read(aFont,buffer,aSize)==(ssize_t)aSize)
     {
       SPcfEncodingsHeader& header=*(SPcfEncodingsHeader*)(buffer);
+      const u32 format=header.iFormat;
+      header.iFirstCol=Get16(format,header.iFirstCol);
+      header.iLastCol=Get16(format,header.iLastCol);
+      header.iFirstRow=Get16(format,header.iFirstRow);
+      header.iLastRow=Get16(format,header.iLastRow);
       u32 nencoding=(header.iLastCol-header.iFirstCol+1)*(header.iLastRow-header.iFirstRow+1);
       u16* codes=(u16*)(buffer+sizeof(SPcfEncodingsHeader));
       for(u32 ii=0;ii<nencoding;ii++)
       {
-        if(codes[ii]!=0xffff)
+        const u32 glyph=Get16(format,codes[ii]);
+        if(glyph<iCount)
         {
-          iGlyphs[codes[ii]].iCode=(((ii/(header.iLastCol-header.iFirstCol+1))+header.iFirstRow)*256)+((ii%(header.iLastCol-header.iFirstCol+1))+header.iFirstCol);
+          iGlyphs[glyph].iCode=(((ii/(header.iLastCol-header.iFirstCol+1))+header.iFirstRow)*256)+((ii%(header.iLastCol-header.iFirstCol+1))+header.iFirstCol);
         }
       }
       res=true;
@@ -185,25 +225,40 @@ bool cFontPcf::Load(const char* aFileName)
         if(!ParseBitmaps(font,entries[bitmapsIndex].iSize,entries[bitmapsIndex].iOffset)) break;
         if(!ParseMetrics(font,entries[metricsIndex].iSize,entries[metricsIndex].iOffset)) break;
         if(!ParseEncodings(font,entries[encodingsIndex].iSize,entries[encodingsIndex].iOffset)) break;
-        if(lang().GetInt("font","sort",0)) qsort(iGlyphs,iCount,sizeof(SGlyph),Compare);
+        for(u32 ii=1;ii<iCount;ii++)
+        {
+          if(iGlyphs[ii-1].iCode<=iGlyphs[ii].iCode) continue;
+          qsort(iGlyphs,iCount,sizeof(SGlyph),Compare);
+          break;
+        }
         res=true;
       }
     } while(false);
     close(font);
+    if(!res) Clear();
   }
   return res;
 }
 
-s32 cFontPcf::Search(u16 aCode)
+cFontPcf* cFontPcf::Search(u16 aCode,s32& aIndex)
 {
-  s32 result=SearchInternal(aCode);
-  if(result<0&&aCode>' ') result=SearchInternal('?');
-  return result;
+  aIndex=-1;
+  if(aCode>0&&aCode<8) return this; // pictures of the buttons, see Draw
+  aIndex=SearchInternal(aCode);
+  if(aIndex>=0) return this;
+  if(iNext)
+  {
+    aIndex=iNext->SearchInternal(aCode);
+    if(aIndex>=0) return iNext;
+  }
+  if(aCode>' ') aIndex=SearchInternal('?');
+  return this;
 }
 
 s32 cFontPcf::SearchInternal(u16 aCode)
 {
   s32 low=0,high=iCount-1,curr;
+  if(!iCount) return -1;
   while(true)
   {
     curr=(low+high)/2;
@@ -224,7 +279,7 @@ s32 cFontPcf::SearchInternal(u16 aCode)
   }
 }
 
-void cFontPcf::DrawInternal(u16* mem,s16 x,s16 y,const u8* data,u16 color,u32 width,u32 height)
+void cFontPcf::DrawInternal(u16* mem,s16 x,s16 y,const u8* data,u16 color,u32 width,u32 height,u32 pad)
 {
   u32 byteW=width;
   byteW=byteW/8+(byteW&7?1:0);
@@ -248,6 +303,7 @@ void cFontPcf::DrawInternal(u16* mem,s16 x,s16 y,const u8* data,u16 color,u32 wi
       }
       cur_width-=8;
     }
+    data+=((byteW+pad-1)&~(pad-1))-byteW;
   }
 }
 
@@ -255,12 +311,14 @@ void cFontPcf::Draw(u16* mem,s16 x,s16 y,const u8* aText,u16 color)
 {
   if(!(iData&&iGlyphs)) return;
   u32 code=utf8toucs2(aText,NULL);
-  s32 index=Search(code);
+  s32 index;
+  const cFontPcf* font=Search(code,index);
   if(index>=0)
   {
-    x+=iGlyphs[index].iLeft;
-    y+=-iGlyphs[index].iAscent+iAscent;
-    DrawInternal(mem,x,y,iData+iGlyphs[index].iOffset,color,-iGlyphs[index].iLeft+iGlyphs[index].iRight,iGlyphs[index].iAscent+iGlyphs[index].iDescent);
+    const SGlyph& glyph=font->iGlyphs[index];
+    x+=glyph.iLeft;
+    y+=-glyph.iAscent+iAscent;
+    DrawInternal(mem,x,y,font->iData+glyph.iOffset,color,-glyph.iLeft+glyph.iRight,glyph.iAscent+glyph.iDescent,font->iPad);
   }
   else if(code>0&&code<8)
   {
@@ -275,7 +333,7 @@ void cFontPcf::Draw(u16* mem,s16 x,s16 y,const u8* aText,u16 color)
       0x3f,0,0x7f,0,0xc3,0,0xbb,1,0xc3,1,0xdb,1,0xbb,1,0xff,1,0xff,1,
       0x38,0,0x38,0,0x38,0,0xff,1,0xef,1,0xff,1,0x38,0,0x38,0,0x38,0,
     };
-    DrawInternal(mem,x,y,special+(code-1)*18,color,9,9);
+    DrawInternal(mem,x,y,special+(code-1)*18,color,9,9,1);
   }
 }
 
@@ -322,5 +380,5 @@ u32 cFontPcf::utf8toucs2(const u8* aSource,u32* aLength)
 
 u32 cFontPcf::FontRAM(void)
 {
-  return iDataSize+sizeof(SGlyph)*iCount;
+  return iDataSize+sizeof(SGlyph)*iCount+(iNext?iNext->FontRAM():0);
 }

@@ -259,8 +259,8 @@ int main(int argc,char** argv)
 
     lang(); // load language file
     gs().language=lang().GetInt("font","language",gs().language);
-    fontFactory().makeFont(); // load font file
     uiSettings().loadSettings();
+    fontFactory().makeFont(); // load font file, the skin can have its own
 
 
     bool saveListOK = saveManager().importSaveList( SFN_CUSTOM_SAVELIST, SFN_OFFICIAL_SAVELIST );
