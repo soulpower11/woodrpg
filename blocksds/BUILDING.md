@@ -11,14 +11,37 @@
 2. Install python3.
 3. Install `arm-none-eabi-gcc` (tested with 13.2) with newlib for the game loader, make, and `bdftopcf` for the fonts.
    devkitARM is not required, `compat/` replaces the parts of it that the source used.
-4. Run `./build_blocksds.sh <card>`. It builds the libraries, loader, menu and folder `__rpg`. The cards are `ace3dsp` (default), `gateway`,
-   `r4`, `dstt`, `ttmenu`, `scfw`, `ezp`, `dspico`, `edge`, `cyclods`, `ex4ds`, `ak2`, `r4ids`, `ak2clone`, `amaze3ds`, `edgei`, `r4dspro`, `r4sdhc`, `r4dsl`, `r4-dsl` and `n5`, see the table in [README.md](../README.md). The result is in `out/` for
-   `ace3dsp` and in `out-<card>/` for the others. `ttmenu` and `scfw` are `dstt` with another boot file, `gateway` and `ex4ds` are `ace3dsp`
-   with another boot file, `r4ids`, `ak2clone`, `amaze3ds` and `edgei` are `ak2` with another boot file, `r4dspro` is `ak2` with another way to write,
-   `cyclods` is `edge` with other commands,
-   `r4sdhc` is `r4` with the program for the controller of the card in the boot file, `r4-dsl` is `r4sdhc` without encrypted commands. See [r4sdhc/README.md](r4sdhc/README.md), for `r4dsl` and `n5` too.
+4. Run `./build_blocksds.sh <build>`, see [Cards](#cards). It builds the libraries, loader, menu and folder `__rpg`.
 
 BLOCKSDS and WONDERFUL_TOOLCHAIN can be set if they are installed somewhere else.
+
+## Cards
+| Build | Result | Card | How it is made |
+|---|---|---|---|
+| `ace3dsp` (default) | `out/` | Ace3DS+, R4iLS | |
+| `ak2` | `out-ak2/` | Acekard 2 / 2.1 / 2i | |
+| `ak2clone` | `out-ak2clone/` | R4iTT and other clones of Acekard 2 | `ak2` with other boot files |
+| `amaze3ds` | `out-amaze3ds/` | Amaze3DS | `ak2` with another boot file |
+| `cyclods` | `out-cyclods/` | CycloDS Evolution | `edge` with other commands |
+| `dspico` | `out-dspico/` | DSpico | |
+| `dstt` | `out-dstt/` | r4i-sdhc.com | |
+| `edge` | `out-edge/` | EDGE | |
+| `edgei` | `out-edgei/` | EDGEi | `ak2` with another boot file |
+| `ex4ds` | `out-ex4ds/` | EX4DS | `ace3dsp` with another boot file |
+| `ezp` | `out-ezp/` | EZ-Flash Parallel | |
+| `gateway` | `out-gateway/` | Gateway Blue | `ace3dsp` with another boot file |
+| `n5` | `out-n5/` | N5 | see [r4sdhc/README.md](r4sdhc/README.md) |
+| `r4` | `out-r4/` | Original R4 | |
+| `r4-dsl` | `out-r4-dsl/` | r4-dsl.net | `r4sdhc` without encrypted commands |
+| `r4dsl` | `out-r4dsl/` | r4dsl.net | see [r4sdhc/README.md](r4sdhc/README.md) |
+| `r4dspro` | `out-r4dspro/` | R4DSPro | `ak2` with another way to write |
+| `r4ids` | `out-r4ids/` | r4ids.cn | `ak2` with another boot file |
+| `r4sdhc` | `out-r4sdhc/` | R4 SDHC | `r4` with the program for the controller of the card in the boot file, see [r4sdhc/README.md](r4sdhc/README.md) |
+| `scfw` | `out-scfw/` | SuperCard DSONE SDHC, DSONEi | `dstt` with another boot file |
+| `ttmenu` | `out-ttmenu/` | DSTT | `dstt` with another boot file |
+
+The boot files and the names of the zips are in the table of [README.md](../README.md#supported-cards). The source has other cards too (`rpg`, `ak2i`,
+`r4idsn`), they are not tested with the changes since 1.25.
 
 ## GitHub
 `.github/workflows/build.yml` builds all cards at the same time for each push to `main`, the packages are in "Artifacts" of the run. "Run workflow"
