@@ -171,7 +171,7 @@ static const struct {const char* extensions; const u8* banner;} knownFiles[]=
 {
   {".mp3.ogg.wav.flac.aac.m4a.",music_banner_bin},
   {".jpg.jpeg.png.bmp.gif.",picture_banner_bin},
-  {".avi.dpg.mp4.",video_banner_bin},
+  {".avi.dpg.fv.mp4.",video_banner_bin},
   {".nes.fds.",nes_banner_bin},
   {".sfc.smc.",snes_banner_bin},
   {".gb.",gb_banner_bin},
