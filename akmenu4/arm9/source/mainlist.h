@@ -125,6 +125,8 @@ protected:
 
     void updateInternalNames(void);
 
+    void updateMovingIcons(void);
+
 protected:
 
     void onSelectedRowClicked( u32 index );

@@ -28,6 +28,8 @@
 #include "icon_bg_bin.h"
 #include "../../../akloader/share/gamecode.h"
 #include "fileicons.h"
+#include "globalsettings.h"
+#include "timer.h"
 
 // A picture with titles is 2 KB, too much for each game of a big folder. The last ones are kept, others are read again
 static struct {u32 id; tNDSBanner* banner;} bannerCache[48];
@@ -82,11 +84,110 @@ bool DSRomInfo::loadBanner(FILE* aFile)
   return true;
 }
 
+// Moving icon of the DSi, after the titles in the banner: up to 8 pictures, 8 palettes and 64 steps.
+// Only the last ones are kept, there are never more on the screen
+struct SMovingData
+{
+  u8 icons[8][512];
+  u16 palettes[8][16];
+  u16 steps[64]; // frames, bits 8-10 picture, 11-13 palette, 14 flip x, 15 flip y. 0: end
+};
+struct SMovingIcon
+{
+  u32 id;
+  u32 frames; // all steps together
+  double start;
+  SMovingData data;
+};
+static SMovingIcon* movingCache[10];
+static size_t movingNext=0;
+enum {EMovingVersion=0x0103,EMovingOffset=0x1240,EMovingCrc=8};
+
+static SMovingIcon* findMoving(u32 aId)
+{
+  for(size_t ii=0;aId&&ii<sizeof(movingCache)/sizeof(movingCache[0]);++ii)
+  {
+    if(movingCache[ii]&&aId==movingCache[ii]->id) return movingCache[ii];
+  }
+  return NULL;
+}
+
+static bool samePicture(const SMovingData& aData,u16 aStep1,u16 aStep2)
+{
+  if((aStep1^aStep2)&0xc000) return false;
+  return 0==memcmp(aData.icons[(aStep1>>8)&7],aData.icons[(aStep2>>8)&7],sizeof(aData.icons[0]))
+    &&0==memcmp(aData.palettes[(aStep1>>11)&7],aData.palettes[(aStep2>>11)&7],sizeof(aData.palettes[0]));
+}
+
+bool DSRomInfo::loadMovingIcon(void)
+{
+  SMovingIcon*& icon=movingCache[movingNext];
+  if(!icon) icon=(SMovingIcon*)malloc(sizeof(SMovingIcon));
+  if(!icon) return false;
+  icon->id=0;
+  FILE* f=fopen(_fileName.c_str(),"rb");
+  if(!f) return false;
+  SMovingData& data=icon->data;
+  u16 crc=0;
+  const bool read=0==fseek(f,_bannerOffset+EMovingCrc,SEEK_SET)&&sizeof(crc)==fread(&crc,1,sizeof(crc),f)
+    &&0==fseek(f,_bannerOffset+EMovingOffset,SEEK_SET)&&sizeof(data)==fread(&data,1,sizeof(data),f);
+  fclose(f);
+  if(!read||swiCRC16(0xffff,&data,sizeof(data))!=crc) return false;
+  bool moves=false; // some games have steps that all look the same
+  icon->frames=0;
+  for(size_t ii=0;ii<64&&data.steps[ii];++ii)
+  {
+    icon->frames+=data.steps[ii]&0xff;
+    if(!samePicture(data,data.steps[0],data.steps[ii])) moves=true;
+  }
+  if(!moves||!icon->frames) return false;
+  icon->start=timer().getTime();
+  icon->id=_bannerId;
+  movingNext=(movingNext+1)%(sizeof(movingCache)/sizeof(movingCache[0]));
+  return true;
+}
+
+bool DSRomInfo::needsMovingIcon(void)
+{
+  if(EFalse==_isMoving||_extIcon>=0) return false;
+  const tNDSBanner& still=banner();
+  if(_banner||!_bannerId||still.version<EMovingVersion) _isMoving=EFalse;
+  return EFalse!=_isMoving&&!findMoving(_bannerId);
+}
+
+bool DSRomInfo::startMovingIcon(void)
+{
+  if(needsMovingIcon()) _isMoving=loadMovingIcon()?ETrue:EFalse;
+  return ETrue==_isMoving;
+}
+
+bool DSRomInfo::isMoving(void)
+{
+  return gs().Animation&&_extIcon<0&&!_banner&&findMoving(_bannerId);
+}
+
+DSRomInfo::SPicture DSRomInfo::picture(void)
+{
+  const tNDSBanner& still=banner();
+  SPicture res={still.icon,still.palette,0,0};
+  const SMovingIcon* icon=isMoving()?findMoving(_bannerId):NULL;
+  if(!icon) return res;
+  u32 frame=(u32)((timer().getTime()-icon->start)*60)%icon->frames;
+  const u16* step=icon->data.steps;
+  while(frame>=(*step&0xffu)) frame-=*step++&0xff;
+  res.icon=icon->data.icons[(*step>>8)&7];
+  res.palette=icon->data.palettes[(*step>>11)&7];
+  res.flipX=(*step&BIT(14))?31:0;
+  res.flipY=(*step&BIT(15))?31:0;
+  return res;
+}
+
 bool DSRomInfo::loadDSRomInfo( const std::string & filename, bool loadBanner )
 {
     _isDSRom = EFalse;
     _isHomebrew = EFalse;
     _bannerId = 0;
+    _isMoving = EMayBe;
     useBanner( unknown_nds_banner_bin );
     FILE * f = fopen( filename.c_str(), "rb" );
     if( NULL == f )// 打开文件失败
@@ -144,7 +245,7 @@ void DSRomInfo::drawDSRomIcon( u8 x, u8 y, GRAPHICS_ENGINE engine )
       fileIcons().Draw(_extIcon,x,y,engine);
       return;
     }
-    const tNDSBanner& picture = banner();
+    const SPicture picture = this->picture();
     bool skiptransparent=false;
     switch(_saveInfo.getIcon())
     {
@@ -173,14 +274,14 @@ void DSRomInfo::drawDSRomIcon( u8 x, u8 y, GRAPHICS_ENGINE engine )
             if(skiptransparent||0!=idx1)
             {
                 gdi().setPenColor( picture.palette[idx1], engine );
-                gdi().drawPixel( px+1+x, py+y, engine );
+                gdi().drawPixel( ((px+1)^picture.flipX)+x, (py^picture.flipY)+y, engine );
             }
 
             u8 idx2 = (a_byte & 0x0f);
             if(skiptransparent||0!=idx2)
             {
                 gdi().setPenColor( picture.palette[idx2], engine );
-                gdi().drawPixel( px+x, py+y, engine );
+                gdi().drawPixel( (px^picture.flipX)+x, (py^picture.flipY)+y, engine );
             }
         }
     }
@@ -193,7 +294,7 @@ void DSRomInfo::drawDSRomIconMem( void * mem )
       fileIcons().DrawMem(_extIcon,mem);
       return;
     }
-    const tNDSBanner& picture = banner();
+    const SPicture picture = this->picture();
     u16 * pmem = (u16 *)mem;
     bool skiptransparent=false;
     switch(_saveInfo.getIcon())
@@ -222,7 +323,7 @@ void DSRomInfo::drawDSRomIconMem( void * mem )
             u8 idx1 = (a_byte & 0xf0) >> 4;
             if(skiptransparent||0!=idx1)
             {
-                pmem[py*32+px+1] = picture.palette[idx1] | BIT(15);
+                pmem[(py^picture.flipY)*32+((px+1)^picture.flipX)] = picture.palette[idx1] | BIT(15);
                 //gdi().setPenColor( picture.palette[idx1] );
                 //gdi().drawPixel( px+1+x, py+y, engine );
             }
@@ -230,7 +331,7 @@ void DSRomInfo::drawDSRomIconMem( void * mem )
             u8 idx2 = (a_byte & 0x0f);
             if(skiptransparent||0!=idx2)
             {
-                pmem[py*32+px] = picture.palette[idx2] | BIT(15);
+                pmem[(py^picture.flipY)*32+(px^picture.flipX)] = picture.palette[idx2] | BIT(15);
                 //gdi().setPenColor( picture.palette[idx2] );
                 //gdi().drawPixel( px+x, py+y, engine );
             }

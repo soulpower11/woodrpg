@@ -535,6 +535,7 @@ void cMainList::draw()
 {
     updateInternalNames();
     cListView::draw();
+    updateMovingIcons();
     updateActiveIcon( POSITION );
     drawIcons();
 }
@@ -645,6 +646,24 @@ void cMainList::setViewMode(VIEW_MODE mode)
   scrollTo(_selectedRowId-_visibleRowCount+1);
 }
 
+// after scrolling, only one for each picture of the screen so keys do not wait. The selected one is the first
+void cMainList::updateMovingIcons(void)
+{
+    const INPUT & input = getInput();
+    if( !gs().Animation || VM_LIST == _viewMode || _scrolling || input.keysHeld || input.touchHeld || getInputIdleMs() < 300 || !_romInfoList.size() ) return;
+    if( _romInfoList[_selectedRowId].needsMovingIcon() ) {
+        _romInfoList[_selectedRowId].startMovingIcon();
+        return;
+    }
+    const size_t total = drawnRowCount();
+    for( size_t i = 0; i < total; ++i ) {
+        DSRomInfo & info = _romInfoList[_firstVisibleRowId+i];
+        if( !info.needsMovingIcon() ) continue;
+        info.startMovingIcon();
+        return;
+    }
+}
+
 void cMainList::updateActiveIcon( bool updateContent )
 {
     const INPUT & temp =  getInput();
@@ -654,12 +673,14 @@ void cMainList::updateActiveIcon( bool updateContent )
     //do not show active icon when hold key to list files. Otherwise the icon will not show correctly.
     if( getInputIdleMs() > 1000 && VM_LIST != _viewMode && VM_SMALL != _viewMode && allowAnimation && !_scrolling && _romInfoList.size() && 0 == temp.keysHeld && gs().Animation)
     {
-        if( !_activeIcon.visible()  ) {
+        const bool visible = _activeIcon.visible();
+        if( !visible || _romInfoList[_selectedRowId].isMoving() ) { // a moving icon has a new picture each time
             u8 backBuffer[32*32*2];
             zeroMemory( backBuffer, 32 * 32 * 2 );
             _romInfoList[_selectedRowId].drawDSRomIconMem( backBuffer );
             memcpy( _activeIcon.buffer(), backBuffer, 32 * 32 * 2 );
             _activeIcon.setBufferChanged();
+            if( visible ) return;
 
             s32 itemX = _position.x;
             s32 itemY = _position.y + (_selectedRowId - _firstVisibleRowId) * _rowHeight + ((_rowHeight-32)>>1) - 1;

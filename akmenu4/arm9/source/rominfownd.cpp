@@ -115,6 +115,7 @@ void cRomInfoWnd::draw()
 {
     _renderDesc.draw( windowRectangle(), _engine );
 
+    if( gs().Animation ) _romInfo.startMovingIcon();
     _romInfo.drawDSRomIcon( position().x + 8, position().y + 24, selectedEngine() );
 
     gdi().setPenColor( uiSettings().formTextColor, selectedEngine() );

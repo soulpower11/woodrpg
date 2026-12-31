@@ -33,6 +33,12 @@ class DSRomInfo
     {
       ETrue,EFalse,EMayBe
     };
+    struct SPicture
+    {
+      const u8* icon;
+      const u16* palette;
+      int flipX,flipY; // 31 or 0
+    };
   private:
     const u8* _banner; // picture that is part of the menu, NULL: the one of the game
     u32 _bannerId; // of the copy in memory, the last ones are kept
@@ -41,6 +47,7 @@ class DSRomInfo
     TBool _isDSRom;
     TBool _isHomebrew;
     TBool _isGbaRom;
+    TBool _isMoving; // has the moving icon of the DSi
     std::string _fileName;
     s32 _extIcon;
     u8 _romVersion;
@@ -48,10 +55,12 @@ class DSRomInfo
     void load(void);
     void useBanner(const u8* aBanner);
     bool loadBanner(FILE* aFile);
+    bool loadMovingIcon(void);
+    SPicture picture(void);
     bool loadGbaRomInfo(const std::string& filename);
     bool loadDSRomInfo(const std::string& filename,bool loadBanner);
   public:
-    DSRomInfo(): _banner(NULL),_bannerId(0),_bannerOffset(0),_isDSRom(EFalse),_isHomebrew(EFalse),_isGbaRom(EFalse),_extIcon(-1),_romVersion(0)
+    DSRomInfo(): _banner(NULL),_bannerId(0),_bannerOffset(0),_isDSRom(EFalse),_isHomebrew(EFalse),_isGbaRom(EFalse),_isMoving(EMayBe),_extIcon(-1),_romVersion(0)
     {
       memset(&_saveInfo,0,sizeof(_saveInfo));
     }
@@ -60,6 +69,9 @@ class DSRomInfo
     void drawDSRomIconMem(void* mem);
     const tNDSBanner& banner(void);
     bool isOwnBanner(void) {banner(); return !_banner;} // not one of the menu
+    bool needsMovingIcon(void); // it is not in memory yet
+    bool startMovingIcon(void); // reads it, false: the game has none
+    bool isMoving(void);
     SAVE_INFO_EX& saveInfo(void);
     u8 version(void);
     void setExtIcon(const std::string& aValue);

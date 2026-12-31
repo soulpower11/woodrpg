@@ -91,6 +91,9 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - Fixed: the START menu opened and closed again and again while START was held
 - Safe Mode can be turned off in the menu: START, Y and L + Y ask for it. Before, only `safemode = 0` in `globalsettings.ini` did it
 - The question at "Slot2 Card" has three answers: A for NDS mode, X for GBA mode and B to go back. Before, B started the card in GBA mode
+- Moving icons of DSi games, on a DS and DS Lite too: all on the screen play, in the file list and in the file information
+  - They start when the list stops. The selected one zooms too, as those of other games. Own icons in `__rpg/icons` are used first
+  - The setting "Animation" turns off both
 - New file list types: "NDS + SAV" shows games and saves, "NDS/SAV/BAK" the backups too
 - Fixed: the save from before a save state was loaded came to the wrong slot if other slot was selected before the next start of the game
 - In-game menu:
