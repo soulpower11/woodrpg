@@ -56,7 +56,7 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   - The setting "Save States" is called "Real Time Save" now, in all languages. In `globalsettings.ini` it is `rts`, was `savestates`.
     Your setting is taken over. Wood Loader 1.1 only knows the old name, use the new one with this Wood
   - Fixed: music with echo was wrong after the menu, in Zelda - Spirit Tracks there was a buzz or a loud beep
-  - Fixed: after saving a state in Zelda - Spirit Tracks there was a beep and the game could stop. Its states have the echo now too, before there could be no
+  - Fixed: after saving a state in Zelda - Spirit Tracks there was a beep and the game stopped. Its states have the echo now too, before there could be no
     sound after a load. Save such states again
   - Fixed: games could freeze after a cheat was changed in the menu. A cheat that is turned off only puts code back now. Values such as "sword" stay until the
     game changes them. The first start of a game with cheats makes its list again, this takes a moment

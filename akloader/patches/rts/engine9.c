@@ -606,7 +606,17 @@ static void matrixWrite(const SMatrix* m) //both matrices are changed in mode 2,
 
 // 3d of the game that is there now ends
 static u32 __attribute__((noinline)) gxList(u32 canSwap) {return gxSyncList(canSwap);}
-static void __attribute__((noinline)) gxListStart(u32 list) {gxSyncListStart(list);}
+enum {GX_EMPTY=0x40}; //in the list: there were no polygons in memory
+static void __attribute__((noinline)) gxListStart(u32 list)
+{
+  // Zelda Spirit Tracks waits until there are no vertices in memory before it draws the next picture. The ones of gxSyncList have to
+  // go then. A strip starts with a complete polygon, this has to go as well
+  for(u32 ii=0;ii<2;++ii)
+  {
+    if(ii!=((list>>1)&1)) gxSyncListStart(list);
+    else if(list&GX_EMPTY) {GX(0x540)=0;waitFrames(1);gxWait();}
+  }
+}
 static void __attribute__((noinline)) gxEnd(void) {gxSync();gxList(1);}
 
 static bool matricesSave(void)
@@ -616,6 +626,7 @@ static bool matricesSave(void)
   gxWait();
   m->status=GX(GX_STATUS);
   if(m->status&0x2000) return false; //place for the projection is not free
+  const u32 none=GX(0x604)?0:GX_EMPTY;
   GX(GX_MODE)=0;
   GX(GX_PUSH)=0;
   GX(GX_IDENTITY)=0;
@@ -624,7 +635,7 @@ static bool matricesSave(void)
   for(u32 ii=0;ii<31;++ii) {GX(GX_RESTORE)=ii;matrixRead(m->stack+ii);}
   GX(GX_MODE)=1;
   GX(GX_IDENTITY)=0;
-  now.h.list=gxList(0);
+  now.h.list=gxList(0)|none;
   GX(GX_MODE)=0;
   GX(GX_POP)=1;
   gxWait();

@@ -53,6 +53,8 @@ picture, and a load throws away the polygons of the game before it. Otherwise th
 A console hangs when a list of polygons starts while the last polygon is not complete. The game can be stopped there, so
 `gxSyncList` (`akloader/share/gxsync.h`) completes it before a load, and starts the same kind of list again for the loaded game.
 A strip shares vertices with its next polygon, so it is always started again with a complete one. Emulators do not hang.
+The polygons which are sent for this must not stay in memory if it was empty before: Zelda Spirit Tracks waits until there are no vertices
+(0x4000606) before it draws the next picture, and would wait for ever. So they are thrown away with a new picture (`gxListStart`).
 
 Address, length and speed of a sound can not be read. Games start streams (music) and loops only once, so they are found when a
 state is saved (`engine7.c`, `soundFind`) and start again after a load, at the same position. The sdk has a table for its own
