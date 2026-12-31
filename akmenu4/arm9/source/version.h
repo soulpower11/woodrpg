@@ -19,4 +19,4 @@
 */
 
 #define AKMENU_VRESION_MAIN "1"
-#define AKMENU_VRESION_SUB "66"
+#define AKMENU_VRESION_SUB "66.1"

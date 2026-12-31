@@ -14,6 +14,25 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.65.4: important fix for save states on CycloDS Evolution, start with nds-miniboot
 - 1.65.5: own build for r4-dsl.net, faster writing on CycloDS Evolution
 - 1.66: New Year release with backups of saves, "Open with", text reader, moving icons of DSi games and more for the menu
+- 1.66.1: fixes for two games and the file list, signs for Copy, Cut, Paste and Favorites
+
+## 1.66.1
+
+- Fixed: New Carnival Games stayed on a black screen, since 1.64
+- Fixed: Mimi's Party Fun said "The save data could not be accessed". The official 1.62 has this problem too
+- Fixed: games that send themselves to another console with DS Download Play, such as Mario Kart DS, sent a wrong header on
+  r4i-sdhc.com, DSTT and similar cards
+- Fixed: another game was selected after scrolling with the stylus. The selected one stays now, or the nearest one if it leaves the screen
+- New setting "DMA mode" for all games, and for a single one: Y on it, then Settings. Try "off" if a game freezes or stutters.
+  Newer games do not have the line, it can not be turned off there. Wood Loader has it since 1.3
+- Copy, Cut and Paste show the name of the file in the top line for two seconds. "Nothing to paste" is new too, before an empty line was added to Favorites
+- L + A adds the selected file to Favorites, or removes it
+- Favorites: the START menu says "Remove" there, not "Delete", and Wood asks first. The game stays on the card
+  - "Always" (X) does not ask again. The setting "Ask to remove favorites" turns the question on again
+- "Open with" is clearer: X is "Always" now and asks if the program is for this file only or for all of its kind. "Forget" takes it back.
+  Before, the button showed what comes next and looked like the setting
+- The message about copying a folder has only OK
+- `.fv` files (FastVideoDS) have the icon for video. The files of 1.66 have it already
 
 ## 1.66
 
