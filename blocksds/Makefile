@@ -212,6 +212,9 @@ $(B)/7/%.cpp.o: $(TOP)/akmenu4/arm7/source/%.cpp
 $(B)/7/reset.s.o: arm7/reset.s
 	@mkdir -p $(@D); $(CC) -mcpu=arm7tdmi -x assembler-with-cpp -c $< -o $@
 
+# pictures of the file types, see builtinBanner in dsrom.cpp
+$(B)/bin/%_banner_bin.h: %_banner.bin bin2h.sh lz.py Makefile
+	@mkdir -p $(@D); python3 lz.py $< $(B)/bin/$*_banner.lz && sh bin2h.sh $(B)/bin/$*_banner.lz $(B)/bin/$*_banner_bin
 $(B)/bin/%_bin.h: %.bin bin2h.sh
 	@mkdir -p $(@D); sh bin2h.sh $< $(B)/bin/$*_bin
 $(B)/9/%.bin.o: $(B)/bin/%_bin.h

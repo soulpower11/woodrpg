@@ -42,9 +42,28 @@ static tNDSBanner* findBanner(u32 aId)
   return NULL;
 }
 
+// Pictures that are part of the menu are packed by lz.py, they come to the same place. The address is the id
+static const tNDSBanner& builtinBanner(const u8* aBanner)
+{
+#ifdef __BLOCKSDS__
+  tNDSBanner* res=findBanner((u32)aBanner);
+  if(res) return *res;
+  static tNDSBanner spare;
+  tNDSBanner*& banner=bannerCache[bannerNext].banner;
+  if(!banner) banner=(tNDSBanner*)malloc(sizeof(tNDSBanner));
+  bannerCache[bannerNext].id=banner?(u32)aBanner:0;
+  res=banner?banner:&spare;
+  bannerNext=(bannerNext+1)%(sizeof(bannerCache)/sizeof(bannerCache[0]));
+  decompress(aBanner,res,LZ77);
+  return *res;
+#else
+  return *(const tNDSBanner*)aBanner;
+#endif
+}
+
 void DSRomInfo::useBanner(const u8* aBanner)
 {
-  _banner=(const tNDSBanner*)aBanner;
+  _banner=aBanner;
 }
 
 bool DSRomInfo::loadBanner(FILE* aFile)
@@ -250,7 +269,7 @@ const tNDSBanner& DSRomInfo::banner(void)
 {
   load();
   if(!_banner&&!_bannerId) useBanner(unknown_nds_banner_bin);
-  if(_banner) return *_banner;
+  if(_banner) return builtinBanner(_banner);
   const tNDSBanner* res=findBanner(_bannerId);
   if(res) return *res;
   FILE* f=fopen(_fileName.c_str(),"rb");
@@ -259,7 +278,7 @@ const tNDSBanner& DSRomInfo::banner(void)
     if(loadBanner(f)) res=findBanner(_bannerId);
     fclose(f);
   }
-  return res?*res:*(const tNDSBanner*)nds_banner_bin;
+  return res?*res:builtinBanner(nds_banner_bin);
 }
 
 SAVE_INFO_EX& DSRomInfo::saveInfo(void)

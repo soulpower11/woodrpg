@@ -38,6 +38,15 @@
 #include "unknown_nds_banner_bin.h"
 #include "nds_save_banner_bin.h"
 #include "txt_banner_bin.h"
+#include "music_banner_bin.h"
+#include "picture_banner_bin.h"
+#include "video_banner_bin.h"
+#include "nes_banner_bin.h"
+#include "snes_banner_bin.h"
+#include "gb_banner_bin.h"
+#include "gbc_banner_bin.h"
+#include "md_banner_bin.h"
+#include "zip_banner_bin.h"
 #include "nand_banner_bin.h"
 #include "microsd_banner_bin.h"
 #include "gba_banner_bin.h"
@@ -155,6 +164,30 @@ static bool extnameFilter( const std::vector<std::string> & extNames, std::strin
         }
     }
     return false;
+}
+
+// files which only programs can open, see associations.h
+static const struct {const char* extensions; const u8* banner;} knownFiles[]=
+{
+  {".mp3.ogg.wav.flac.aac.m4a.",music_banner_bin},
+  {".jpg.jpeg.png.bmp.gif.",picture_banner_bin},
+  {".avi.dpg.mp4.",video_banner_bin},
+  {".nes.fds.",nes_banner_bin},
+  {".sfc.smc.",snes_banner_bin},
+  {".gb.",gb_banner_bin},
+  {".gbc.",gbc_banner_bin},
+  {".gen.md.smd.",md_banner_bin},
+  {".zip.",zip_banner_bin}
+};
+
+static const u8* knownFile(const std::string& aExtension)
+{
+  if(aExtension.length()<2) return NULL;
+  for(size_t ii=0;ii<sizeof(knownFiles)/sizeof(knownFiles[0]);++ii)
+  {
+    if(strstr(knownFiles[ii].extensions,(aExtension+".").c_str())) return knownFiles[ii].banner;
+  }
+  return NULL;
 }
 
 bool cMainList::enterDir( const std::string & dirName )
@@ -371,6 +404,8 @@ bool cMainList::enterDir( const std::string & dirName )
                   rominfo.MayBeGbaRom(filename);
               } else if( ".txt" == extName ) {
                   rominfo.setBanner( txt_banner_bin );
+              } else if( knownFile( extName ) ) {
+                  rominfo.setBanner( knownFile( extName ) );
               } else if( ".nds" != extName && ".ids" != extName ) {
                   rominfo.setBanner( unknown_banner_bin );
                   allowUnknown=true;
@@ -511,7 +546,7 @@ static void clippedBlt( const u16 * icon, s32 x, s32 y, s32 size, s32 clipTop, s
 }
 
 // half size icon, every pixel is the average of opaque pixels in 2x2 block
-static void drawSmallIcon( DSRomInfo & info, s32 x, s32 y, s32 clipTop, s32 clipBottom, GRAPHICS_ENGINE engine )
+void drawSmallIcon( DSRomInfo & info, s32 x, s32 y, s32 clipTop, s32 clipBottom, GRAPHICS_ENGINE engine )
 {
     static ALIGN(4) u16 icon[32*32];
     static ALIGN(4) u16 small[16*16];
@@ -651,9 +686,6 @@ std::string cMainList::getCurrentDir()
 // title from the banner that can be shown on the screen, or empty string
 static std::string readableTitle(const tNDSBanner& banner)
 {
-  // our own placeholders for missing and broken banners
-  if(0==memcmp(banner.titles,((const tNDSBanner*)nds_banner_bin)->titles,sizeof(banner.titles))) return "";
-  if(0==memcmp(banner.titles,((const tNDSBanner*)unknown_nds_banner_bin)->titles,sizeof(banner.titles))) return "";
   static const u8 order[]={0,1,0,2,3,4,5}; //[0] is replaced with current language, then english, japanese...
   for(size_t ii=0;ii<sizeof(order);++ii)
   {
@@ -699,7 +731,7 @@ void cMainList::updateInternalNames(void)
       if(0==_rows[_firstVisibleRowId+ii][INTERNALNAME_COLUMN].text().length())
       {
         std::string name;
-        if(_romInfoList[_firstVisibleRowId+ii].isDSRom()) name=readableTitle(_romInfoList[_firstVisibleRowId+ii].banner());
+        if(_romInfoList[_firstVisibleRowId+ii].isDSRom()&&_romInfoList[_firstVisibleRowId+ii].isOwnBanner()) name=readableTitle(_romInfoList[_firstVisibleRowId+ii].banner());
         if(!name.size()) name=_rows[_firstVisibleRowId+ii][SHOWNAME_COLUMN].text();
         _rows[_firstVisibleRowId+ii][INTERNALNAME_COLUMN].setText(name);
         _rows[_firstVisibleRowId+ii][SINGLELINE_COLUMN].setText(joinLines(_rows[_firstVisibleRowId+ii][INTERNALNAME_COLUMN].text()));

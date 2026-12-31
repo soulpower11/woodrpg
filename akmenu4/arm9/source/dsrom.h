@@ -34,7 +34,7 @@ class DSRomInfo
       ETrue,EFalse,EMayBe
     };
   private:
-    const tNDSBanner* _banner; // picture that is part of the menu, NULL: the one of the game
+    const u8* _banner; // picture that is part of the menu, NULL: the one of the game
     u32 _bannerId; // of the copy in memory, the last ones are kept
     u32 _bannerOffset;
     SAVE_INFO_EX _saveInfo;
@@ -59,6 +59,7 @@ class DSRomInfo
     void drawDSRomIcon(u8 x,u8 y,GRAPHICS_ENGINE engine);
     void drawDSRomIconMem(void* mem);
     const tNDSBanner& banner(void);
+    bool isOwnBanner(void) {banner(); return !_banner;} // not one of the menu
     SAVE_INFO_EX& saveInfo(void);
     u8 version(void);
     void setExtIcon(const std::string& aValue);

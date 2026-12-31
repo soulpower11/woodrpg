@@ -160,4 +160,7 @@ public:
 };
 
 
+// 16 x 16, only the lines between top and bottom
+void drawSmallIcon( DSRomInfo & info, s32 x, s32 y, s32 clipTop, s32 clipBottom, GRAPHICS_ENGINE engine );
+
 #endif//_MAINLIST_H_
