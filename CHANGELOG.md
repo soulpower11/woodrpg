@@ -74,6 +74,12 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   The name in `globalsettings.ini` is the one of AKAIO, `invertedScrolling`
 - GBA games can have their own frame: a picture of 256 x 192 in `__rpg/frames` with the code of the game as its name, for example `BPEE.bmp`. Without one the
   frame of the skin is used (`gbaframe.bmp`) as before. For GBA cards in Slot-2 and for games started with an expansion card
+- Reader for text files: A on a `.txt` file opens it. Text files are always in the list and have their own icon
+  - Up / Down: one line, Left / Right: one page, or the stylus. The bar at the right goes to any place. B closes
+  - X sets a bookmark at the first line, or deletes it. L / R go to the one before and the next one
+  - It opens where it was closed. The places and bookmarks are in `__rpg/textmarks.ini`
+  - Only the part that is shown is read, so large files open at once. Lines are broken between words. UTF-8, UTF-16 and Windows-1252
+  - A program for `.txt` in `associations.ini` is used instead, as before
 - New file list types: "NDS + SAV" shows games and saves, "NDS/SAV/BAK" the backups too
 - Fixed: the save from before a save state was loaded came to the wrong slot if other slot was selected before the next start of the game
 - In-game menu:

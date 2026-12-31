@@ -29,7 +29,7 @@
 #include <string>
 #include <vector>
 
-// Three pages: keys of the menu, shortcuts, keys in the game
+// Pages: keys of the menu, shortcuts, keys in the game, in text files
 class cHelpWnd : public akui::cForm
 {
   public:

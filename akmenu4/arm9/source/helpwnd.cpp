@@ -139,6 +139,13 @@ cHelpWnd::cHelpWnd(void):
   }
 #endif
 
+  addPage(Help("text files"));
+  add(Help("up down"),Help("one line"));
+  add(Help("left right"),Help("one page"));
+  add(KEY_GLYPH_X,Help("set bookmark"));
+  add(KEY_GLYPH_L" / "KEY_GLYPH_R,Help("other bookmark"));
+  add(KEY_GLYPH_B,LANG("text reader","close"));
+
   _version=formatString("wood akmenu %s.%s HW: %02x\n",AKMENU_VRESION_MAIN,AKMENU_VRESION_SUB,ioVersion());
   const char* driver=cardAddedDriver(true);
   if(driver) _version+=formatString("driver: %.24s",driver); // short, the button is next to it

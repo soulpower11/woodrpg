@@ -203,6 +203,15 @@ in igm = In the in-game menu:
 igm slots = Load / save / delete
 igm start = Cheats, settings, reset, exit
 igm back = Back to the game
+text files = Text files
+one line = One line
+one page = One page
+set bookmark = Set / delete bookmark
+other bookmark = Bookmark before / next
+
+[text reader]
+bookmark = Bookmark
+close = Close
 
 [exp window]
 button = 3in1

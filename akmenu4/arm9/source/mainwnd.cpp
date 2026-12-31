@@ -40,6 +40,7 @@
 #include "testcases.h"
 #include "rominfownd.h"
 #include "helpwnd.h"
+#include "textwnd.h"
 #include "toolswnd.h"
 #include "gbaloader.h"
 #include "romlauncher.h"
@@ -544,6 +545,12 @@ void cMainWnd::launchSelected()
       if(launcher.size()&&!openWith(launcher,fullPath))
       {
         messageBox(this,LANG("copy file error","title"),LANG("copy file error","text")+"\n"+launcher,MB_OK);
+      }
+      if(launcher.empty()&&cTextWnd::IsText(fullPath))
+      {
+        cTextWnd textWnd(fullPath);
+        if(textWnd.isOpen()) textWnd.doModal();
+        else messageBox(this,LANG("copy file error","title"),LANG("copy file error","text"),MB_OK);
       }
       return;
     }

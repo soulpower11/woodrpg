@@ -37,6 +37,7 @@
 #include "nds_banner_bin.h"
 #include "unknown_nds_banner_bin.h"
 #include "nds_save_banner_bin.h"
+#include "txt_banner_bin.h"
 #include "nand_banner_bin.h"
 #include "microsd_banner_bin.h"
 #include "gba_banner_bin.h"
@@ -229,6 +230,7 @@ bool cMainList::enterDir( const std::string & dirName )
     std::vector< std::string > extNames;
     extNames.push_back( ".nds" );
     extNames.push_back( ".ids" );
+    extNames.push_back( ".txt" );
     if( gs().showGbaRoms > 0 )
         extNames.push_back( ".gba" );
     if( gs().fileListType > 0 ) {
@@ -367,6 +369,8 @@ bool cMainList::enterDir( const std::string & dirName )
                   rominfo.setBanner( nds_save_banner_bin );
               } else if( ".gba" == extName ) {
                   rominfo.MayBeGbaRom(filename);
+              } else if( ".txt" == extName ) {
+                  rominfo.setBanner( txt_banner_bin );
               } else if( ".nds" != extName && ".ids" != extName ) {
                   rominfo.setBanner( unknown_banner_bin );
                   allowUnknown=true;
