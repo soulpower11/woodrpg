@@ -282,6 +282,12 @@ resumeCode:				@ it is copied
 	cmp	r3, r12
 	strneh	r2, [r12, #0xa]
 	strneh	r2, [r12, #0xe]
+	ldrne	r1, resumeTimers	@ the state can be of a time when the game used them
+	strne	r1, [r12, #8]
+	ldrne	r1, resumeTimers+4
+	strne	r1, [r12, #0xc]
+	strneh	r2, [r12, #8]
+	strneh	r2, [r12, #0xc]
 	ldr	r1, resumeFlags
 	str	r1, [r12, #0x114]
 	ldr	r1, 6f+8
@@ -302,6 +308,7 @@ resumeTimer: .word 0x400010c
 resumeFlags: .word 0
 resumeCapture: .word 0
 resumeEcho: .word 0, 0
+resumeTimers: .word 0, 0
 6:	.word	0, 0, 0, 0		@ time, length of the loop-1, timers 0 and 1
 resumeEnd:
 

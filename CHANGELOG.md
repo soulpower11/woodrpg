@@ -53,6 +53,8 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - Fixed: the save from before a save state was loaded came to the wrong slot if other slot was selected before the next start of the game
 - In-game menu:
   - Fixed: music with echo was wrong after the menu, in Zelda - Spirit Tracks there was a buzz or a loud beep
+  - Fixed: after saving a state in Zelda - Spirit Tracks there was a beep and the game could stop. Its states have the echo now too, before there could be no
+    sound after a load. Save such states again
   - Fixed: games could freeze after a cheat was changed in the menu. A cheat that is turned off only puts code back now. Values such as "sword" stay until the
     game changes them. The first start of a game with cheats makes its list again, this takes a moment
   - Fixed: on EZ-Flash Parallel, DSpico, R4 SDHC, r4dsl.net, r4-dsl.net, EDGE and CycloDS Evolution, saving a state in games with echo could write over memory of

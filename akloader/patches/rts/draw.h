@@ -20,6 +20,9 @@
 #elif defined(CARD_dspico)||defined(CARD_r4ds)||defined(CARD_edge)
 #define WORK   ((u32*)(RTS_X+0xda00)) //the card needs a larger buffer or compression, see card_ezp.h, card_dspico.h, card_r4ds.h
 #define WORK_SIZE 0x2600
+#elif defined(CARD_dstt)||defined(CARD_ak2)
+#define WORK   ((u32*)(RTS_X+0xd100))
+#define WORK_SIZE 0x2f00
 #else
 #define WORK   ((u32*)(RTS_X+0xd000))
 #define WORK_SIZE 0x3000

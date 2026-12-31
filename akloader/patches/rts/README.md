@@ -61,7 +61,7 @@ timers of the game exactly, and left and right have to stay together. The positi
 of the sdk that does this work and from the part (one of 2, 4 or 8) the game is at (`captureAlarm`). The game never notices a lost alarm and would
 work on the wrong part from then on. So its clock stands still in the menu, and until the card has restored the last memory: the
 end of `engine.s` runs on the stack of arm7 and starts it. The time comes from the timers 2 and 3 of arm7, or from the clock of the
-sdk (timer 0) if the game uses them (Zelda Spirit Tracks; not for states). The game can also mix the echo into its own capture, nobody makes it lower
+sdk (timer 0) if the game uses them (Zelda Spirit Tracks). Only captures are found then, no other sounds without end. The game can also mix the echo into its own capture, nobody makes it lower
 in the menu and it gets louder until it is a beep. So the echo is empty after the menu and starts with the clock. arm9 looks for the number of the part in the memory of the game
 (`echoFind`): on a console arm7 needs seconds for this. For others memory is filled with the position of each sample, and what the channel plays is captured
 (`soundMeasure`); memory comes back from the state then. arm7 is slower than the sound on a console, so the capture has to be
