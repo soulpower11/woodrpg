@@ -5,12 +5,14 @@ The game loader of Wood R.P.G. for other menus: [Pico Launcher](https://github.c
 Tested on a real card: r4i-sdhc.com with AKMenu-Next, Pico Launcher and TWiLight Menu++. All other cards are tested only in an emulator. The default theme of TWiLight Menu++ stops there when a game starts, with Pico Loader too: use its Wood theme if this happens. Make a backup of your saves.
 
 What works: games, saves, cheats, save states, homebrew, and L + R + A + B + DOWN goes back to the menu.
-Not there yet: settings for a single game, DSiWare.
+Not there yet: DSiWare.
 
 ## New in 1.2
 
 **Use it together with Wood 1.66 or newer** if you have both on the memory card. The setting for the in-game menu has a new name, `rts`. Your setting is taken over.
 
+- Real Time Save with the in-game menu, and the reset, can be on or off for a single game: hold SELECT while it starts, line "This game"
+- The reset (L + R + A + B + DOWN) can be turned off
 - In-game menu: right music after it in games with echo. Zelda - Spirit Tracks does not stop any more after saving a state. Save its states again, old ones can have no sound
 - In-game menu: games do not freeze any more after a cheat was changed. The first start of a game with cheats makes its list again, this takes a moment
 - In-game menu: it can have the font of the skin

@@ -29,14 +29,28 @@ Wood Loader makes these itself: `woodLauncher.txt` (the way back), `woodGame.bin
 
 ## Settings
 
-Start a game and **hold SELECT** until "Wood Loader settings" is on the screen. LEFT and RIGHT change, A is OK, B is cancel. The game starts after it. The setting is for all games. It is not there for homebrew.
+Start a game and **hold SELECT** until "Wood Loader settings" is on the screen. UP and DOWN select the line, LEFT and RIGHT change it, A is OK, B is cancel. The game starts after it. It is not there for homebrew.
+
+| Setting | |
+|---|---|
+| Real Time Save and in-game menu | See [below](#in-game-menu-and-save-states). It needs "Reset in Game": one goes on or off with the other |
+| Reset in Game | L + R + A + B + DOWN goes back to the menu. It is on until you turn it off |
+
+Both can be set for all games, and for the game which you start: "Global" is the same as "All games". Turn one off for a single game if the game has a problem with it.
+
+The settings for a single game in the menu of Wood are not used here.
 
 It is saved in `__rpg/globalsettings.ini`. You or your launcher can write it there too:
 
 ```
 [system]
 rts = 1
+softreset = 1
+rts-ABCE = 0
+softreset-ABCE = 0
 ```
+
+The last two lines are for a single game, with the code of the game (4 letters or digits).
 
 Up to Wood Loader 1.1 and Wood 1.65.5 the name was `savestates`. It still works.
 
@@ -80,11 +94,11 @@ Cheats come from the launcher. The in-game menu shows the ones in the `usrcheat.
 | L + R + SELECT does nothing | Save states are off, see [settings](#settings), or `woodStates.bin` is missing |
 | "No save states for this start" | There is less than 30 MB of free space, or it is in too many pieces. Free some, or copy the files to the computer, format the memory card and copy them back |
 | "System File is Missing" after a reset | The launcher was moved, renamed or deleted. Switch the console off and on |
-| The reset does not come back to the launcher | `woodReturn.bin` is missing |
+| The reset does not come back to the launcher | `woodReturn.bin` is missing, or the reset is off, see [settings](#settings) |
 
 If you report a problem, write the version of Wood Loader, your card, the launcher, the game, and if the game works from the menu of Wood. Report it where you got Wood Loader, not to the authors of the launcher.
 
-Not there yet: settings for a single game, DSiWare.
+Not there yet: DSiWare.
 
 ## Use it in a launcher
 

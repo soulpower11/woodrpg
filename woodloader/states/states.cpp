@@ -13,9 +13,6 @@
 #include "uisettings.h"
 #include "../../akloader/patches/rts/rts.h"
 #include "../../akloader/patches/rts/font.h"
-#include <fcntl.h>
-#include <unistd.h>
-#include <string.h>
 #include <sys/stat.h>
 #include <sys/iosupport.h>
 
@@ -34,11 +31,13 @@ static void Fill(s32 aX,s32 aY,s32 aW,s32 aH,u32 aColor)
     ((vu16*)0x06000000)[yy*256+xx]=((vu16*)0x06020000)[yy*256+xx]=aColor|0x8000;
 }
 
-static void Text(s32 aY,const char* aText,u32 aColor,s32 aCenter=128)
+enum {KLeft=12};
+
+static void Text(s32 aY,const char* aText,u32 aColor,s32 aCenter=128) // KLeft: it begins there
 {
   s32 x=0;
   for(const char* p=aText;*p;++p) x+=font[*p-32+5].width;
-  x=aCenter-x/2;
+  x=KLeft==aCenter?KLeft:aCenter-x/2;
   for(const char* p=aText;*p;++p)
   {
     const u16* row=font[*p-32+5].row;
@@ -169,63 +168,141 @@ static bool HasSelected(const SStates* aStates)
 // ---- settings: SELECT was held when the game was started
 static u32 Keys() {return ~REG_KEYINPUT&0x3ff;}
 
-static void ShowChoice(bool aOn)
+enum {KGlobal,KOn,KOff}; // values of "This game"
+enum {KStates,KReset,KSettings};
+struct SSetting {u32 all,game;bool on() const {return KGlobal==game?all:KOn==game;}};
+static const char* const KNames[KSettings]={"rts","softreset"};
+
+static void ShowButton(s32 aX,s32 aY,s32 aW,const char* aText,bool aChosen,bool aRow)
 {
-  for(u32 ii=0;ii<2;++ii)
-  {
-    const bool selected=aOn==(0==ii);
-    const s32 x=ii?136:56;
-    Fill(x,80,64,20,selected?RGB15(31,31,0):RGB15(6,6,6));
-    Text(84,ii?"Off":"On",selected?0:RGB15(20,20,20),x+32);
-  }
+  Fill(aX,aY,aW,18,aChosen?(aRow?RGB15(31,31,0):RGB15(13,13,0)):RGB15(6,6,6));
+  Text(aY+3,aText,aChosen?(aRow?0:RGB15(31,31,31)):RGB15(20,20,20),aX+aW/2);
 }
 
-static bool StatesOn(CIniFile& aIni)
+// Real Time Save needs the reset. The row which was changed last stays, the other setting goes on or off with it
+static void Match(u32 aRow,const SSetting* aFrom,SSetting* aTo)
+{
+  memcpy(aTo,aFrom,sizeof(SSetting)*KSettings);
+  SSetting& states=aTo[KStates];
+  SSetting& reset=aTo[KReset];
+  if(states.all&&!reset.all) {if(aRow/2==KStates) reset.all=true;else states.all=false;}
+  if(states.on()&&!reset.on()) {if(aRow==KStates*2+1) reset.game=KOn;else states.game=KOff;}
+}
+
+static void ShowChoice(u32 aRow,const SSetting* aSettings,const SSetting* aBefore)
+{
+  for(u32 ii=0;ii<KSettings;++ii)
+  {
+    const SSetting& setting=aSettings[ii];
+    const s32 y=33+ii*57;
+    const bool all=aRow==ii*2,game=aRow==ii*2+1;
+    Text(y+3,"All games",all?RGB15(31,31,31):RGB15(20,20,20),KLeft);
+    ShowButton(74,y,54,"On",setting.all,all);
+    ShowButton(132,y,54,"Off",!setting.all,all);
+    Text(y+23,"This game",game?RGB15(31,31,31):RGB15(20,20,20),KLeft);
+    ShowButton(74,y+20,70,setting.all?"Global (on)":"Global (off)",KGlobal==setting.game,game);
+    ShowButton(148,y+20,48,"On",KOn==setting.game,game);
+    ShowButton(200,y+20,48,"Off",KOff==setting.game,game);
+  }
+  Fill(0,133,256,24,0);
+  const bool states=aSettings[KStates].on(),reset=aSettings[KReset].on();
+  if(memcmp(aSettings,aBefore,sizeof(SSetting)*KSettings))
+  {
+    Text(133,"Real Time Save needs Reset in Game.",RGB15(31,17,7));
+    Text(145,memcmp(aSettings+KStates,aBefore+KStates,sizeof(SSetting))?"So Real Time Save is off now too.":"So the reset is on now too.",RGB15(31,17,7));
+  }
+  else if(states)
+  {
+    Text(133,"L + R + SELECT opens the menu in a game.",RGB15(20,20,20));
+    Text(145,"Every game needs 30 MB on the memory card.",RGB15(20,20,20));
+  }
+  else if(reset) Text(133,"L + R + A + B + DOWN goes back to the menu.",RGB15(20,20,20));
+}
+
+static void LoadSettings(CIniFile& aIni,const char* aGame,SSetting* aSettings)
 {
   aIni.RenameItem("system","savestates","rts"); //its name up to 1.1
-  return aIni.GetInt("system","rts",0)&&aIni.GetInt("system","softreset",1);
+  for(u32 ii=0;ii<KSettings;++ii)
+  {
+    aSettings[ii].all=0!=aIni.GetInt("system",KNames[ii],KReset==ii);
+    char name[STATES_NAME_SIZE];
+    statesName(name,KNames[ii],aGame);
+    std::vector<std::string> value; // it does not add the line, as the others do
+    aIni.GetStringVector("system",name,value);
+    aSettings[ii].game=value.empty()?KGlobal:(atoi(value[0].c_str())?KOn:KOff);
+  }
 }
 
-static void Settings()
+static bool SaveSettings(CIniFile& aIni,const char* aGame,const SSetting* aSettings,const SSetting* aOld)
 {
-  const u32 size=256*192;
-  u16* old=(u16*)malloc(size*4); // the picture with "Loading" comes back after it
-  if(!old) return;
-  vu16* const screen[2]={(vu16*)0x06000000,(vu16*)0x06020000};
-  for(u32 ii=0;ii<2;++ii) for(u32 jj=0;jj<size;++jj) old[ii*size+jj]=screen[ii][jj];
-  Fill(0,0,256,192,0);
-  CIniFile ini(SFN_GLOBAL_SETTINGS);
-  const bool before=StatesOn(ini);
-  bool on=before;
-  Text(20,"Wood Loader settings",RGB15(31,31,0));
-  Text(56,"Real Time Save and in-game menu",RGB15(31,31,31));
-  ShowChoice(on);
-  Text(112,"In a game, L + R + SELECT opens the menu.",RGB15(20,20,20));
-  Text(126,"Every game needs 30 MB on the memory card.",RGB15(20,20,20));
-  Text(162,"LEFT / RIGHT: change     A: OK     B: Cancel",RGB15(31,31,31));
-  for(u32 last=Keys();;)
+  bool changed=false;
+  for(u32 ii=0;ii<KSettings;++ii)
   {
-    swiWaitForVBlank();
-    const u32 now=Keys(),down=now&~last;
-    last=now;
-    if(down&(KEY_LEFT|KEY_RIGHT)) {on=down&KEY_LEFT;ShowChoice(on);}
-    if(down&KEY_B) {on=before;break;}
-    if(down&KEY_A) break;
-  }
-  if(on!=before)
-  {
-    ini.SetInt("system","rts",on);
-    if(on) ini.SetInt("system","softreset",1); // the in-game menu needs it
-    if(!ini.SaveIniFile(SFN_GLOBAL_SETTINGS))
+    if(aSettings[ii].all!=aOld[ii].all) {aIni.SetInt("system",KNames[ii],aSettings[ii].all);changed=true;}
+    if(aSettings[ii].game!=aOld[ii].game)
     {
-      Fill(0,56,256,136,0);
-      Text(84,"The settings could not be saved.",RGB15(31,31,31));
-      for(u32 ii=0;ii<180;++ii) swiWaitForVBlank();
+      char name[STATES_NAME_SIZE];
+      statesName(name,KNames[ii],aGame);
+      aIni.SetString("system",name,KGlobal==aSettings[ii].game?"":(KOn==aSettings[ii].game?"1":"0"));
+      changed=true;
     }
   }
-  while(Keys()) swiWaitForVBlank(); // not for the game
-  for(u32 ii=0;ii<2;++ii) for(u32 jj=0;jj<size;++jj) screen[ii][jj]=old[ii*size+jj];
-  free(old);
+  return !changed||aIni.SaveIniFile(SFN_GLOBAL_SETTINGS);
+}
+
+// true: save states for this start
+static bool Settings(const char* aGame)
+{
+  const u32 size=256*192;
+  CIniFile ini(SFN_GLOBAL_SETTINGS);
+  SSetting before[KSettings],wanted[KSettings],now[KSettings];
+  LoadSettings(ini,aGame,before);
+  memcpy(now,before,sizeof(now));
+  u16* old=(u16*)malloc(size*4); // the picture with "Loading" comes back after it
+  if(old)
+  {
+    vu16* const screen[2]={(vu16*)0x06000000,(vu16*)0x06020000};
+    for(u32 ii=0;ii<2;++ii) for(u32 jj=0;jj<size;++jj) old[ii*size+jj]=screen[ii][jj];
+    Fill(0,0,256,192,0);
+    Text(5,"Wood Loader settings",RGB15(31,31,0));
+    Text(20,"Real Time Save and in-game menu",RGB15(31,31,31),KLeft);
+    Text(77,"Reset in Game",RGB15(31,31,31),KLeft);
+    Text(163,"Up / Down: select     Left / Right: change",RGB15(31,31,31));
+    Text(177,"A: OK     B: Cancel",RGB15(31,31,31));
+    u32 row=KStates*2+1,changed=KReset*2;
+    memcpy(wanted,before,sizeof(wanted));
+    Match(changed,wanted,now);
+    ShowChoice(row,now,wanted);
+    for(u32 last=Keys();;)
+    {
+      swiWaitForVBlank();
+      const u32 keys=Keys(),down=keys&~last;
+      last=keys;
+      if(down&KEY_B) {memcpy(now,before,sizeof(now));break;}
+      if(down&KEY_A) break;
+      if(changed!=row&&(down&(KEY_LEFT|KEY_RIGHT))) {memcpy(wanted,now,sizeof(wanted));changed=row;}
+      SSetting& setting=wanted[row/2];
+      if((down&KEY_UP)&&row>0) --row;
+      else if((down&KEY_DOWN)&&row<KSettings*2-1) ++row;
+      else if((down&(KEY_LEFT|KEY_RIGHT))&&!(row&1)) setting.all=(down&KEY_LEFT)?1:0;
+      else if((down&KEY_LEFT)&&setting.game>KGlobal) --setting.game;
+      else if((down&KEY_RIGHT)&&setting.game<KOff) ++setting.game;
+      else continue;
+      Match(changed,wanted,now);
+      ShowChoice(row,now,wanted);
+    }
+    if(!SaveSettings(ini,aGame,now,before))
+    {
+      Fill(0,20,256,172,0);
+      Text(84,"The settings could not be saved.",RGB15(31,31,31));
+      for(u32 ii=0;ii<180;++ii) swiWaitForVBlank();
+      memcpy(now,before,sizeof(now));
+    }
+    while(Keys()) swiWaitForVBlank(); // not for the game
+    for(u32 ii=0;ii<2;++ii) for(u32 jj=0;jj<size;++jj) screen[ii][jj]=old[ii*size+jj];
+    free(old);
+  }
+  return now[KStates].on()&&now[KReset].on();
 }
 
 extern "C" u32 statesMain(SStates* aStates)
@@ -234,9 +311,7 @@ extern "C" u32 statesMain(SStates* aStates)
   gCheatFile=aStates->cheatFile;
   if(aStates->ask)
   {
-    Settings();
-    CIniFile ini(SFN_GLOBAL_SETTINGS);
-    if(!StatesOn(ini)) {ELM_Unmount();return 0;}
+    if(!Settings(aStates->game)) {ELM_Unmount();return 0;}
   }
   u32 res=0;
   u8 header[512];

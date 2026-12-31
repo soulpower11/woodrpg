@@ -219,7 +219,7 @@ static u32 saveMask(u32 aSize)
 // Setting of the menu of Wood, up to the end of the line. NULL: not there
 static const char* setting(const char* aName)
 {
-  static char text[4096];
+  static char text[16384]; // a line for each game with an own setting
   const u32 length=strlen(aName);
   readText("fat0:/__rpg/globalsettings.ini",text,sizeof(text));
   for(char* line=text;line&&*line;)
@@ -296,6 +296,17 @@ static bool settingOn(const char* aName,bool aDefault)
   return text?0!=atoi(text):aDefault;
 }
 
+// The setting of this game comes before the one of all games
+static bool gameSettingOn(const char* aName,const char* aGame,bool aDefault)
+{
+  char name[STATES_NAME_SIZE];
+  statesName(name,aName,aGame);
+  const char* own=setting(name);
+  return (own&&*own)?0!=atoi(own):settingOn(aName,aDefault);
+}
+
+static bool resetOn(const char* aGame) {return gameSettingOn("softreset",aGame,true);}
+
 // The file for the states is made by woodStates.bin, see woodloader/states
 void picoStates(const char* aGame,const char* aSave,u32* aParams)
 {
@@ -304,7 +315,8 @@ void picoStates(const char* aGame,const char* aSave,u32* aParams)
   if((aParams[0]&PATCH_SAVE_MASK)==0&&!aSave[0]) return; // homebrew
   if(0==access(STATES_FILE,F_OK)) showText(104,"Hold SELECT at start for settings");
   const bool ask=gSelect||!(REG_KEYINPUT&KEY_SELECT);
-  if(!ask&&(!settingOn("rts",settingOn("savestates",false))||!settingOn("softreset",true))) return;
+  if(!resetOn(aGame)) aParams[0]&=~PATCH_SOFT_RESET;
+  if(!ask&&(!gameSettingOn("rts",aGame,settingOn("savestates",false))||!(aParams[0]&PATCH_SOFT_RESET))) return;
   int f=open(STATES_FILE,O_RDONLY);
   if(f<0) return;
   const int size=read(f,(void*)STATES_START,STATES_END-STATES_START);
@@ -325,6 +337,11 @@ void picoStates(const char* aGame,const char* aSave,u32* aParams)
   }
   zeroMemoryITCM((void*)STATES_START,STATES_END-STATES_START);
   DC_FlushAll();
+  if(ask) // it could be changed now
+  {
+    aParams[0]|=PATCH_SOFT_RESET;
+    if(!resetOn(aGame)) aParams[0]&=~PATCH_SOFT_RESET;
+  }
   if(!res) {memset(&gGame,0,sizeof(gGame));return;}
   aParams[0]|=PATCH_RTS;
   if(states.cheatSize)
