@@ -102,6 +102,22 @@ reset_master_brightness:
 	str	r0, [r4, #0x6c]
 	add	r1, r4, #0x1000
 	str	r0, [r1, #0x6c]
+	@ r0 is 0 and stays so
+DC_loop:
+	mcr	p15, 0, r0, c7, c14, 2
+	add	r0, r0, #0x20
+	tst	r0, #0x400
+	beq	DC_loop
+	sub	r0, r0, #0x400
+	adds	r0, r0, #0x40000000
+	bne	DC_loop
+	@ code of the game must not stay there, the menu comes to the same addresses
+	mcr	p15, 0, r0, c7, c5, 0
+	@ caches, memory protection and dtcm of the game off: writes go to memory at once, code can run at 0x23c0000 and 0x27ffe04.
+	@ Kim Possible has its dtcm at 0x23c0000: the copy went there and not to the memory
+	mov	r1, #0x42000
+	orr	r1, r1, #0x78
+	mcr	p15, 0, r1, c1, c0, 0
 copy_arm9:
 	adr	r1, reset_extra
 .ifdef WOOD162
@@ -116,19 +132,7 @@ copy_arm9_loop:
 	ldmltia	r1!, {r12}
 	stmltia	r3!, {r12}
 	blt	copy_arm9_loop
-
-DC_FlushAll:
-	mov	r1, #0
-DC_loop:
-	mcr	p15, 0, r1, c7, c14, 2
-	add	r1, r1, #0x20
-	tst	r1, #0x400
-	beq	DC_loop
-	sub	r1, r1, #0x400
-	adds	r1, r1, #0x40000000
-	bne	DC_loop
-	@ code of the game must not stay there, the menu comes to the same addresses
-	mcr	p15, 0, r1, c7, c5, 0
+	add	sp, r3, #0x1000	@ it was in the dtcm. arm7 clears the memory below the copy
 
 .ifdef WOOD162
 	mov	pc, #0x23c0000
@@ -159,10 +163,6 @@ reset_extra:
 	@ arm9: mov lr, #x (not used). arm7 comes here in thumb mode, for it this is "b reset_stage_3"
 	.word	0xe3a0e000|((reset_stage_3-reset_extra-4)>>1)
 .endif
-	@ memory protection of the game and caches off: writes go to memory at once, and it can not forbid code at 0x27ffe04
-	mov	r1, #0x52000
-	orr	r1, r1, #0x78
-	mcr	p15, 0, r1, c1, c0, 0
 	mov	r1, #0x4000
 	str	r1, [r4,#0x204]
 	ldr	r1, stopSD

@@ -61,6 +61,7 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   - Fixed: on EZ-Flash Parallel, DSpico, R4 SDHC, r4dsl.net, r4-dsl.net, EDGE and CycloDS Evolution, saving a state in games with echo could write over memory of
     the menu itself
   - Keys are written as in the settings of Wood: `l-r-select`
+- Fixed: Kim Possible - Kimmunicator stopped at a reset and at Exit
 - Fixed: wrong pixels at the card icon in the menu while it flashes
 
 ## 1.65.5
