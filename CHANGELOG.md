@@ -13,105 +13,90 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.65.3: EDGE and CycloDS Evolution
 - 1.65.4: important fix for save states on CycloDS Evolution, start with nds-miniboot
 - 1.65.5: own build for r4-dsl.net, faster writing on CycloDS Evolution
+- 1.66: New Year release with backups of saves, "Open with", text reader, moving icons of DSi games and more for the menu
 
-## Next version
+## 1.66
 
-- The menu has a look of its own if there is no skin on the memory card, for example because `__rpg/ui` was deleted: the colors of the in-game menu, with
-  clock and calendar. Before, the upper screen was white, names were hard to read and the START menu could not be seen. With a skin nothing changes
-  - The settings show "Built-in" as the style then. Before, with an empty folder `ui` or `language` the settings of that page were mixed up
-- Without the folder `__rpg/language`, or if a text is missing in the file of a language, the English text is shown. Before there were words such as "title"
-  and "text"
-- CycloDS Evolution: saving in a game is much faster. Games write parts that did not change, and many parts twice. Wood now looks first and only
-  writes what is different. The save file is the same as before. A new save, or one where everything changes, takes as long as before
-- All cards: Wood has a place of 32 KB for a driver (DLDI). If the menu of the card or another program puts its driver there, the menu of Wood uses it,
-  and Help shows its name. Without one nothing changes. Games always use the driver of Wood
-  - **CycloDS iEvolution**: the menu of the CycloDS build starts there now, tested on a real card. Games and homebrew do not start yet, there is a message
-  - Do not use a build for another card because of this, some of them stop when a game is started
-- Fixed: folders with many games. Copying a game ended with "Memory allocation error" from about 200 games on, and the menu crashed with 300 and more.
-  Each file in the list takes much less memory now
-- Fixed: "Fragmented file" after a copy. Wood looks for a place on the memory card where the new file fits in one piece, also for saves, backups and new save
-  files. Before, small free places were filled first and the file could have too many pieces
-  - A save in too many pieces is put together at the start of the game. For a game Wood asks first, this needs free space for one more file of its size
-- A menu that is opened from another one is shown alone, for example "Saves". Before, the other one could be seen behind it
-- File list: capital letters do not matter for the order any more, "alpha" is before "Zeta". New setting "Sorting" on the page Interface settings: A-Z or Z-A
-- New setting "Hide file endings" on the page Interface settings: the list shows "Game" and not "Game.nds". Only for games, saves and other files keep theirs
-- New setting "Start last game at power on" on the page System settings. Hold B at power on to come to the menu. It was only in the file before (`autorunWithLastRom`)
-  - Exit and reset in a game or homebrew go to the menu. Before, the last game started again
-- Saves go along with a game, with those of other slots and backups
-  - Cut and Copy ask for the saves after Paste. If there are other saves of the game in the new folder, Wood asks before it replaces them
-  - Delete asks for the saves, and then for the file of the save states. A deletes them, B keeps them
-  - Settings "Copy/Cut saves with game" and "Delete saves with game" on the page File system settings: ask, yes or no. The second is for save states too
-  - A file `<game>.sav` that can be the save of other game in the same folder too, is not deleted
-- Save slots and backups have their own window: Y on a game, then L or "Saves". File information shows the slot in use and its date
-  - "Save slots": A uses the slot, X copies it to other one. The slots have the numbers 1 to 4 now, the names of the files are the same as before
-    (slot 2 is `<game>.nds.1.sav`)
-  - "Back up": three backups for each slot, `<save file>.1.bak` to `<save file>.3.bak`. L/R or Y changes to "Restore", X deletes a backup
-  - "Restore": the current save stays as "Old save" (`<save file>.bak`) and can be put back. A load of a save state writes it too
-  - The date is the last start of the game with this save. Backups and copies keep it
-  - "Rename" is shown if the game has saves with the ending which is not selected in the settings (`.nds.sav` and `.sav`), and gives them the selected one
-  - The old file is only deleted when the new one is complete
-- Shortcuts in the file list, for the selected game. A message shows the new setting. They do nothing in Safe Mode
-  - L + Up / Down: cheats on / off. L + Left / Right: reset on / off
-  - L + START: Real Time Save on / off. It needs the reset, so on turns on the reset too, and reset off turns it off
-  - Fixed: shortcuts with L went up a folder instead if both keys were pressed at exactly the same moment
-- Own list of files and folders to hide: `hiddenFileNames = Music,readme.txt` in `[system]` of `globalsettings.ini`. L + SELECT and the setting
-  "Show hidden files" show them
+The New Year release. Happy 2027! Many new features of the menu, most of them known from AKAIO, with own code.
+
+**With Wood Loader**: use version 1.2 or newer together with this Wood. The setting for save states has a new name, which 1.1 does not know.
+
+Saves:
+
+- New window "Saves": Y on a game, then L
+  - Four save slots, 1 to 4, with dates. A uses a slot, X copies it to another one. The names of the files are the same as before (slot 2 is `<game>.nds.1.sav`)
+  - "Back up": three backups for each slot, `<save file>.1.bak` to `<save file>.3.bak`
+  - "Restore": puts a backup back. The current save stays as "Old save" (`<save file>.bak`). Loading a save state keeps the old save there too
+  - "Rename" is there if saves of the game have the other ending than the one in the settings (`.nds.sav` or `.sav`)
+- Saves go along with a game. Cut, Copy and Delete ask for them, with all slots and backups. Delete asks for the save states too
+  - Settings "Copy/Cut saves with game" and "Delete saves with game": ask, yes or no
+  - Wood asks before it replaces other saves. A file `<game>.sav` that can belong to another game in the folder is not deleted
+
+File list:
+
+- "Open with": more than one program for a file type, with one line `launcher = ` for each in `associations.ini`. X marks a program for this file or for all
+  files of the type, which then opens at once
+  - `[gba]` works too. An expansion card is in the same list: play, write to NOR, load to RAM. It had two buttons in the file information before
+- Reader for text files (`.txt`), with bookmarks. It opens where it was closed. UTF-8, UTF-16 and Windows-1252
+- Icons for text, music, pictures, video, ZIP files and games of other consoles
+- Moving icons of DSi games, on a DS and DS Lite too. The setting "Animation" turns them off
+- Sorting without a look at capital letters, and a setting for A-Z or Z-A
+- Settings "Hide file endings" (for games) and "Inverted Touch Scrolling" (off: the list moves the other way with the stylus)
+- New file list types "NDS + SAV" and "NDS/SAV/BAK"
+- Own list of files and folders to hide: `hiddenFileNames = Music,readme.txt` in `[system]` of `globalsettings.ini`. L + SELECT shows them
+- The view chosen with SELECT is kept after power off
+
+Menu:
+
+- Shortcuts for the selected game: L + Up / Down cheats on / off, L + Left / Right reset on / off, L + START save states on / off
+- Help has three pages: menu, shortcuts, and the keys in the game as they are set now
+- Setting "Start last game at power on". Hold B at power on to come to the menu. Exit and reset go to the menu too, not to the last game again
 - The START menu can be locked: `LockStartMenu = 1` in `[system]` of `globalsettings.ini`. L + Y still opens the settings
-- Help has three pages, Left / Right change them: keys of the menu, shortcuts, keys in the game. The last one shows the keys that are set now for the
-  in-game menu, quick save, quick load and reset. The ones of the in-game menu are only there if Real Time Save is on, in the settings or for a game
-- r4i-sdhc.com cards, DSTT and SuperCard DSONE SDHC: a read of the memory card does not wait forever any more. If an answer gets lost, for example with a bad
-  contact, Wood starts the memory card again and repeats the read. It stopped at "Loading" before. If that does not help, there is the message "FAT Error".
-  Only for the menu, the start of games and homebrew, not in games
-- The view of the list chosen with SELECT is kept after power off. Before, only the one of the settings was kept, and saving the settings put it back
-- Skins: pictures can be 24-bit and 32-bit BMP files, and 16-bit ones in 5-6-5, as image programs save them. Skins of before look the same
-  - Black (0,0,0) is transparent as before. In 32-bit pictures pixels which are more than half transparent are too. A color such as (1,1,1) stays black
-  - A picture of a kind which can not be read is left out. Before it was shown as noise
-- Skins can have their own font: `font = name.pcf` in `[global settings]` of `uisettings.ini`. The file is in the folder of the skin or in `__rpg/fonts`
-  - The in-game menu has it too
-  - Letters which are not in it come from the font of the language. The name `customUnicodeFont` of AKAIO skins works too
-  - Fonts can be made with `bdftopcf` without options, and the letters can be in any order
-- New setting "Inverted Touch Scrolling" on the page Interface settings. On: the list follows the stylus as on a phone, as before. Off: the other way round.
-  The name in `globalsettings.ini` is the one of AKAIO, `invertedScrolling`
-- GBA games can have their own frame: a picture of 256 x 192 in `__rpg/frames` with the code of the game as its name, for example `BPEE.bmp`. Without one the
-  frame of the skin is used (`gbaframe.bmp`) as before. For GBA cards in Slot-2 and for games started with an expansion card
-- Reader for text files: A on a `.txt` file opens it. Text files are always in the list and have their own icon
-  - Up / Down: one line, Left / Right: one page, or the stylus. The bar at the right goes to any place. B closes
-  - X sets a bookmark at the first line, or deletes it. L / R go to the one before and the next one
-  - It opens where it was closed. The places and bookmarks are in `__rpg/textmarks.ini`
-  - Only the part that is shown is read, so large files open at once. Lines are broken between words. UTF-8, UTF-16 and Windows-1252
-  - With a program for `.txt` in `associations.ini` Wood asks which one to use
-- Icons for music, pictures, video, NES, SNES, Game Boy, Game Boy Color, Mega Drive and ZIP files. Own ones in `__rpg/icons` are used first, as before
-- More than one program for a file type: one line `launcher = ` for each in `associations.ini`. A on the file opens the window "Open with"
-  - X marks a program for this file (one sheet) or for all files of its type (three sheets), then A opens it at once. X again: Wood asks.
-    If other program is the one for all files, X only removes the mark of this file
-  - With one program it opens at once, as before. "Open with" in the file information (Y, then Y) changes the mark
-  - The marks are in `__rpg/openwith.lst`. The one of a file goes along if it is moved in the menu
-  - `[gba]` works too. The expansion card is in the same list if it is inserted: play, write to NOR, load to RAM. The two buttons in the file information are gone
-- Help shows the keys of "Universal sleep" for GBA games while it is on: L + R + START sleeps, SELECT + START wakes up
-- Fixed: the START menu opened and closed again and again while START was held
-- Safe Mode can be turned off in the menu: START, Y and L + Y ask for it. Before, only `safemode = 0` in `globalsettings.ini` did it
-- The question at "Slot2 Card" has three answers: A for NDS mode, X for GBA mode and B to go back. Before, B started the card in GBA mode
-- Moving icons of DSi games, on a DS and DS Lite too: all on the screen play, in the file list and in the file information
-  - They start when the list stops. The selected one zooms too, as those of other games. Own icons in `__rpg/icons` are used first
-  - The setting "Animation" turns off both
-- New file list types: "NDS + SAV" shows games and saves, "NDS/SAV/BAK" the backups too
-- Fixed: the save from before a save state was loaded came to the wrong slot if other slot was selected before the next start of the game
-- In-game menu:
-  - Its keys, quick save, quick load and "Ask before replacing" can be changed in the settings of Wood too, page "In-game menu". The page is there
-    while Real Time Save is on, in the settings or for a game
-  - The setting "Save States" is called "Real Time Save" now, in all languages. In `globalsettings.ini` it is `rts`, was `savestates`.
-    Your setting is taken over. Wood Loader 1.1 only knows the old name, use the new one with this Wood
-  - Fixed: music with echo was wrong after the menu, in Zelda - Spirit Tracks there was a buzz or a loud beep
-  - Fixed: after saving a state in Zelda - Spirit Tracks there was a beep and the game stopped. Its states have the echo now too, before there could be no
-    sound after a load. Save such states again
-  - Fixed: games could freeze after a cheat was changed in the menu. A cheat that is turned off only puts code back now. Values such as "sword" stay until the
-    game changes them. The first start of a game with cheats makes its list again, this takes a moment
-  - Fixed: on EZ-Flash Parallel, DSpico, R4 SDHC, r4dsl.net, r4-dsl.net, EDGE and CycloDS Evolution, saving a state in games with echo could write over memory of
-    the menu itself
-  - Keys are written as in the settings of Wood: `l-r-select`
-- Fixed: Kim Possible - Kimmunicator stopped at a reset and at Exit
-- Fixed: Luminous Arc 2 stopped at "Initializing data" at the first start without a save file
-- Fixed: wrong pixels at the card icon in the menu while it flashes
+- Safe Mode can be turned off in the menu: START, Y and L + Y ask for it. Before, only a change in `globalsettings.ini` did it
+- "Slot2 Card" asks with three answers: A for NDS mode, X for GBA mode, B to go back. Before, B started the card in GBA mode
+- A menu that is opened from another one is shown alone
+
+Skins:
+
+- Without a skin (no folder `__rpg/ui`) the menu has a look of its own. Before, the upper screen was white and names were hard to read
+- Skins can have their own font: `font = name.pcf` in `[global settings]` of `uisettings.ini`, in the folder of the skin or in `__rpg/fonts`. The in-game menu
+  uses it too. `customUnicodeFont` of AKAIO skins works as well. `bdftopcf` makes such fonts
+- Pictures can be BMP files with 24 or 32 bits, and with 16 bits in 5-6-5. Black (0,0,0) is transparent as before, and in 32-bit pictures what is more than
+  half transparent
+- Frame for a single GBA game: a picture of 256 x 192 in `__rpg/frames` with the code of the game as its name, such as `BPEE.bmp`
+- If a text is missing in a language, or the folder `__rpg/language`, the English one is shown
+
+In-game menu:
+
+- The setting "Save States" is called "Real Time Save" now, `rts` in `globalsettings.ini`. Your setting is taken over
+- Its keys and "Ask before replacing" can be changed in the settings of Wood too, page "In-game menu". It is there while Real Time Save is on
+- Fixed: wrong music after the menu in games with echo. In Zelda - Spirit Tracks there was a buzz or a beep, and the game stopped after saving a state. Save its
+  states again, old ones can have no sound
+- Fixed: games could freeze after a cheat was changed in the menu. A cheat that is turned off stops, but values such as "sword" stay until the game changes them.
+  The first start of a game with cheats makes its list again, this takes a moment
+- Fixed: on EZ-Flash Parallel, DSpico, R4 SDHC, r4dsl.net, r4-dsl.net, EDGE and CycloDS Evolution, saving a state in games with echo could write over memory of
+  the menu
+- Fixed: the save from before a loaded state came to the wrong slot if the slot was changed before the next start
+
+Cards:
+
+- **CycloDS Evolution**: saving in a game is much faster, because only what is different is written. A new save takes as long as before
+- **CycloDS iEvolution**: the menu of the CycloDS build starts, tested on a real card. Games and homebrew do not yet, there is a message
+- r4i-sdhc.com, DSTT and SuperCard DSONE SDHC: the menu does not stop at "Loading" any more if an answer of the memory card gets lost. It tries again, or
+  shows "FAT Error". Not in games
+- All cards: Wood has a place of 32 KB for a driver (DLDI). If the menu of the card puts its own there, the menu of Wood uses it. Games always use the driver of
+  Wood, so do not use the build of another card because of this
+
+Fixed:
+
+- Kim Possible - Kimmunicator stopped at a reset and at Exit
+- Luminous Arc 2 stopped at "Initializing data" at the first start without a save file
+- "Memory allocation error" at a copy in folders with about 200 games, and a crash of the menu with 300 and more
+- "Fragmented file" after a copy. New files are written in one piece now if there is a place for it, and a save in too many pieces is put together at the start
+  of the game
+- The START menu opened and closed again and again while START was held
+- Shortcuts with L went up a folder if both keys were pressed at exactly the same moment
+- Wrong pixels at the card icon in the menu while it flashes
 
 ## 1.65.5
 
