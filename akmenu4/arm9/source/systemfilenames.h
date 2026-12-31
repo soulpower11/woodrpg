@@ -92,6 +92,7 @@
 #define SFN_GBAFRAME                SFN_UI_DIRECTORY + gs().uiName + "/gbaframe.bmp"
 #define SFN_UI_ICONS_DIRECTORY      SFN_UI_DIRECTORY + gs().uiName + "/icons/"
 
+#define SFN_FRAMES_DIRECTORY        SFN_SYSTEM_DIR"frames/"
 #define SFN_LANGUAGE_DIRECTORY      SFN_SYSTEM_DIR"language/"
 #define SFN_LANGUAGE_TEXT           SFN_LANGUAGE_DIRECTORY + gs().langDirectory + "/language.txt"
 

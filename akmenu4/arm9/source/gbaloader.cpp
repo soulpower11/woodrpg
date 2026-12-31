@@ -24,6 +24,7 @@
 #include <unistd.h>
 #include <malloc.h>
 #include <string.h>
+#include <ctype.h>
 #include "exptools.h"
 #include "../../share/fifotool.h"
 #include "progresswnd.h"
@@ -237,6 +238,21 @@ bool CGbaLoader::CheckLink(void)
   return false;
 }
 
+static bool IsFrame(const cBMP15& aBmp)
+{
+  return aBmp.valid()&&aBmp.width()==SCREEN_WIDTH&&aBmp.height()==SCREEN_HEIGHT;
+}
+
+// picture of the game in the slot, its name is the code of the game: BPEE.bmp
+static cBMP15 GameFrame(void)
+{
+  char code[5]={0};
+  const u16 data[2]={*(vu16*)0x080000ac,*(vu16*)0x080000ae};
+  memcpy(code,data,4);
+  for(size_t ii=0;ii<4;++ii) if(!isalnum((u8)code[ii])) return cBMP15();
+  return createBMP15FromFile(SFN_FRAMES_DIRECTORY+std::string(code)+".bmp");
+}
+
 void CGbaLoader::LoadBorder(void)
 {
   videoSetMode(MODE_5_2D | DISPLAY_BG3_ACTIVE);
@@ -255,8 +271,9 @@ void CGbaLoader::LoadBorder(void)
   memset((void*)BG_BMP_RAM(0),0,0x18000);
   memset((void*)BG_BMP_RAM(8),0,0x18000);
 
-  cBMP15 frameBMP=createBMP15FromFile(SFN_GBAFRAME);
-  if(frameBMP.valid()&&frameBMP.width()==SCREEN_WIDTH&&frameBMP.height()==SCREEN_HEIGHT)
+  cBMP15 frameBMP=GameFrame();
+  if(!IsFrame(frameBMP)) frameBMP=createBMP15FromFile(SFN_GBAFRAME);
+  if(IsFrame(frameBMP))
   {
     DC_FlushRange(frameBMP.buffer(),SCREEN_WIDTH*SCREEN_HEIGHT*2);
     dmaCopy(frameBMP.buffer(),(void*)BG_BMP_RAM(0),SCREEN_WIDTH*SCREEN_HEIGHT*2);
