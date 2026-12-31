@@ -7,12 +7,16 @@ Tested on a real card: r4i-sdhc.com with AKMenu-Next, Pico Launcher and TWiLight
 What works: games, saves, cheats, save states, homebrew, and L + R + A + B + DOWN goes back to the menu.
 Not there yet: settings for a single game, DSiWare.
 
-## New in 1.1
+## New in 1.2
 
-- r4-dsl.net has its own zip now, the one for r4dsl.net is not for this card any more
-- CycloDS Evolution with an SDHC memory card: save states are much faster. States of 1.0 still work
+**Use it together with Wood 1.66 or newer** if you have both on the memory card. The setting for the in-game menu has a new name, `rts`. Your setting is taken over.
 
-The files for all other cards only have the new version number.
+- In-game menu: right music after it in games with echo. Zelda - Spirit Tracks does not stop any more after saving a state. Save its states again, old ones can have no sound
+- In-game menu: games do not freeze any more after a cheat was changed. The first start of a game with cheats makes its list again, this takes a moment
+- In-game menu: it can have the font of the skin
+- Kim Possible - Kimmunicator does not stop at a reset, and Luminous Arc 2 not at the first start without a save
+- EZ-Flash Parallel, DSpico, R4 SDHC, r4dsl.net, r4-dsl.net, EDGE and CycloDS Evolution: saving a state could write over memory of the in-game menu
+- CycloDS Evolution: saving in a game is much faster
 
 ## Supported cards
 
@@ -20,27 +24,27 @@ The files for all other cards only have the new version number.
 
 | Card | File | Tested on a real card |
 |---|---|---|
-| r4i-sdhc.com | `Wood_Loader_1.1_r4i-sdhc.zip` | Yes |
-| DSTT | `Wood_Loader_1.1_DSTT.zip` | No |
-| SuperCard DSONE SDHC, DSONEi | `Wood_Loader_1.1_DSONE_SDHC.zip` | No |
-| Ace3DS+, R4iLS | `Wood_Loader_1.1_Ace3DS.zip` | No |
-| Gateway Blue (blue DS card of the Gateway 3DS) | `Wood_Loader_1.1_Gateway_Blue.zip` | No |
-| EX4DS | `Wood_Loader_1.1_EX4DS.zip` | No |
-| EZ-Flash Parallel | `Wood_Loader_1.1_EZ-Flash_Parallel.zip` | No |
-| DSpico | `Wood_Loader_1.1_DSpico.zip` | No |
-| EDGE (edge-ds.cn), not iEDGE or EDGEi | `Wood_Loader_1.1_EDGE.zip` | No |
-| EDGEi | `Wood_Loader_1.1_EDGEi.zip` | No |
-| CycloDS Evolution, not iEvolution | `Wood_Loader_1.1_CycloDS_Evolution.zip` | No |
-| Original R4 (the first one, memory cards up to 2 GB) | `Wood_Loader_1.1_R4.zip` | No |
-| R4 SDHC (r4sdhc.com, ndslr4.com) | `Wood_Loader_1.1_R4SDHC.zip` | No |
-| N5 (dsn5.com) | `Wood_Loader_1.1_N5.zip` | No |
-| r4-dsl.net | `Wood_Loader_1.1_r4-dsl.net.zip` | No |
-| r4dsl.net | `Wood_Loader_1.1_r4dsl.net.zip` | No |
-| Acekard 2 / 2.1 / 2i | `Wood_Loader_1.1_Acekard2.zip` | No |
-| r4ids.cn | `Wood_Loader_1.1_r4ids.cn.zip` | No |
-| R4iTT and other clones of Acekard 2 | `Wood_Loader_1.1_Acekard2_Clones.zip` | No |
-| Amaze3DS | `Wood_Loader_1.1_Amaze3DS.zip` | No |
-| R4DSPro (r4dspro.com) | `Wood_Loader_1.1_R4DSPro.zip` | No |
+| r4i-sdhc.com | `Wood_Loader_1.2_r4i-sdhc.zip` | Yes |
+| DSTT | `Wood_Loader_1.2_DSTT.zip` | No |
+| SuperCard DSONE SDHC, DSONEi | `Wood_Loader_1.2_DSONE_SDHC.zip` | No |
+| Ace3DS+, R4iLS | `Wood_Loader_1.2_Ace3DS.zip` | No |
+| Gateway Blue (blue DS card of the Gateway 3DS) | `Wood_Loader_1.2_Gateway_Blue.zip` | No |
+| EX4DS | `Wood_Loader_1.2_EX4DS.zip` | No |
+| EZ-Flash Parallel | `Wood_Loader_1.2_EZ-Flash_Parallel.zip` | No |
+| DSpico | `Wood_Loader_1.2_DSpico.zip` | No |
+| EDGE (edge-ds.cn), not iEDGE or EDGEi | `Wood_Loader_1.2_EDGE.zip` | No |
+| EDGEi | `Wood_Loader_1.2_EDGEi.zip` | No |
+| CycloDS Evolution, not iEvolution | `Wood_Loader_1.2_CycloDS_Evolution.zip` | No |
+| Original R4 (the first one, memory cards up to 2 GB) | `Wood_Loader_1.2_R4.zip` | No |
+| R4 SDHC (r4sdhc.com, ndslr4.com) | `Wood_Loader_1.2_R4SDHC.zip` | No |
+| N5 (dsn5.com) | `Wood_Loader_1.2_N5.zip` | No |
+| r4-dsl.net | `Wood_Loader_1.2_r4-dsl.net.zip` | No |
+| r4dsl.net | `Wood_Loader_1.2_r4dsl.net.zip` | No |
+| Acekard 2 / 2.1 / 2i | `Wood_Loader_1.2_Acekard2.zip` | No |
+| r4ids.cn | `Wood_Loader_1.2_r4ids.cn.zip` | No |
+| R4iTT and other clones of Acekard 2 | `Wood_Loader_1.2_Acekard2_Clones.zip` | No |
+| Amaze3DS | `Wood_Loader_1.2_Amaze3DS.zip` | No |
+| R4DSPro (r4dspro.com) | `Wood_Loader_1.2_R4DSPro.zip` | No |
 
 The ones with No are only tested in an emulator. Please report if they work.
 
@@ -67,7 +71,7 @@ The ones with No are only tested in an emulator. Please report if they work.
    | `__rpg/woodloader7.bin` | `_pico/picoLoader7.bin` |
 
 3. Choose Pico Loader in the launcher. AKMenu-Next and TWiLight Menu++: set "Game Loader" to Pico-Loader (pico). Pico Launcher has nothing to set.
-4. Start a game. "Loading" in yellow with "Wood Loader 1.1" below it means that it works.
+4. Start a game. "Loading" in yellow with "Wood Loader 1.2" below it means that it works.
 
 Copy the two files again for each new version of Wood Loader. To go back, put the files of Pico Loader there again.
 
@@ -75,4 +79,4 @@ Copy the two files again for each new version of Wood Loader. To go back, put th
 
 ## License and source
 
-GPL3, see [license.txt](https://github.com/soulpower11/woodrpg/blob/Wood_Loader-1.1/license.txt). The source code is in [this repo](https://github.com/soulpower11/woodrpg/tree/Wood_Loader-1.1).
+GPL3, see [license.txt](https://github.com/soulpower11/woodrpg/blob/Wood_Loader-1.2/license.txt). The source code is in [this repo](https://github.com/soulpower11/woodrpg/tree/Wood_Loader-1.2).
