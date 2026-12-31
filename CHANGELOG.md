@@ -87,6 +87,7 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   - The marks are in `__rpg/openwith.lst`. The one of a file goes along if it is moved in the menu
   - `[gba]` works too. The expansion card is in the same list if it is inserted: play, write to NOR, load to RAM. The two buttons in the file information are gone
 - Help shows the keys of "Universal sleep" for GBA games while it is on: L + R + START sleeps, SELECT + START wakes up
+- Fixed: the START menu opened and closed again and again while START was held
 - New file list types: "NDS + SAV" shows games and saves, "NDS/SAV/BAK" the backups too
 - Fixed: the save from before a save state was loaded came to the wrong slot if other slot was selected before the next start of the game
 - In-game menu:

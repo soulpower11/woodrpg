@@ -122,7 +122,7 @@ bool processInput( INPUT & inputs  )
     // with other key at the same moment it is only the shift for that key
     if( ( inputs.keysDown & KEY_L ) && !( inputs.keysDown & ( KEY_A | KEY_B | KEY_X | KEY_Y | KEY_START | KEY_SELECT | KEY_UP | KEY_DOWN | KEY_LEFT | KEY_RIGHT ) ) )
         ret = ret || windowManager().onKeyDown( cKeyMessage::UI_KEY_L, shift );
-    if( inputs.keysDown & KEY_START || inputs.keysDownRepeat & KEY_START )
+    if( inputs.keysDown & KEY_START )
         ret = ret || windowManager().onKeyDown( cKeyMessage::UI_KEY_START, shift );
     if( inputs.keysDown & KEY_SELECT )
         ret = ret || windowManager().onKeyDown( cKeyMessage::UI_KEY_SELECT, shift );
