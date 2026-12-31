@@ -82,6 +82,8 @@ protected:
 
     void showSettings(void);
 
+    bool gameShortcut(u32 aKey); // L + key: settings of the selected game. false - not such a key
+
     void onFolderChanged();
 
     void onAnimation(bool& anAllow);

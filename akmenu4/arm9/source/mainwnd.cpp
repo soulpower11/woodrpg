@@ -35,6 +35,7 @@
 #include "files.h"
 #include "inifile.h"
 #include "language.h"
+#include "fontfactory.h"
 #include "testcases.h"
 #include "rominfownd.h"
 #include "helpwnd.h"
@@ -351,6 +352,11 @@ bool cMainWnd::processKeyMessage( const cKeyMessage & msg )
     bool allow = !gs().safeMode;
     if( msg.id() == cMessage::keyDown )
     {
+        if( isL && gameShortcut( msg.keyCode() ) )
+        {
+            _processL = false;
+            return true;
+        }
         switch( msg.keyCode() )
         {
         case cKeyMessage::UI_KEY_DOWN:
@@ -845,6 +851,75 @@ void cMainWnd::setParam(void)
 
   saveSettingsChecked();
   _mainList->setViewMode((cMainList::VIEW_MODE)gs().viewMode);
+}
+
+static std::string settingText(const std::string& aName,bool aOn)
+{
+  return aName+": "+LANG("switches",aOn?"Enable":"Disable")+"\n";
+}
+
+bool cMainWnd::gameShortcut(u32 aKey)
+{
+  switch(aKey)
+  {
+    case cKeyMessage::UI_KEY_UP:
+    case cKeyMessage::UI_KEY_DOWN:
+    case cKeyMessage::UI_KEY_LEFT:
+    case cKeyMessage::UI_KEY_RIGHT:
+#if defined(_STORAGE_ace3dsp)
+    case cKeyMessage::UI_KEY_START:
+#endif
+      break;
+    default:
+      return false;
+  }
+  const u32 row=_mainList->selectedRowId();
+  DSRomInfo rominfo;
+  if(gs().safeMode||!_mainList->getRomInfo(row,rominfo)||!rominfo.isDSRom()||rominfo.isHomebrew()) return true;
+  SAVE_INFO_EX& info=rominfo.saveInfo();
+  std::string text;
+  switch(aKey)
+  {
+    case cKeyMessage::UI_KEY_UP:
+    case cKeyMessage::UI_KEY_DOWN:
+      info.setCheat(cKeyMessage::UI_KEY_UP==aKey);
+      text=settingText(LANG("cheats","title"),info.isCheat());
+      break;
+    case cKeyMessage::UI_KEY_LEFT:
+    case cKeyMessage::UI_KEY_RIGHT:
+      info.setSoftReset(cKeyMessage::UI_KEY_LEFT==aKey);
+      text=settingText(LANG("patches","reset in game"),info.isSoftReset());
+#if defined(_STORAGE_ace3dsp)
+      if(!info.isSoftReset()&&info.isStates()) // it needs the reset
+      {
+        info.setStates(0);
+        text+=settingText(LANG("patches","rts"),false);
+      }
+#endif
+      break;
+#if defined(_STORAGE_ace3dsp)
+    case cKeyMessage::UI_KEY_START:
+      info.setStates(info.isStates()&&info.isSoftReset()?0:1);
+      text=settingText(LANG("patches","rts"),info.isStates());
+      if(info.isStates()&&!info.isSoftReset())
+      {
+        info.setSoftReset(true);
+        text+=settingText(LANG("patches","reset in game"),true);
+      }
+      break;
+#endif
+  }
+  saveManager().updateCustomSaveList(info);
+  _mainList->setRomInfo(row,rominfo);
+  std::string name=_mainList->getSelectedShowName();
+  name=name.substr(0,name.find_last_of('.'));
+  if(font().getStringScreenWidth(name.c_str(),name.length())>170) // title of the window
+  {
+    std::string line=font().breakLine(name,160);
+    name=line.substr(0,line.find('\n'))+"…";
+  }
+  messageBox(this,name,text,MB_OK);
+  return true;
 }
 
 void cMainWnd::showSettings(void)

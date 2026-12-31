@@ -50,6 +50,10 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   - The date is the last start of the game with this save. Backups and copies keep it
   - "Rename" is shown if the game has saves with the ending which is not selected in the settings (`.nds.sav` and `.sav`), and gives them the selected one
   - The old file is only deleted when the new one is complete
+- Shortcuts in the file list, for the selected game. A message shows the new setting. They do nothing in Safe Mode
+  - L + Up / Down: cheats on / off. L + Left / Right: reset on / off
+  - L + START: Real Time Save on / off. It needs the reset, so on turns on the reset too, and reset off turns it off
+  - Fixed: shortcuts with L went up a folder instead if both keys were pressed at exactly the same moment
 - New file list types: "NDS + SAV" shows games and saves, "NDS/SAV/BAK" the backups too
 - Fixed: the save from before a save state was loaded came to the wrong slot if other slot was selected before the next start of the game
 - In-game menu:
