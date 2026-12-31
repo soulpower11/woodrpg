@@ -33,6 +33,7 @@
 #include "datetime.h"
 #include "dsrom.h"
 #include "favorites.h"
+#include "associations.h"
 #include "savefiles.h"
 
 #define USE_OPEN
@@ -357,6 +358,7 @@ bool deleteFile( const std::string & filename )
         return true; // a part of the directory may be gone, refresh the list
     }
     cFavorites::RemoveFromFavorites(filename);
+    associations().Moved(filename,"");
     if( 0 == (destSt.st_mode & S_IFDIR) ) DeleteSaves(filename);
     return true;
 }
@@ -432,6 +434,7 @@ bool copyOrMoveFile( const std::string & destDir )
         bool moveOK = renameFile( _srcFilename, destPath );
         if( moveOK ) {
             cFavorites::UpdateFavorites(_srcFilename,destPath);
+            associations().Moved(_srcFilename,destPath);
             PasteSaves(_srcFilename,destPath,true);
             _srcFilename = "";
         }

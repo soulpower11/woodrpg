@@ -2,7 +2,7 @@
     associations.h - opens files with homebrew listed in __rpg/associations.ini
 
     [txt]
-    launcher = fat0:/homebrew/reader.nds
+    launcher = fat0:/homebrew/reader.nds    (more lines: the menu asks)
     show = 1
 
     This program is free software: you can redistribute it and/or modify
@@ -24,18 +24,29 @@ class cAssociations
   public:
     cAssociations();
   public:
-    // path of the program for this file or empty string
-    std::string Launcher(const std::string& aFileName) const;
+    // paths of the programs for this file
+    std::vector<std::string> Launchers(const std::string& aFileName) const;
+    // ending in small letters, ".gba", or empty string
+    static std::string Extension(const std::string& aFileName);
     // extensions that are listed even in "nds only" mode
     void AddVisible(std::vector<std::string>& aExtensions) const;
+  public:
+    // what the user has chosen in the window "Open with", for one file or for all of an ending. It is in openwith.lst
+    const std::string& Choice(const std::string& aFileOrExtension) const;
+    void SetChoice(const std::string& aFileOrExtension,const std::string& aProgram); // empty: ask
+    void Moved(const std::string& aOldName,const std::string& aNewName); // file or folder, new name is empty if it was deleted
+  private:
+    void SaveChoices(void) const;
   private:
     struct sItem
     {
-      std::string launcher;
+      std::vector<std::string> launchers;
       bool show;
     };
     typedef std::map<std::string,sItem> cItems;
     cItems _items;
+    typedef std::map<std::string,std::string> cChoices;
+    cChoices _choices;
 };
 
 typedef t_singleton<cAssociations> associations_s;

@@ -212,6 +212,19 @@ gba games = GBA games
 sleep = Sleep
 wake up = Wake up
 
+[open with]
+title = Open with
+play = Play
+write = Write
+load = Load
+open = Open
+nor = 3in1, stays on it
+ram = 3in1, only load
+reader = Text reader
+this file = This file
+all = All %s
+ask = Ask
+
 [text reader]
 bookmark = Bookmark
 close = Close

@@ -103,6 +103,7 @@
 #define SFN_ICONS_DIRECTORY         SFN_SYSTEM_DIR"icons/"
 
 #define SFN_ASSOCIATIONS            SFN_SYSTEM_DIR"associations.ini"
+#define SFN_OPEN_WITH               SFN_SYSTEM_DIR"openwith.lst"
 
 #define SFN_CHEATS                  SFN_SYSTEM_DIR"cheats/usrcheat.dat"
 

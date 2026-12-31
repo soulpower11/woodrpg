@@ -81,6 +81,11 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   - Only the part that is shown is read, so large files open at once. Lines are broken between words. UTF-8, UTF-16 and Windows-1252
   - With a program for `.txt` in `associations.ini` Wood asks which one to use
 - Icons for music, pictures, video, NES, SNES, Game Boy, Game Boy Color, Mega Drive and ZIP files. Own ones in `__rpg/icons` are used first, as before
+- More than one program for a file type: one line `launcher = ` for each in `associations.ini`. A on the file opens the window "Open with"
+  - X marks a program for this file (one sheet) or for all files of its type (three sheets), then A opens it at once. X again: Wood asks
+  - With one program it opens at once, as before. "Open with" in the file information (Y, then Y) changes the mark
+  - The marks are in `__rpg/openwith.lst`. The one of a file goes along if it is moved in the menu
+  - `[gba]` works too. The expansion card is in the same list if it is inserted: play, write to NOR, load to RAM. The two buttons in the file information are gone
 - Help shows the keys of "Universal sleep" for GBA games while it is on: L + R + START sleeps, SELECT + START wakes up
 - New file list types: "NDS + SAV" shows games and saves, "NDS/SAV/BAK" the backups too
 - Fixed: the save from before a save state was loaded came to the wrong slot if other slot was selected before the next start of the game

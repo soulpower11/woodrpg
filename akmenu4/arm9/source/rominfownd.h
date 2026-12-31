@@ -59,11 +59,9 @@ protected:
 
     void setDiskInfo(void);
 
-    void pressFlash(void);
+    void pressOpen(void);
 
     void pressSaveType(void);
-
-    void pressCopy(void);
 
     void pressCheats(void);
 
@@ -87,9 +85,7 @@ protected:
 
     akui::cButton _buttonSaveType;
 
-    akui::cButton _buttonFlash;
-
-    akui::cButton _buttonCopy;
+    akui::cButton _buttonOpen;
 
     akui::cButton _buttonCheats;
 

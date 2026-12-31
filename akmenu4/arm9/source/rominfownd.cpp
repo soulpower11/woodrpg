@@ -28,7 +28,7 @@
 #include "language.h"
 #include "unicode.h"
 #include "files.h"
-#include "gbaloader.h"
+#include "openwithwnd.h"
 #include "cheatwnd.h"
 #include "saveswnd.h"
 #include "savefiles.h"
@@ -41,8 +41,7 @@ cRomInfoWnd::cRomInfoWnd( s32 x, s32 y, u32 w, u32 h, cWindow * parent, const st
 : cForm( x, y, w, h, parent, text ),
 _buttonOK(0,0,46,18,this,"\x01 OK"),
 _buttonSaveType(0,0,76,18,this,"\x04 Save Type"),
-_buttonFlash(0,0,46,18,this,"\x03 to NOR"),
-_buttonCopy(0,0,46,18,this,"\x05 to RAM"),
+_buttonOpen(0,0,76,18,this,""),
 _buttonCheats(0,0,46,18,this,"\x03 Cheats"),
 _buttonSaves(0,0,46,18,this,"\x05 Saves"),
 _cheatRow(0),
@@ -88,30 +87,6 @@ _savesChanged(false)
 
     _buttonCheats.setRelativePosition( cPoint(nextButtonXone, buttonY) );
 
-    _buttonFlash.setStyle( cButton::press );
-    _buttonFlash.setText( "\x03 " + LANG( "exp window", "flash to nor" ) );
-    _buttonFlash.setTextColor( uis().buttonTextColor );
-    _buttonFlash.loadAppearance( SFN_BUTTON3 );
-    _buttonFlash.clicked.connect( this, &cRomInfoWnd::pressFlash );
-    addChildWindow( &_buttonFlash );
-
-    buttonPitch = _buttonFlash.size().x + 8;
-    nextButtonX -= buttonPitch;
-
-    _buttonFlash.setRelativePosition( cPoint(nextButtonX, buttonY) );
-
-    _buttonCopy.setStyle( cButton::press );
-    _buttonCopy.setText( "\x05 " + LANG( "exp window", "copy to psram" ) );
-    _buttonCopy.setTextColor( uis().buttonTextColor );
-    _buttonCopy.loadAppearance( SFN_BUTTON3 );
-    _buttonCopy.clicked.connect( this, &cRomInfoWnd::pressCopy );
-    addChildWindow( &_buttonCopy );
-
-    buttonPitch = _buttonCopy.size().x + 8;
-    nextButtonX -= buttonPitch;
-
-    _buttonCopy.setRelativePosition( cPoint(nextButtonX, buttonY) );
-
     _buttonSaves.setStyle( cButton::press );
     _buttonSaves.setText( "\x05 " + LANG( "saves", "title" ) );
     _buttonSaves.setTextColor( uis().buttonTextColor );
@@ -119,6 +94,14 @@ _savesChanged(false)
     _buttonSaves.clicked.connect( this, &cRomInfoWnd::pressSaves );
     addChildWindow( &_buttonSaves );
     _buttonSaves.hide();
+
+    _buttonOpen.setStyle( cButton::press );
+    _buttonOpen.setText( "\x04 " + LANG( "open with", "title" ) );
+    _buttonOpen.setTextColor( uis().buttonTextColor );
+    _buttonOpen.loadAppearance( SFN_BUTTON4 );
+    _buttonOpen.clicked.connect( this, &cRomInfoWnd::pressOpen );
+    addChildWindow( &_buttonOpen );
+    _buttonOpen.hide();
 
     loadAppearance( "" );
     arrangeChildren();
@@ -175,7 +158,7 @@ bool cRomInfoWnd::processKeyMessage( const cKeyMessage & msg )
             ret = true;
             break;
         case cKeyMessage::UI_KEY_Y:
-            pressSaveType();
+            if(_buttonOpen.isVisible()) pressOpen(); else pressSaveType();
             ret = true;
             break;
         case cKeyMessage::UI_KEY_X:
@@ -183,14 +166,10 @@ bool cRomInfoWnd::processKeyMessage( const cKeyMessage & msg )
             {
               pressCheats();
             }
-            else if(_buttonFlash.isVisible())
-            {
-              pressFlash();
-            }
             ret = true;
             break;
         case cKeyMessage::UI_KEY_L:
-            if(_buttonSaves.isVisible()) pressSaves(); else pressCopy();
+            if(_buttonSaves.isVisible()) pressSaves();
             ret = true;
             break;
         default:
@@ -307,8 +286,6 @@ void cRomInfoWnd::setRomInfo( const DSRomInfo & romInfo )
     _romInfoText = unicode_to_local_string( _romInfo.banner().titles[gs().language], 128, NULL );
 
     _buttonSaveType.hide();
-    _buttonFlash.hide();
-    _buttonCopy.hide();
     _buttonCheats.hide();
     if( _romInfo.isDSRom()&&!_romInfo.isHomebrew()  )
     {
@@ -328,12 +305,11 @@ void cRomInfoWnd::setRomInfo( const DSRomInfo & romInfo )
         showSlot();
         placeButtons();
     }
-    else if(_romInfo.isGbaRom())
+    else if(!_romInfo.isDSRom())
     {
-        _buttonFlash.show();
-        _buttonSaveType.setText( "\x03 " + LANG( "exp window", "flash to nor" ) );
-        if(CGbaLoader::CheckPSRAM(_size)) _buttonCopy.show();
-        addCode();
+        if(_romInfo.isGbaRom()) addCode();
+        if(cOpenWith(_fullName,_romInfo.isGbaRom()).size()>1) _buttonOpen.show();
+        placeButtons();
     }
 }
 
@@ -568,7 +544,7 @@ void cRomInfoWnd::showSlot(void)
 // Four buttons have to fit
 void cRomInfoWnd::placeButtons(void)
 {
-  cButton* buttons[]={&_buttonOK,&_buttonCheats,&_buttonSaveType,&_buttonSaves};
+  cButton* buttons[]={&_buttonOK,&_buttonOpen,&_buttonCheats,&_buttonSaveType,&_buttonSaves};
   s32 x=size().x-1;
   for(size_t ii=0;ii<sizeof(buttons)/sizeof(buttons[0]);++ii)
   {
@@ -579,20 +555,9 @@ void cRomInfoWnd::placeButtons(void)
   arrangeChildren();
 }
 
-void cRomInfoWnd::pressFlash(void)
+void cRomInfoWnd::pressOpen(void)
 {
-  if(_romInfo.isGbaRom())
-  {
-    CGbaLoader(_fullName).Load(true,true);
-  }
-}
-
-void cRomInfoWnd::pressCopy(void)
-{
-  if(_romInfo.isGbaRom()&&CGbaLoader::CheckPSRAM(_size))
-  {
-    CGbaLoader(_fullName).Load(false,true);
-  }
+  cOpenWith(_fullName,_romInfo.isGbaRom()).choose();
 }
 
 void cRomInfoWnd::pressCheats(void)
