@@ -237,6 +237,10 @@ homebrew reset = Reset in Homebrew
 reset hotkey = Reset Hotkey
 rts = Real Time Save
 
+[in-game menu]
+open = Open menu
+ask = Ask before replacing
+
 [switches]
 Enable = on
 Disable = off

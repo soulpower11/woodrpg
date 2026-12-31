@@ -35,6 +35,7 @@
 #include "files.h"
 #include "inifile.h"
 #include "language.h"
+#include "statefile.h"
 #include "fontfactory.h"
 #include "testcases.h"
 #include "rominfownd.h"
@@ -736,7 +737,32 @@ void cMainWnd::setParam(void)
   settingWnd.addSettingItem(LANG("patches","sd save"),_values,gs().sdsave);
 #endif
 
-  //page 5: gba
+  //page 5: menu in the game, only if it is used
+#if defined(_STORAGE_ace3dsp)
+  const size_t gbaTab=5;
+  u8 igm[EIgmCount],igmBefore[EIgmCount];
+  InGameSettings(igmBefore);
+  const std::string off=LANG("switches","Disable");
+  settingWnd.addSettingTab(LANG("help window","igm"));
+  if(!saveManager().isStates()) settingWnd.showTabWith(3,4); // Real Time Save
+  _values.clear();
+  _values.push_back("l-r-select");
+  _values.push_back("l-r-start");
+  _values.push_back("l-r-\xe2\x86\x93");
+  settingWnd.addSettingItem(LANG("in-game menu","open"),_values,igmBefore[EIgmMenu]);
+  _values.clear();
+  _values.push_back("select-x");
+  _values.push_back(off);
+  settingWnd.addSettingItem(LANG("help window","quick save"),_values,igmBefore[EIgmSave]);
+  _values[0]="select-y";
+  settingWnd.addSettingItem(LANG("help window","quick load"),_values,igmBefore[EIgmLoad]);
+  _values[0]=LANG("switches","Enable");
+  settingWnd.addSettingItem(LANG("in-game menu","ask"),_values,igmBefore[EIgmAsk]);
+#else
+  const size_t gbaTab=4;
+#endif
+
+  //last page: gba
   settingWnd.addSettingTab(LANG("gba settings","title"));
   _values.clear();
   _values.push_back(LANG("switches","Disable"));
@@ -794,10 +820,16 @@ void cMainWnd::setParam(void)
   gs().sdsave=settingWnd.getItemSelection(3,4);
 #endif
 
-  //page 5: gba
-  gs().gbaSleepHack=settingWnd.getItemSelection(4,0);
-  gs().gbaAutoSave=settingWnd.getItemSelection(4,1);
-  gs().slot2mode=settingWnd.getItemSelection(4,2);
+  //page 5: menu in the game
+#if defined(_STORAGE_ace3dsp)
+  for(u32 ii=0;ii<EIgmCount;++ii) igm[ii]=settingWnd.getItemSelection(4,ii);
+  if(memcmp(igm,igmBefore,sizeof(igm))) SetInGameSettings(igm);
+#endif
+
+  //last page: gba
+  gs().gbaSleepHack=settingWnd.getItemSelection(gbaTab,0);
+  gs().gbaAutoSave=settingWnd.getItemSelection(gbaTab,1);
+  gs().slot2mode=settingWnd.getItemSelection(gbaTab,2);
 
   if( uiIndex != uiIndexAfter )
   {

@@ -24,6 +24,7 @@
 #include "language.h"
 #include "version.h"
 #include "statefile.h"
+#include "savemngr.h"
 #include "fontfactory.h"
 #include <elm.h>
 
@@ -117,19 +118,25 @@ cHelpWnd::cHelpWnd(void):
     KEY_GLYPH_B"+"KEY_GLYPH_Y"+"+touch,
     "START+"KEY_GLYPH_R"+"+touch
   };
-  u32 menu;
-  bool save,load;
-  InGameKeys(menu,save,load);
   addPage(Help("in game"));
-  add(menuKeys[menu],Help("igm"));
-  add(save?"SELECT+"KEY_GLYPH_X:off,Help("quick save"));
-  add(load?"SELECT+"KEY_GLYPH_Y:off,Help("quick load"));
+  const bool states=gs().saveStates||saveManager().isStates(); // without it there is no menu in the game
+  if(states)
+  {
+    u8 igm[EIgmCount];
+    InGameSettings(igm);
+    add(menuKeys[igm[EIgmMenu]],Help("igm"));
+    add(igm[EIgmSave]?off:"SELECT+"KEY_GLYPH_X,Help("quick save"));
+    add(igm[EIgmLoad]?off:"SELECT+"KEY_GLYPH_Y,Help("quick load"));
+  }
   add(resetKeys[gs().resetHotkey<cGlobalSettings::EHotkeyCount?gs().resetHotkey:0],Help("reset"));
-  add("","");
-  add("",Help("in igm"));
-  add(KEY_GLYPH_A" / "KEY_GLYPH_X" / "KEY_GLYPH_Y,Help("igm slots"));
-  add("START",Help("igm start"));
-  add(KEY_GLYPH_B,Help("igm back"));
+  if(states)
+  {
+    add("","");
+    add("",Help("in igm"));
+    add(KEY_GLYPH_A" / "KEY_GLYPH_X" / "KEY_GLYPH_Y,Help("igm slots"));
+    add("START",Help("igm start"));
+    add(KEY_GLYPH_B,Help("igm back"));
+  }
 #endif
 
   _version=formatString("wood akmenu %s.%s HW: %02x\n",AKMENU_VRESION_MAIN,AKMENU_VRESION_SUB,ioVersion());

@@ -38,6 +38,7 @@ class cSettingWnd: public akui::cForm
     bool process(const akui::cMessage& msg);
     cWindow& loadAppearance(const std::string& aFileName);
     void addSettingTab(const std::string& text);
+    void showTabWith(size_t tabId,size_t itemId); // the last page is only there while this item is on
     void addSettingItem(const std::string& text,const std::vector<std::string>& itemTexts,size_t defaultValue);
     ssize_t getItemSelection(size_t tabId,size_t itemId);
     void setRows(size_t rows); // not lower than with this number of items
@@ -61,7 +62,8 @@ class cSettingWnd: public akui::cForm
     {
       std::vector<sSetingItem>* _tab;
       std::string _title;
-      sSetingTab(std::vector<sSetingItem>* tab,const std::string& title): _tab(tab),_title(title) {};
+      akui::cSpinBox* _switch; // NULL: always shown
+      sSetingTab(std::vector<sSetingItem>* tab,const std::string& title): _tab(tab),_title(title),_switch(NULL) {};
     };
   protected:
     void onOK(void);

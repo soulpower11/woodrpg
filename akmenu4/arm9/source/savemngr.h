@@ -251,6 +251,8 @@ class cSaveManager
 
     void updateCustomSaveList( const SAVE_INFO_EX & aSaveInfo );
 
+    bool isStates(); // Real Time Save is on for at least one game, in its own settings
+
     bool saveLastInfo( const std::string & romFilename );
 
     bool loadLastInfo( std::string & lastLoadedFilename );

@@ -19,8 +19,11 @@ void WriteStateBackup(const std::string& aRomPath,const std::string& aSaveName);
 u32 StateFileNew(const std::string& aRomPath,u32 aSaveSize);
 // true if the game has to start again ("Reset" in the game)
 bool StateFileRestart(void);
-// Keys in the game as they are set there. aMenu: 0 - L+R+SELECT, 1 - L+R+START, 2 - L+R+Down. aSave, aLoad: false if turned off
-void InGameKeys(u32& aMenu,bool& aSave,bool& aLoad);
+// Settings of the menu in the game, the same for all games. Numbers of the choices, 0 is the default:
+// menu L+R+SELECT, L+R+START, L+R+Down. Quick save SELECT+X, off. Quick load SELECT+Y, off. Ask before replacing on, off
+enum {EIgmMenu,EIgmSave,EIgmLoad,EIgmAsk,EIgmCount};
+void InGameSettings(u8* aValues);
+bool SetInGameSettings(const u8* aValues);
 // File with the states of the game, empty if there is none
 std::string StateFile(const std::string& aRomPath);
 #endif

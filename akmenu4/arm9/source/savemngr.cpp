@@ -270,6 +270,15 @@ void cSaveManager::updateCustomSaveList( const SAVE_INFO_EX & aSaveInfo )
     exportCustomSaveList( SFN_CUSTOM_SAVELIST );
 }
 
+bool cSaveManager::isStates()
+{
+    for( size_t i = 0; i < _customSaveList.size(); ++i )
+    {
+        if( 1 == _customSaveList[i].getStates() ) return true;
+    }
+    return false;
+}
+
 bool cSaveManager::saveLastInfo( const std::string & romFilename )
 {
     CIniFile f;

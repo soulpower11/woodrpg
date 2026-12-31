@@ -511,20 +511,40 @@ bool PrepareStateFile(const std::string& aRomPath,const std::string& aSaveName,u
   return res;
 }
 
-void InGameKeys(u32& aMenu,bool& aSave,bool& aLoad)
+static const u8 KChoices[EIgmCount]={3,2,2,2};
+
+static bool ReadSettings(int aFile)
 {
-  aMenu=0;
-  aSave=aLoad=true;
+  memset(&gSector,0,sizeof(gSector));
+  return read(aFile,&gSector,512)==512&&gSector.settings.magic==RTS_MAGIC;
+}
+
+void InGameSettings(u8* aValues)
+{
+  memset(aValues,0,EIgmCount);
   int f=open(SETTINGS,O_RDONLY);
   if(f<0) return;
-  memset(&gSector,0,sizeof(gSector));
-  if(read(f,&gSector,512)==512&&gSector.settings.magic==RTS_MAGIC)
+  if(ReadSettings(f))
   {
-    if(gSector.settings.menu<=2) aMenu=gSector.settings.menu;
-    aSave=!(gSector.settings.save&1);
-    aLoad=!(gSector.settings.load&1);
+    const SRtsSettings& s=gSector.settings;
+    const u8 values[EIgmCount]={s.menu,s.save,s.load,s.ask};
+    for(u32 ii=0;ii<EIgmCount;++ii) if(values[ii]<KChoices[ii]) aValues[ii]=values[ii];
   }
   close(f);
+}
+
+bool SetInGameSettings(const u8* aValues)
+{
+  mkdir(FOLDER,0777);
+  int f=open(SETTINGS,O_RDWR|O_CREAT,0666);
+  if(f<0) return false;
+  if(!ReadSettings(f)) memset(&gSector,0,sizeof(gSector));
+  SRtsSettings& s=gSector.settings;
+  s.magic=RTS_MAGIC;
+  s.menu=aValues[EIgmMenu];s.save=aValues[EIgmSave];s.load=aValues[EIgmLoad];s.ask=aValues[EIgmAsk];
+  bool res=Write(f,0,&gSector,512);
+  if(close(f)) res=false;
+  return res;
 }
 
 bool StateFileRestart(void)

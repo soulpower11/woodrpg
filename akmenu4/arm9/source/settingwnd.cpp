@@ -216,6 +216,11 @@ void cSettingWnd::addSettingTab(const std::string& text)
   _tabSwitcher.show();
 }
 
+void cSettingWnd::showTabWith(size_t tabId,size_t itemId)
+{
+  _tabs.back()._switch=items(tabId)[itemId]._item;
+}
+
 void cSettingWnd::setRows(size_t rows)
 {
   _maxTabSize=rows;
@@ -376,7 +381,15 @@ void cSettingWnd::SwitchTab(size_t oldIndex,size_t newIndex)
 
 void cSettingWnd::onItemChanged(akui::cSpinBox* item)
 {
+  if(_tabs.empty()) return; // the window is not ready yet
+  const size_t count=_tabs.size(),step=(item->selectedItemId()==(_currentTab+1)%count)?1:count-1;
   size_t newTab=item->selectedItemId();
+  while(newTab!=_currentTab&&_tabs[newTab]._switch&&!_tabs[newTab]._switch->selectedItemId()) newTab=(newTab+step)%count;
+  if(newTab!=item->selectedItemId())
+  {
+    item->selectItem(newTab); // comes here again
+    return;
+  }
   SwitchTab(_currentTab,newTab);
   _currentTab=newTab;
 }

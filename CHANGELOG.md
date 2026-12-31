@@ -58,13 +58,15 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   "Show hidden files" show them
 - The START menu can be locked: `LockStartMenu = 1` in `[system]` of `globalsettings.ini`. L + Y still opens the settings
 - Help has three pages, Left / Right change them: keys of the menu, shortcuts, keys in the game. The last one shows the keys that are set now for the
-  in-game menu, quick save, quick load and reset
+  in-game menu, quick save, quick load and reset. The ones of the in-game menu are only there if Real Time Save is on, in the settings or for a game
 - r4i-sdhc.com cards, DSTT and SuperCard DSONE SDHC: a read of the memory card does not wait forever any more. If an answer gets lost, for example with a bad
   contact, Wood starts the memory card again and repeats the read. It stopped at "Loading" before. If that does not help, there is the message "FAT Error".
   Only for the menu, the start of games and homebrew, not in games
 - New file list types: "NDS + SAV" shows games and saves, "NDS/SAV/BAK" the backups too
 - Fixed: the save from before a save state was loaded came to the wrong slot if other slot was selected before the next start of the game
 - In-game menu:
+  - Its keys, quick save, quick load and "Ask before replacing" can be changed in the settings of Wood too, page "In-game menu". The page is there
+    while Real Time Save is on, in the settings or for a game
   - The setting "Save States" is called "Real Time Save" now, in all languages. In `globalsettings.ini` it is `rts`, was `savestates`.
     Your setting is taken over. Wood Loader 1.1 only knows the old name, use the new one with this Wood
   - Fixed: music with echo was wrong after the menu, in Zelda - Spirit Tracks there was a buzz or a loud beep
