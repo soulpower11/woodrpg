@@ -25,11 +25,31 @@ static u32 SCDSSDHC_SDHostSetMode(u8 sdio, u32 parameter, u8 response_type, u32 
     return cardExt_RomReadData4Byte(command, SCDSSDHC_CTRL_READ_4B | MCCNT1_LATENCY1(latency));
 }
 
+// added for Wood: a read does not wait forever. An answer can get lost, for example with a bad contact.
+// One poll takes about 3 us, so this is more than one second. Cards have to answer after 0.1 seconds
+#define POLL_LIMIT 400000
+#define INIT_LIMIT 3000  // times to ask if the card is ready, more than one second at 400 kHz
+#define READ_ATTEMPTS 3
+
+static u32 pollLimit = 0;  // 0 - no limit: a card may need long to write
+static bool timedOut = false;
+
 static u32 SCDSSDHC_IsSDHostBusy(void) {
     REG_SCDSSDHC_MCCMD[0] = SCDSSDHC_CMD_SD_HOST_BUSY;
     card_romStartXfer(SCDSSDHC_CTRL_READ_4B, false);
     card_romWaitDataReady();
     return card_romGetData();
+}
+
+static void SCDSSDHC_WaitSDHost(void) {
+    u32 polls = pollLimit;
+    if (timedOut) return;
+    while (SCDSSDHC_IsSDHostBusy()) {
+        if (polls && --polls == 0) {
+            timedOut = true;
+            return;
+        }
+    }
 }
 
 static u32 SCDSSDHC_SDHostGetResponse(void) {
@@ -41,31 +61,31 @@ static u32 SCDSSDHC_SDHostGetResponse(void) {
 
 static void SCDSSDHC_SDSendR0Command(u8 sdio, u32 parameter, u32 latency) {
     SCDSSDHC_SDHostSetMode(sdio, parameter, SCDSSDHC_SD_HOST_NORESPONSE, latency);
-    while (SCDSSDHC_IsSDHostBusy());
+    SCDSSDHC_WaitSDHost();
 }
 
 static u32 SCDSSDHC_SDSendR1Command(u8 sdio, u32 parameter, u32 latency) {
     SCDSSDHC_SDHostSetMode(sdio, parameter, SCDSSDHC_SD_HOST_READ_4B, latency);
-    while (SCDSSDHC_IsSDHostBusy());
+    SCDSSDHC_WaitSDHost();
     return SCDSSDHC_SDHostGetResponse();
 }
 
 // TODO: save the response to a buffer (also figure out in which order they're sent)
 static void SCDSSDHC_SDSendR2Command(u8 sdio, u32 parameter, u32 latency) {
     SCDSSDHC_SDHostSetMode(sdio, parameter, SCDSSDHC_SD_HOST_READ_4B_MULTI, latency);
-    while (SCDSSDHC_IsSDHostBusy());
+    SCDSSDHC_WaitSDHost();
 
     // TODO: parse this response
     SCDSSDHC_SDHostGetResponse();
 
     for (int i = 0; i < 4; i++) {
         SCDSSDHC_SDHostSetMode(sdio, parameter, SCDSSDHC_SD_HOST_NEXT_4B, latency);
-        while (SCDSSDHC_IsSDHostBusy());
+        SCDSSDHC_WaitSDHost();
         // TODO: parse this response
         SCDSSDHC_SDHostGetResponse();
     }
     SCDSSDHC_SDHostSetMode(sdio, parameter, SCDSSDHC_SD_HOST_SEND_STOP_CLK, 0);
-    while (SCDSSDHC_IsSDHostBusy());
+    SCDSSDHC_WaitSDHost();
 }
 
 void waitByLoop(u32 count);
@@ -81,6 +101,17 @@ static u32 SCDSSDHC_IsSDFIFOBusy(void) {
     card_romStartXfer(SCDSSDHC_CTRL_READ_4B, false);
     card_romWaitDataReady();
     return card_romGetData();
+}
+
+static void SCDSSDHC_WaitSDFIFO(void) {
+    u32 polls = pollLimit;
+    if (timedOut) return;
+    while (SCDSSDHC_IsSDFIFOBusy()) {
+        if (polls && --polls == 0) {
+            timedOut = true;
+            return;
+        }
+    }
 }
 
 // Reads max 512 bytes
@@ -112,11 +143,12 @@ void SCDSSDHC_SDGetSDHCStatusFromSRAM(void) {
     isSDHC = SCDSSDHC_SRAMReadData(0x7F9E0) != 0 ? 1 : 0;
 }
 
-bool SCDSSDHC_SDInitialize(void) {
+static bool SCDSSDHC_SDInitializeOnce(void) {
     u32 isSD20 = 0;
     u32 response = 0;
 
     isSDHC = 0;
+    timedOut = false;
 
     // TODO: What is this command doing?
     cardExt_RomReadData4Byte(0x6600000000000000ull, 0xA7586000);
@@ -157,7 +189,9 @@ bool SCDSSDHC_SDInitialize(void) {
 
     if (response == 0x1AA) isSD20 = 1;
 
+    u32 readyCount = INIT_LIMIT;
     do {
+        if (timedOut || readyCount-- == 0) return false;
         // CMD55
         SCDSSDHC_SDHostSetMode(SDIO_CMD55_APP_CMD, 0, SCDSSDHC_SD_HOST_READ_4B,
                                SCDSSDHC_CTRL_SD_LOW_CLK_LATENCY);
@@ -206,40 +240,73 @@ bool SCDSSDHC_SDInitialize(void) {
         SCDSSDHC_SDHostSetRegister(SCDSSDHC_SD_HOST_REG_RESET |
                                    SCDSSDHC_SD_HOST_REG_CLEAN_ROM_MODE | SCDSSDHC_SD_HOST_REG_SDHC);
 
-    return true;
+    return !timedOut;
 }
 
-void SCDSSDHC_SDReadSingleSector(u32 sector, void* buffer) {
-    u64 command = ((u64)SCDSSDHC_CMD_SD_READ_SINGLE_BLOCK << 56) |
-                  ((u64)(isSDHC ? sector : sector << 9) << 24);
-    cardExt_RomReadData4Byte(command, SCDSSDHC_CTRL_READ_4B);
-
-    // wait until data ready
-    while (SCDSSDHC_IsSDFIFOBusy());
-
-    // retrieve data
-    SCDSSDHC_SDFIFOReadData(buffer, 128);
+bool SCDSSDHC_SDInitialize(void) {
+    bool result = false;
+    pollLimit = POLL_LIMIT;
+    for (u32 i = 0; !result && i < READ_ATTEMPTS; i++) result = SCDSSDHC_SDInitializeOnce();
+    pollLimit = 0;
+    timedOut = false;
+    return result;
 }
 
-void SCDSSDHC_SDReadMultiSector(u32 sector, void* buffer, u32 num_sectors) {
-    u64 command = ((u64)SCDSSDHC_CMD_SD_READ_MULTI_BLOCK << 56) |
-                  ((u64)(isSDHC ? sector : sector << 9) << 24);
+static void SCDSSDHC_StartRead(u8 kind, u32 sector) {
+    u64 command = ((u64)kind << 56) | ((u64)(isSDHC ? sector : sector << 9) << 24);
     cardExt_RomReadData4Byte(command, SCDSSDHC_CTRL_READ_4B);
+}
 
-    while (1) {
+bool SCDSSDHC_SDReadSingleSector(u32 sector, void* buffer) {
+    for (u32 i = 0; i < READ_ATTEMPTS; i++) {
+        if (i && !SCDSSDHC_SDInitialize()) break;
+        pollLimit = POLL_LIMIT;
+        SCDSSDHC_StartRead(SCDSSDHC_CMD_SD_READ_SINGLE_BLOCK, sector);
+
         // wait until data ready
-        while (SCDSSDHC_IsSDFIFOBusy());
+        SCDSSDHC_WaitSDFIFO();
 
         // retrieve data
-        SCDSSDHC_SDFIFOReadData(buffer, 128);
-        buffer = (u8*)buffer + 0x200;
-        num_sectors--;
-        if (num_sectors == 0) break;
-        SCDSSDHC_SDHostSetMode(0, 0, SCDSSDHC_SD_HOST_NEXT_DATABLOCK, 0);
-    };
+        if (!timedOut) SCDSSDHC_SDFIFOReadData(buffer, 128);
 
-    // end read
-    SCDSSDHC_SDSendR1Command(SDIO_CMD12_STOP_TRANSMISSION, 0, 0);
+        const bool done = !timedOut;
+        pollLimit = 0;
+        timedOut = false;
+        if (done) return true;
+    }
+    return false;
+}
+
+// If the card does not answer it is started again, and the rest of the sectors is read
+bool SCDSSDHC_SDReadMultiSector(u32 sector, void* buffer, u32 num_sectors) {
+    for (u32 i = 0; i < READ_ATTEMPTS; i++) {
+        if (i && !SCDSSDHC_SDInitialize()) break;
+        pollLimit = POLL_LIMIT;
+        SCDSSDHC_StartRead(SCDSSDHC_CMD_SD_READ_MULTI_BLOCK, sector);
+
+        while (1) {
+            // wait until data ready
+            SCDSSDHC_WaitSDFIFO();
+            if (timedOut) break;
+
+            // retrieve data
+            SCDSSDHC_SDFIFOReadData(buffer, 128);
+            buffer = (u8*)buffer + 0x200;
+            sector++;
+            num_sectors--;
+            if (num_sectors == 0) break;
+            SCDSSDHC_SDHostSetMode(0, 0, SCDSSDHC_SD_HOST_NEXT_DATABLOCK, 0);
+        }
+
+        // end read
+        if (!timedOut) SCDSSDHC_SDSendR1Command(SDIO_CMD12_STOP_TRANSMISSION, 0, 0);
+
+        const bool failed = timedOut;
+        pollLimit = 0;
+        timedOut = false;
+        if (num_sectors == 0) return !failed || SCDSSDHC_SDInitialize();
+    }
+    return false;
 }
 
 void SCDSSDHC_SDWriteSingleSector(u32 sector, const void* buffer) {

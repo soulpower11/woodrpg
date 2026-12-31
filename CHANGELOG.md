@@ -59,6 +59,9 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - The START menu can be locked: `LockStartMenu = 1` in `[system]` of `globalsettings.ini`. L + Y still opens the settings
 - Help has three pages, Left / Right change them: keys of the menu, shortcuts, keys in the game. The last one shows the keys that are set now for the
   in-game menu, quick save, quick load and reset
+- r4i-sdhc.com cards, DSTT and SuperCard DSONE SDHC: a read of the memory card does not wait forever any more. If an answer gets lost, for example with a bad
+  contact, Wood starts the memory card again and repeats the read. It stopped at "Loading" before. If that does not help, there is the message "FAT Error".
+  Only for the menu, the start of games and homebrew, not in games
 - New file list types: "NDS + SAV" shows games and saves, "NDS/SAV/BAK" the backups too
 - Fixed: the save from before a save state was loaded came to the wrong slot if other slot was selected before the next start of the game
 - In-game menu:

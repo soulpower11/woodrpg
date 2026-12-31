@@ -17,6 +17,9 @@ void waitByLoop(u32 count)
   for(;count;--count) asm volatile("");
 }
 
+static bool failed=false; //a read did not work, also not after new starts of the card
+bool ioFailed(void) { return failed; }
+
 bool startup(void) { return SCDSSDHC_SDInitialize(); }
 bool isInserted(void) { return true; }
 bool clearStatus(void) { return true; }
@@ -24,8 +27,9 @@ bool shutdown(void) { return true; }
 
 bool readSectors(u32 sector,u32 numSecs,void* buffer)
 {
-  if(numSecs) SCDSSDHC_SDReadMultiSector(sector,buffer,numSecs); //some cards fail if both kinds of reads are used
-  return true;
+  if(!numSecs||SCDSSDHC_SDReadMultiSector(sector,buffer,numSecs)) return true; //some cards fail if both kinds of reads are used
+  failed=true;
+  return false;
 }
 
 bool writeSectors(u32 sector,u32 numSecs,void* buffer)

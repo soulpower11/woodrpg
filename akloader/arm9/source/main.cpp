@@ -32,6 +32,9 @@
 #include <ctype.h>
 #include <locale.h>
 
+#if defined(_STORAGE_dstt)
+#include <ior4.h>
+#endif
 #include "memcleaner.h"
 #include "loader.h"
 #include "msgdisplay.h"
@@ -253,6 +256,12 @@ int main(void)
     u32 sizeMask=0;
     bool hasRSA = false;
     bool loadSucc = loadFile( (char *)filename, originSpeed, changedSpeed, sizeMask, hasRSA );
+#if defined(_STORAGE_dstt)
+    if( ioFailed() ) { // the memory card does not answer, a part of the game is missing
+        showMsg( MSGID_FAT_ERROR, MSG_COLOR );
+        return 1;
+    }
+#endif
     if( loadSucc ) {
         dbg_printf("%08x\n", __NDSHeader->cardControl13 );
 #if defined(_KERNEL_scfw)
@@ -398,6 +407,12 @@ int main(void)
 
         dbg_printf("%08x\n", __NDSHeader->cardControl13 );
         ELM_Unmount();
+#if defined(_STORAGE_dstt)
+        if( ioFailed() ) {
+            showMsg( MSGID_FAT_ERROR, MSG_COLOR );
+            return 1;
+        }
+#endif
 
         resetInterrupts();
         resetAndLoop();

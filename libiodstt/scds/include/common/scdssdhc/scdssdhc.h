@@ -121,7 +121,7 @@ enum SCDSSDHC_SD_HOST_MODES {
 // user API
 void SCDSSDHC_SDGetSDHCStatusFromSRAM(void);
 bool SCDSSDHC_SDInitialize(void);
-void SCDSSDHC_SDReadSingleSector(u32 sector, void* buffer);
-void SCDSSDHC_SDReadMultiSector(u32 sector, void* buffer, u32 num_sectors);
+bool SCDSSDHC_SDReadSingleSector(u32 sector, void* buffer);
+bool SCDSSDHC_SDReadMultiSector(u32 sector, void* buffer, u32 num_sectors);
 void SCDSSDHC_SDWriteSingleSector(u32 sector, const void* buffer);
 void SCDSSDHC_SDWriteMultiSector(u32 sector, const void* buffer, u32 num_sectors);

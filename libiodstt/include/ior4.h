@@ -28,6 +28,7 @@ u32 isSDHC(void);
 u32 ioVersion(void);
 u32 ioSize(void);
 int ioSD(void);
+bool ioFailed(void); // true if data could not be read
 #ifdef __cplusplus
 }
 #endif

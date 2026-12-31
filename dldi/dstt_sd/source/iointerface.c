@@ -25,8 +25,7 @@ bool DLDI_IsInserted(void) {
 bool DLDI_ReadSectors(uint32_t sector, uint32_t num_sectors, void* buffer) {
     // Some devices based on TTIO breaks when trying to do both types of reads,
     // so stick with multi-sector reads.
-    SCDSSDHC_SDReadMultiSector(sector, buffer, num_sectors);
-    return true;
+    return SCDSSDHC_SDReadMultiSector(sector, buffer, num_sectors);
 }
 
 // Writes 512 byte sectors from a buffer that may be unaligned. Returns true on
