@@ -111,6 +111,7 @@ public:
     u8          copySaves; // along with the game, TSaves
     u8          deleteSaves;
     bool        safeMode;
+    bool        lockStartMenu; // START does nothing, only in the file
     bool        show12hrClock;
     bool        autorunWithLastRom;
     bool        homebrewreset;

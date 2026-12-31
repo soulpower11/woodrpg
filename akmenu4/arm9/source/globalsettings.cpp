@@ -58,6 +58,7 @@ cGlobalSettings::cGlobalSettings()
     hideExtension=false;
     copySaves=ESavesAsk;
     deleteSaves=ESavesAsk;
+    lockStartMenu=false;
     safeMode=false;
     show12hrClock=false;
     autorunWithLastRom=false;
@@ -120,6 +121,7 @@ void cGlobalSettings::loadSettings()
       name.erase( 0, name.find_first_not_of( ' ' ) );
       name.erase( name.find_last_not_of( " /" ) + 1 );
     }
+    lockStartMenu = ini.GetInt( "system", "LockStartMenu", lockStartMenu );
     enterLastDirWhenBoot = ini.GetInt( "system", "enterLastDirWhenBoot", enterLastDirWhenBoot );
     gbaSleepHack=ini.GetInt("system","gbaSleepHack",gbaSleepHack);
     gbaAutoSave=ini.GetInt("system","gbaAutoSave",gbaAutoSave);

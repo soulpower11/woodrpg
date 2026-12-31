@@ -308,7 +308,7 @@ void cMainWnd::startButtonClicked()
         _startMenu->hide();
     }
     else {
-        if(!gs().safeMode) _startMenu->show();
+        if(!gs().safeMode&&!gs().lockStartMenu) _startMenu->show();
     }
 }
 
