@@ -72,8 +72,8 @@ cMessageBox::cMessageBox( s32 x, s32 y, u32 w, u32 h, cWindow * parent, const st
     _buttonNO = NULL;
 
     _buttonOK = new cButton( 0, 0, 46, 18, this, "\x01 OK" );
-    const bool isNdsGba = MB_NDS_GBA == style;
-    _buttonOK->setText( isNdsGba ? "\x01 NDS" : "\x01 " + LANG("message box", "ok" ) );
+    const bool isNdsGba = MB_NDS_GBA == style, isAlways = MB_YES_ALWAYS_NO == style;
+    _buttonOK->setText( isNdsGba ? "\x01 NDS" : "\x01 " + LANG("message box", isAlways ? "yes" : "ok" ) );
     _buttonOK->setStyle( cButton::press );
     _buttonOK->hide();
 
@@ -92,11 +92,11 @@ cMessageBox::cMessageBox( s32 x, s32 y, u32 w, u32 h, cWindow * parent, const st
 
     _buttonYES = new cButton( 0, 0, 46, 18, this, "\x01 Yes" );
     const bool isDelete = MB_DELETE_KEEP == style;
-    _buttonYES->setText( isNdsGba ? "\x03 GBA" : "\x01 " + LANG("message box", isDelete ? "delete" : "yes") );
+    _buttonYES->setText( isNdsGba ? "\x03 GBA" : isAlways ? "\x03 " + LANG("message box","always") : "\x01 " + LANG("message box", isDelete ? "delete" : "yes") );
     _buttonYES->setStyle( cButton::press );
     _buttonYES->hide();
     _buttonYES->loadAppearance( SFN_BUTTON3 );
-    if( isNdsGba ) _buttonYES->clicked.connect( this, &cMessageBox::onGBA );
+    if( isNdsGba || isAlways ) _buttonYES->clicked.connect( this, &cMessageBox::onX );
     else _buttonYES->clicked.connect( this, &cMessageBox::onOK );
     addChildWindow( _buttonYES );
 
@@ -109,7 +109,7 @@ cMessageBox::cMessageBox( s32 x, s32 y, u32 w, u32 h, cWindow * parent, const st
     _buttonNO->clicked.connect( this, &cMessageBox::onCANCEL );
     addChildWindow( _buttonNO );
 
-    if( isNdsGba ) { // three buttons with the same space on both sides
+    if( isNdsGba || isAlways ) { // three buttons with the same space on both sides
         const s32 wider = ( 3 * ( _buttonNO->size().x + 8 ) + 8 - _size.x + 3 ) & ~3;
         if( wider > 0 && _size.x + wider <= SCREEN_WIDTH ) {
             _size.x += wider;
@@ -182,9 +182,9 @@ void cMessageBox::onCANCEL()
     _modalRet = ID_CANCEL;
 }
 
-void cMessageBox::onGBA()
+void cMessageBox::onX()
 {
-    _modalRet = ID_GBA;
+    _modalRet = ID_GBA; // ID_ALWAYS too
 }
 
 bool cMessageBox::process( const cMessage & msg )
@@ -219,7 +219,7 @@ bool cMessageBox::processKeyMessage( const cKeyMessage & msg )
             return true;
             break;
         case cKeyMessage::UI_KEY_X:
-            if( MB_NDS_GBA == _style ) onGBA();
+            if( MB_NDS_GBA == _style || MB_YES_ALWAYS_NO == _style ) onX();
             return true;
         case cKeyMessage::UI_KEY_B:
             onCANCEL();

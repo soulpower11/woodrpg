@@ -9,6 +9,7 @@ Copy = Copy
 Cut = Cut
 Paste = Paste
 Delete = Delete
+Remove = Remove
 Setting = Settings
 Info = File Info
 Help = Help
@@ -20,6 +21,7 @@ yes = Yes
 no = No
 delete = Delete
 keep = Keep
+always = Always
 ok = OK
 cancel = Cancel
 
@@ -62,6 +64,17 @@ text = Do you want to stop copying?
 [confirm delete file]
 title = Confirm
 text = File can not be recovered after delete, continue delete "%s"?
+
+[remove favorite]
+title = Remove from Favorites
+text = Remove "%s" from Favorites? The game stays on the card.
+
+[notice]
+copied = Copied:
+cut = Cut:
+pasted = Pasted:
+removed = Removed:
+nothing to paste = Nothing to paste
 
 [do not delete directory]
 title = Error
@@ -288,6 +301,7 @@ show hidden files = Show hidden files
 save extension = Save extension
 copy saves = Copy/Cut saves with game
 delete saves = Delete saves with game
+ask favorites = Ask to remove favorites
 ask = ask
 yes = yes
 no = no

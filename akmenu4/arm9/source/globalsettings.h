@@ -115,6 +115,7 @@ public:
     bool        invertedScrolling; // the list follows the stylus
     u8          copySaves; // along with the game, TSaves
     u8          deleteSaves;
+    bool        askFavorites; // before a game is removed from them
     bool        safeMode;
     bool        lockStartMenu; // START does nothing, only in the file
     bool        show12hrClock;

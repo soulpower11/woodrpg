@@ -37,12 +37,14 @@ namespace akui {
 #define MB_DELETE_KEEP       28 // like yes and no: A deletes, B keeps
 
 #define MB_NDS_GBA           77 // A: NDS, X: GBA, B: Cancel
+#define MB_YES_ALWAYS_NO     141 // A, X, B
 
 #define ID_OK                1
 #define ID_CANCEL            0
 #define ID_YES                1
 #define ID_NO                0
 #define ID_GBA               2
+#define ID_ALWAYS            2
 
 
 class cMessageBox : public cForm
@@ -74,7 +76,7 @@ protected:
 
     void onCANCEL();
 
-    void onGBA();
+    void onX(); // the middle one of three buttons
 
     void onYES() { onOK(); }
 

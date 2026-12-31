@@ -76,7 +76,7 @@ static const char* KernelFile(void)
 
 cMainWnd::cMainWnd( s32 x, s32 y, u32 w, u32 h, cWindow * parent, const std::string & text ):
 cForm( x, y, w, h, parent, text ),_mainList(NULL),_startMenu(NULL),_startButton(NULL),
-_brightnessButton(NULL),_folderUpButton(NULL),_folderText(NULL),_processL(false)
+_brightnessButton(NULL),_folderUpButton(NULL),_folderText(NULL),_processL(false),_noticeFrames(0)
 {
 }
 
@@ -197,6 +197,7 @@ void cMainWnd::init()
 
 void cMainWnd::draw()
 {
+    if(_noticeFrames&&0==--_noticeFrames) _folderText->setText(_folderName);
     cForm::draw();
 }
 
@@ -231,6 +232,7 @@ void cMainWnd::startMenuItemClicked( s16 i )
             return;
         }
         setSrcFile( _mainList->getSelectedFullPath(), SFM_COPY );
+        showNotice( "copied", getSrcFile() );
     }
 
     else if( START_MENU_ITEM_CUT == i ) {
@@ -243,10 +245,17 @@ void cMainWnd::startMenuItemClicked( s16 i )
             return;
         }
         setSrcFile( _mainList->getSelectedFullPath(), SFM_CUT );
+        showNotice( "cut", getSrcFile() );
     }
 
     else if( START_MENU_ITEM_PASTE == i )
     {
+        const std::string file=getSrcFile(); // it is empty after pasting
+        if(file.empty())
+        {
+          showNotice("nothing to paste","");
+          return;
+        }
         bool ret=false;
         if(_mainList->IsFavorites())
         {
@@ -257,7 +266,10 @@ void cMainWnd::startMenuItemClicked( s16 i )
           ret=copyOrMoveFile(_mainList->getCurrentDir());
         }
         if(ret) // refresh current directory
+        {
           _mainList->reloadDir();
+          showNotice("pasted",file);
+        }
     }
 
     else if( START_MENU_ITEM_DELETE == i ) {
@@ -267,14 +279,18 @@ void cMainWnd::startMenuItemClicked( s16 i )
           bool ret=false;
           if(_mainList->IsFavorites())
           {
-            ret=cFavorites::RemoveFromFavorites(fullPath);
+            ret=removeFavorite(fullPath);
           }
           else
           {
             ret=deleteFile(fullPath);
           }
           if(ret)
+          {
+            const bool favorites=_mainList->IsFavorites();
             _mainList->reloadDir();
+            if(favorites) showNotice("removed",fullPath);
+          }
         }
     }
 
@@ -296,6 +312,29 @@ void cMainWnd::startMenuItemClicked( s16 i )
     }
 }
 
+void cMainWnd::showNotice(const std::string& aKey,const std::string& aFileName)
+{
+    const size_t slash=aFileName.find_last_of('/');
+    _folderText->setText(LANG("notice",aKey)+(aFileName.size()?" "+(aFileName.npos==slash?aFileName:aFileName.substr(slash+1)):""));
+    _noticeFrames=120;
+}
+
+bool cMainWnd::removeFavorite(const std::string& aFileName)
+{
+    if(gs().askFavorites)
+    {
+        const std::string name=aFileName.substr(aFileName.find_last_of('/')+1);
+        const u32 answer=messageBox(this,LANG("remove favorite","title"),formatString(LANG("remove favorite","text").c_str(),name.c_str()),MB_YES_ALWAYS_NO);
+        if(ID_NO==answer) return false;
+        if(ID_ALWAYS==answer)
+        {
+            gs().askFavorites=false;
+            gs().saveSettings();
+        }
+    }
+    return cFavorites::RemoveFromFavorites(aFileName);
+}
+
 void cMainWnd::startButtonClicked()
 {
     if( _startMenu->isVisible() )
@@ -303,7 +342,11 @@ void cMainWnd::startButtonClicked()
         _startMenu->hide();
     }
     else {
-        if(!gs().lockStartMenu&&!askSafeMode()) _startMenu->show();
+        if(!gs().lockStartMenu&&!askSafeMode())
+        {
+            _startMenu->setFavorites(_mainList->IsFavorites());
+            _startMenu->show();
+        }
     }
 }
 
@@ -705,6 +748,8 @@ void cMainWnd::setParam(void)
   _values.push_back(LANG("file settings","no"));
   settingWnd.addSettingItem(LANG("file settings","copy saves"),_values,gs().copySaves);
   settingWnd.addSettingItem(LANG("file settings","delete saves"),_values,gs().deleteSaves);
+  _values.erase(_values.begin()); // yes or no
+  settingWnd.addSettingItem(LANG("file settings","ask favorites"),_values,gs().askFavorites?0:1);
 
   //page 4: patches
   settingWnd.addSettingTab(LANG("setting window","patches"));
@@ -796,6 +841,7 @@ void cMainWnd::setParam(void)
   gs().saveExt=settingWnd.getItemSelection(2,2);
   gs().copySaves=settingWnd.getItemSelection(2,3);
   gs().deleteSaves=settingWnd.getItemSelection(2,4);
+  gs().askFavorites=0==settingWnd.getItemSelection(2,5);
 
   //page 4: patches
 #if defined(_STORAGE_ace3dsp)
@@ -1057,6 +1103,8 @@ void cMainWnd::onFolderChanged()
 
     dbg_printf("%s\n", _mainList->getSelectedFullPath().c_str() );
 
+    _folderName=dirShowName;
+    _noticeFrames=0;
     _folderText->setText( dirShowName );
 }
 

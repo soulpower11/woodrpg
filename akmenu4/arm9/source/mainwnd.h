@@ -92,6 +92,10 @@ protected:
 
     void showFileInfo();
 
+    void showNotice(const std::string& aKey,const std::string& aFileName); // for two seconds in place of the folder
+
+    bool removeFavorite(const std::string& aFileName);
+
     void launchSelected();
 
     cStartMenu * _startMenu;
@@ -105,6 +109,10 @@ protected:
     akui::cStaticText * _folderText;
 
     bool _processL;
+
+    std::string _folderName;
+
+    u32 _noticeFrames; // 0: the folder is shown
 };
 
 

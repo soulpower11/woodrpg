@@ -59,6 +59,7 @@ cGlobalSettings::cGlobalSettings()
     invertedScrolling=true;
     copySaves=ESavesAsk;
     deleteSaves=ESavesAsk;
+    askFavorites=true;
     lockStartMenu=false;
     safeMode=false;
     show12hrClock=false;
@@ -156,6 +157,7 @@ void cGlobalSettings::loadSettings()
     copySaves=(temp=="yes")?ESavesYes:((temp=="no")?ESavesNo:ESavesAsk);
     temp=ini.GetString("system","deleteSaves","ask");
     deleteSaves=(temp=="yes")?ESavesYes:((temp=="no")?ESavesNo:ESavesAsk);
+    askFavorites=ini.GetInt("system","askFavorites",askFavorites);
 
     struct stat st;
     if(0==stat(SFN_CHEATS,&st)) cheatDB=true;
@@ -212,6 +214,7 @@ bool cGlobalSettings::saveSettings()
     ini.SetInt("system","invertedScrolling",invertedScrolling);
     ini.SetString("system","copySaves",(copySaves==ESavesYes)?"yes":((copySaves==ESavesNo)?"no":"ask"));
     ini.SetString("system","deleteSaves",(deleteSaves==ESavesYes)?"yes":((deleteSaves==ESavesNo)?"no":"ask"));
+    ini.SetInt("system","askFavorites",askFavorites);
 
     bool saved=ini.SaveIniFile( SFN_GLOBAL_SETTINGS );
     updateSafeMode();

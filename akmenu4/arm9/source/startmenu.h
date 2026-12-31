@@ -44,6 +44,8 @@ public:
 
     void init();
 
+    void setFavorites( bool aFavorites ); // there a game is only removed from the list
+
     bool process( const akui::cMessage & msg );
 
     cWindow& loadAppearance(const std::string& aFileName );

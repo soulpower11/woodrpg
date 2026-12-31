@@ -41,6 +41,11 @@ void cStartMenu::init()
     dbg_printf("startmenu ok\n");
 }
 
+void cStartMenu::setFavorites( bool aFavorites )
+{
+    _items[START_MENU_ITEM_DELETE] = LANG( "start menu", aFavorites ? "Remove" : "Delete" );
+}
+
 bool cStartMenu::process( const cMessage & msg )
 {
     if( msg.id() == cMessage::keyDown ) {
