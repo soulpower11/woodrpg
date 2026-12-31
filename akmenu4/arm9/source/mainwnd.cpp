@@ -341,6 +341,12 @@ bool cMainWnd::process( const cMessage & msg )
     return ret;
 }
 
+static void saveSettingsChecked()
+{
+  if(gs().saveSettings()) return;
+  messageBox(NULL,LANG("system setting","title"),formatString("Settings were not saved.\nError %d",CIniFile::m_LastError),MB_OK);
+}
+
 bool cMainWnd::processKeyMessage( const cKeyMessage & msg )
 {
     bool ret = false, isL = msg.shift()&cKeyMessage::UI_SHIFT_L;
@@ -435,7 +441,12 @@ bool cMainWnd::processKeyMessage( const cKeyMessage & msg )
             }
             else
             {
-              if(allow) _mainList->setViewMode((cMainList::VIEW_MODE)((_mainList->getViewMode()+1)%cMainList::VM_COUNT));
+              if(allow)
+              {
+                gs().viewMode=(_mainList->getViewMode()+1)%cMainList::VM_COUNT;
+                _mainList->setViewMode((cMainList::VIEW_MODE)gs().viewMode);
+                saveSettingsChecked();
+              }
             }
             ret = true;
             break;
@@ -583,12 +594,6 @@ void cMainWnd::launchSelected()
 void cMainWnd::onKeyBPressed()
 {
     _mainList->backParentDir();
-}
-
-static void saveSettingsChecked()
-{
-  if(gs().saveSettings()) return;
-  messageBox(NULL,LANG("system setting","title"),formatString("Settings were not saved.\nError %d",CIniFile::m_LastError),MB_OK);
 }
 
 void cMainWnd::setParam(void)
