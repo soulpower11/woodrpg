@@ -38,7 +38,7 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - New setting "Start last game at power on" on the page System settings. Hold B at power on to come to the menu. It was only in the file before (`autorunWithLastRom`)
 - Saves go along with a game, with those of other slots and backups
   - Cut and Copy ask for the saves after Paste. If there are other saves of the game in the new folder, Wood asks before it replaces them
-  - Delete asks for the saves, and then for the file of the save states. Only X deletes them, A and B keep them
+  - Delete asks for the saves, and then for the file of the save states. A deletes them, B keeps them
   - Settings "Copy/Cut saves with game" and "Delete saves with game" on the page File system settings: Ask, Yes or No. The second is for save states too
   - A file `<game>.sav` that can be the save of other game in the same folder too, is not deleted
 - Save slots and backups have their own window: Y on a game, then L or "Saves". File information shows the slot in use and its date
