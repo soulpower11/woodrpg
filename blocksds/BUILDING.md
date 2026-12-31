@@ -44,9 +44,9 @@ The boot files and the names of the zips are in the table of [README.md](../READ
 `r4idsn`), they are not tested with the changes since 1.25.
 
 ## GitHub
-`.github/workflows/build.yml` builds all cards at the same time for each push to `main`, the packages are in "Artifacts" of the run. "Run workflow"
+`.github/workflows/build.yml` builds all cards on one machine for each push to `main`, the packages are in "Artifacts" of the run. "Run workflow"
 also makes a draft of a release with them, or of a pre-release. The commit can be selected, its text is `.github/release.md`. Without "draft" it only makes the packages.
-A new card needs a line in the list `include` there.
+A new card needs a line in the list `CARDS` there.
 
 ## Single parts
 - Code that goes into games: `akloader/patches/build_card.sh ace3dsp` (or `r4ds`, `dstt`, `ezp`, `dspico`, `ak2`, `edge`, `cyclods`), save states:
