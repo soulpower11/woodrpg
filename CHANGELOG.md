@@ -54,6 +54,8 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   - L + Up / Down: cheats on / off. L + Left / Right: reset on / off
   - L + START: Real Time Save on / off. It needs the reset, so on turns on the reset too, and reset off turns it off
   - Fixed: shortcuts with L went up a folder instead if both keys were pressed at exactly the same moment
+- Own list of files and folders to hide: `hiddenFileNames = Music,readme.txt` in `[system]` of `globalsettings.ini`. L + SELECT and the setting
+  "Show hidden files" show them
 - New file list types: "NDS + SAV" shows games and saves, "NDS/SAV/BAK" the backups too
 - Fixed: the save from before a save state was loaded came to the wrong slot if other slot was selected before the next start of the game
 - In-game menu:

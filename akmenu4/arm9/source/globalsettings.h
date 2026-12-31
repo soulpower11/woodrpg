@@ -23,6 +23,7 @@
 
 #include <nds.h>
 #include <string>
+#include <vector>
 #include "singleton.h"
 #include "../../share/fifotool.h"
 
@@ -75,6 +76,7 @@ public:
     void checkSkin();
     static u32 CopyBufferSize(void);
     void nextBrightness(void);
+    bool isHiddenName(const std::string& aName) const; // own list in the file with settings
 #if defined(_STORAGE_r4)
     void setBrightness(u32 level);
 #endif
@@ -90,6 +92,7 @@ public:
     std::string uiName;
     std::string startupFolder;
     bool        showHiddenFiles;
+    std::vector<std::string> hiddenFileNames;
     bool        enterLastDirWhenBoot;
     bool        showGbaRoms;
     int         viewMode;

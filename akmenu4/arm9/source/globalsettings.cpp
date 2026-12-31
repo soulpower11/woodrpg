@@ -113,6 +113,13 @@ void cGlobalSettings::loadSettings()
     fileListType = ini.GetInt( "system", "fileListType", fileListType );
     romTrim = ini.GetInt( "system", "romTrim", romTrim );
     showHiddenFiles = ini.GetInt( "system", "showHiddenFiles", showHiddenFiles );
+    ini.GetStringVector( "system", "hiddenFileNames", hiddenFileNames, ',' );
+    for( size_t ii = 0; ii < hiddenFileNames.size(); ++ii )
+    {
+      std::string& name = hiddenFileNames[ii];
+      name.erase( 0, name.find_first_not_of( ' ' ) );
+      name.erase( name.find_last_not_of( " /" ) + 1 );
+    }
     enterLastDirWhenBoot = ini.GetInt( "system", "enterLastDirWhenBoot", enterLastDirWhenBoot );
     gbaSleepHack=ini.GetInt("system","gbaSleepHack",gbaSleepHack);
     gbaAutoSave=ini.GetInt("system","gbaAutoSave",gbaAutoSave);
@@ -158,6 +165,15 @@ void cGlobalSettings::loadSettings()
     setBrightness(brightness);
 #endif
     updateSafeMode();
+}
+
+bool cGlobalSettings::isHiddenName(const std::string& aName) const
+{
+  for(size_t ii=0;ii<hiddenFileNames.size();++ii)
+  {
+    if(!strcasecmp(hiddenFileNames[ii].c_str(),aName.c_str())) return true;
+  }
+  return false;
 }
 
 bool cGlobalSettings::saveSettings()
