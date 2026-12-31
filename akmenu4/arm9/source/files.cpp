@@ -175,6 +175,8 @@ bool copyFile( const std::string & srcFilename, const std::string & destFilename
     copyingFile = true;
 
     NandFast();
+    unlink(destFilename.c_str());
+    ELM_FindPlace(copyLength);
 #ifdef USE_OPEN
     int wf=open(destFilename.c_str(),O_WRONLY|O_CREAT|O_TRUNC);
     int rf=open(srcFilename.c_str(),O_RDONLY);

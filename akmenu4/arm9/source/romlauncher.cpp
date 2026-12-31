@@ -31,6 +31,7 @@
 #include <elm.h>
 #if defined(_STORAGE_ace3dsp)
 #include "statefile.h"
+#include "savefiles.h"
 #include "../../../akloader/patches/rts/rts.h"
 #endif
 #include <fcntl.h>
@@ -288,6 +289,7 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
 #endif
 #if defined(_STORAGE_ace3dsp)
     if(StatesOn(aFullPath,aRomInfo)) WriteStateBackup(aFullPath,saveName); //before the save gets the date of today
+    if(cSaveManager::TooManyPieces(saveName)) ReplaceFile(saveName,saveName); //the copy comes in one piece
 #endif
     if(isBigSave)
     {
@@ -377,9 +379,15 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
 #endif
     }
 #if defined(_STORAGE_ace3dsp)
-    const bool badSave=cSaveManager::TooManyPieces(saveName),badGame=cSaveManager::TooManyPieces(aFullPath);
+    const bool badSave=cSaveManager::TooManyPieces(saveName);
+    bool badGame=cSaveManager::TooManyPieces(aFullPath);
     if((badSave||badGame)&&progressWnd().isVisible()) progressWnd().hide();
     if(badSave) return ELaunchFragmented;
+    if(badGame&&ID_YES==akui::messageBox(NULL,"Fragmented file","This game is in too many pieces on the card and may not start. Put the pieces together now?",MB_YES|MB_NO))
+    {
+      ReplaceFile(aFullPath,aFullPath);
+      badGame=cSaveManager::TooManyPieces(aFullPath);
+    }
     if(badGame&&ID_YES!=akui::messageBox(NULL,"Fragmented file","This game is in too many pieces on the card and may not start. To fix it, move it to a PC and copy it back.\nStart anyway?",MB_YES|MB_NO)) return ELaunchCancelled;
 #endif
     __NDSHeader->cardControl13=0x00406000|speed;

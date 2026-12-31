@@ -23,6 +23,7 @@ int ELM_FreeClustersFromDisk(int disk,uint32_t* clusters);
 int ELM_SectorsPerClusterFromHandle(int fildes,uint32_t* per);
 // first call: cluster=1, returns next cluster or 0
 uint32_t ELM_GetFAT(int fildes,uint32_t cluster,uint32_t* sector);
+void ELM_FindPlace(uint32_t size); // the next new file comes in one piece if the card has a place for it
 
 static inline void NandFast(void) {}
 static inline void NandFlush(void) {}

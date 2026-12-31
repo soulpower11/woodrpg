@@ -11,6 +11,7 @@
 #include <utime.h>
 #include <string.h>
 #include <stdlib.h>
+#include <malloc.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <errno.h>
@@ -305,4 +306,75 @@ uint32_t ELM_GetFAT(int fildes,uint32_t cluster,uint32_t* sector)
   if(cluster<2) return 0;
   *sector=volume.dataStart+(cluster-2)*volume.perCluster;
   return cluster;
+}
+
+// ---- place for a big file
+
+// The file system takes the next free cluster after the last one it has used, so a new file fills small holes first
+// and comes in many pieces. This looks for the first hole that is big enough and moves the file system to it: files
+// without content take the free clusters before it. They are deleted at once, the position stays.
+void ELM_FindPlace(uint32_t size)
+{
+  enum {KSectors=16,KSmall=4,KFiles=10};
+  u32 total;
+  if(!readVolume()||!ELM_ClustersFromDisk(0,&total)) return;
+  const u32 clusterSize=volume.perCluster*512,need=size/clusterSize+(size%clusterSize?1:0),end=total+2;
+  if(need<=KSmall) return;
+  char name[]="fat:/__rpg/place0.tmp";
+  int fd=open(name,O_WRONLY|O_CREAT|O_TRUNC,0666);
+  if(fd<0) return;
+  struct stat st;
+  const bool ok=1==write(fd,name,1)&&!fsync(fd)&&!fstat(fd,&st);
+  close(fd);
+  const u32 first=ok?st.st_ino:0;
+  u8* table=(first>=2&&first<end)?memalign(32,KSectors*512):NULL;
+  if(table)
+  {
+    const u32 entry=volume.fat32?4:2,perBlock=KSectors*512/entry,fatSectors=(end*entry+511)/512;
+    u32 block=0xffffffff,run=0,before=0,all=0,best=0,skip=0;
+    bool good=true;
+    for(u32 ii=1;good&&best<need&&ii<total;++ii)
+    {
+      const u32 cluster=(first-2+ii)%total+2;
+      if(2==cluster) run=0; //begin of the card is not next to its end
+      if(cluster/perBlock!=block)
+      {
+        block=cluster/perBlock;
+        const u32 sector=block*KSectors;
+        good=cardReadSectors(volume.fatStart+sector,fatSectors-sector<KSectors?fatSectors-sector:KSectors,table);
+        if(!good) break;
+      }
+      const u8* data=table+cluster%perBlock*entry;
+      if(volume.fat32?(get32(data)&0x0fffffff):get16(data))
+      {
+        run=0;
+        continue;
+      }
+      ++all;
+      if(!run++) before=all-1;
+      if(run>best) //the biggest one if no hole is big enough
+      {
+        best=run;
+        skip=before;
+      }
+    }
+    free(table);
+    const u32 step=0x40000000/clusterSize;
+    for(u32 ii=0,own=1;good&&skip&&ii<KFiles;++ii,own=0) //first cluster of the first file is there
+    {
+      name[sizeof(name)-6]='0'+ii;
+      const u32 part=skip<step?skip:step;
+      fd=open(name,O_WRONLY|O_CREAT,0666);
+      if(fd<0) break;
+      const off_t last=(off_t)(own+part)*clusterSize-1;
+      good=lseek(fd,last,SEEK_SET)==last&&1==write(fd,name,1);
+      close(fd);
+      skip-=part;
+    }
+  }
+  for(u32 ii=0;ii<KFiles;++ii)
+  {
+    name[sizeof(name)-6]='0'+ii;
+    if(unlink(name)) break;
+  }
 }

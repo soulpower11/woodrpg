@@ -850,82 +850,6 @@ bool cSaveManager::TooManyPieces(const std::string& aPath)
   return count>KPieces;
 }
 
-static bool OnlyZeroes(const std::string& aPath)
-{
-  int fd=open(aPath.c_str(),O_RDONLY);
-  if(fd<0) return false;
-  static u32 buffer[4096];
-  bool res=true;
-  ssize_t size;
-  while(res&&(size=read(fd,buffer,sizeof(buffer)))!=0)
-  {
-    if(size<0) res=false;
-    for(ssize_t ii=0;res&&ii<size;++ii) res=(0==((const u8*)buffer)[ii]);
-  }
-  close(fd);
-  return res;
-}
-
-// Menu makes the save file of a new game where the card has free space, and this can be in many pieces.
-// There is nothing in it yet, so make it again. While the bad files are there, next one comes to other place.
-static void MoveEmptySave(const std::string& aName,u32 aSize)
-{
-  enum {KAttempts=64,KSmall=8,KStep=16*1024};
-  if(!cSaveManager::TooManyPieces(aName)||!OnlyZeroes(aName)) return;
-  const std::string bad=aName+".bad";
-  u32 count=0;
-  u8* buffer=new u8[KStep];
-  memset(buffer,0,KStep);
-  bool good=false;
-  const bool visible=progressWnd().isVisible();
-  if(!visible)
-  {
-    progressWnd().setTipText(LANGDEF("progress window","creating save",LANG("progress window","processing save")));
-    progressWnd().show();
-  }
-  for(;!good&&count<KAttempts;++count)
-  {
-    if(!visible) progressWnd().setPercent(count*100/KAttempts);
-    if(count>=KSmall) //long way to a good place: last bad file takes more, without writing it
-    {
-      int f=open(aName.c_str(),O_WRONLY);
-      if(f<0) break;
-      const off_t end=aSize+(off_t)(count-KSmall)*128*1024;
-      const bool enough=lseek(f,end-1,SEEK_SET)==end-1&&write(f,buffer,1)==1;
-      close(f);
-      if(!enough) break;
-    }
-    struct stat st;
-    const std::string badName=formatString("%s%lu",bad.c_str(),(unsigned long)count);
-    if(0==stat(badName.c_str(),&st)&&(!OnlyZeroes(badName)||0!=unlink(badName.c_str()))) break; //power was off here before
-    if(0!=rename(aName.c_str(),badName.c_str())) break;
-    int f=open(aName.c_str(),O_WRONLY|O_CREAT|O_TRUNC);
-    if(f<0) {rename(badName.c_str(),aName.c_str());break;}
-    bool full=true;
-    for(u32 done=0;full&&done<aSize;)
-    {
-      const u32 part=std::min<u32>(KStep,aSize-done);
-      full=(write(f,buffer,part)==(ssize_t)part);
-      done+=part;
-      if(0==done%(128*1024)&&full&&done<aSize)
-      {
-        fsync(f); //the table is read from the card
-        if(cSaveManager::TooManyPieces(aName)) break;
-      }
-    }
-    full=full&&lseek(f,0,SEEK_END)==(off_t)aSize;
-    close(f);
-    good=full&&!cSaveManager::TooManyPieces(aName);
-  }
-  delete[] buffer;
-  if(!visible) progressWnd().hide();
-  if(!good&&count) //first one has the right size
-  {
-    unlink(aName.c_str());
-    rename((bad+"0").c_str(),aName.c_str());
-  }
-  for(u32 ii=0;ii<count;++ii) unlink(formatString("%s%lu",bad.c_str(),(unsigned long)ii).c_str());
-}
 #endif
 
 bool cSaveManager::initializeSaveFile(const std::string& romFilename,u8 slot,u32 size,u32 statesSize)
@@ -950,6 +874,7 @@ bool cSaveManager::initializeSaveFile(const std::string& romFilename,u8 slot,u32
         progressWnd().show();
         progressWnd().setPercent(0);
         u32 tail=size-filesize;
+        if(!filesize) ELM_FindPlace(size);
         const u32 bufferSize=128*1024; u32 ii=0;
         u8* buffer=new u8[bufferSize];
         memset(buffer,0,bufferSize);
@@ -974,9 +899,6 @@ bool cSaveManager::initializeSaveFile(const std::string& romFilename,u8 slot,u32
       }
     }
     close(f);
-#if defined(_STORAGE_ace3dsp)
-    if(res) MoveEmptySave(saveFilename,size);
-#endif
   }
   NandFlush();
   return res;

@@ -29,6 +29,9 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   - Do not use a build for another card because of this, some of them stop when a game is started
 - Fixed: folders with many games. Copying a game ended with "Memory allocation error" from about 200 games on, and the menu crashed with 300 and more.
   Each file in the list takes much less memory now
+- Fixed: "Fragmented file" after a copy. Wood looks for a place on the memory card where the new file fits in one piece, also for saves, backups and new save
+  files. Before, small free places were filled first and the file could have too many pieces
+  - A save in too many pieces is put together at the start of the game. For a game Wood asks first, this needs free space for one more file of its size
 - A menu that is opened from another one is shown alone, for example "Saves". Before, the other one could be seen behind it
 - File list: capital letters do not matter for the order any more, "alpha" is before "Zeta". New setting "Sorting" on the page Interface settings: A-Z or Z-A
 - New setting "Hide file endings" on the page Interface settings: the list shows "Game" and not "Game.nds". Only for games, saves and other files keep theirs
