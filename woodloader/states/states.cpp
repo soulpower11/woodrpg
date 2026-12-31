@@ -13,6 +13,7 @@
 #include "uisettings.h"
 #include "../../akloader/patches/rts/rts.h"
 #include "../../akloader/patches/rts/font.h"
+#include <stddef.h>
 #include <sys/stat.h>
 #include <sys/iosupport.h>
 
@@ -168,7 +169,7 @@ static bool HasSelected(const SStates* aStates)
 // ---- settings: SELECT was held when the game was started
 static u32 Keys() {return ~REG_KEYINPUT&0x3ff;}
 
-enum {KGlobal,KOn,KOff}; // values of "This game"
+enum {KGlobal=GAME_GLOBAL,KOn=GAME_ON,KOff=GAME_OFF}; // values of "This game"
 enum {KStates,KReset,KSettings};
 struct SSetting {u32 all,game;bool on() const {return KGlobal==game?all:KOn==game;}};
 static const char* const KNames[KSettings]={"rts","softreset"};
@@ -222,32 +223,66 @@ static void ShowChoice(u32 aRow,const SSetting* aSettings,const SSetting* aBefor
 static void LoadSettings(CIniFile& aIni,const char* aGame,SSetting* aSettings)
 {
   aIni.RenameItem("system","savestates","rts"); //its name up to 1.1
-  for(u32 ii=0;ii<KSettings;++ii)
+  for(u32 ii=0;ii<KSettings;++ii) aSettings[ii].all=0!=aIni.GetInt("system",KNames[ii],KReset==ii);
+  SGameList list;
+  SGameEntry entry;
+  int f=open(GAME_LIST,O_RDONLY);
+  findGame(f,aGame,&list,&entry);
+  if(f>=0) close(f);
+  aSettings[KStates].game=gameStates(&entry);
+  aSettings[KReset].game=gameReset(&entry);
+}
+
+static bool SaveGame(const char* aGame,u32 aStates,u32 aReset)
+{
+  SGameList list;
+  SGameEntry entry;
+  int f=open(GAME_LIST,O_RDWR);
+  const bool there=f>=0;
+  if(!there) f=open(GAME_LIST,O_RDWR|O_CREAT);
+  if(f<0) return false;
+  u32 place=findGame(f,aGame,&list,&entry);
+  if(there&&!list.magic&&lseek(f,0,SEEK_END)>0) {close(f);return false;} // not known, it stays as it is
+  entry.flags2&=~(GAME_RESET_GLOBAL|GAME_STATES_OFF|GAME_STATES_ON);
+  entry.flags&=~GAME_RESET;
+  if(KGlobal==aReset) entry.flags2|=GAME_RESET_GLOBAL;
+  if(KOn==aReset) entry.flags|=GAME_RESET;
+  if(KOn==aStates) entry.flags2|=GAME_STATES_ON;
+  if(KOff==aStates) entry.flags2|=GAME_STATES_OFF;
+  bool res;
+  if(place) // only the settings
   {
-    aSettings[ii].all=0!=aIni.GetInt("system",KNames[ii],KReset==ii);
-    char name[STATES_NAME_SIZE];
-    statesName(name,KNames[ii],aGame);
-    std::vector<std::string> value; // it does not add the line, as the others do
-    aIni.GetStringVector("system",name,value);
-    aSettings[ii].game=value.empty()?KGlobal:(atoi(value[0].c_str())?KOn:KOff);
+    const u32 offset=offsetof(SGameEntry,saveType);
+    res=lseek(f,place+offset,SEEK_SET)==(off_t)(place+offset)&&write(f,&entry.saveType,6)==6;
   }
+  else
+  {
+    if(!list.magic) {list.magic=GAME_LIST_MAGIC;list.itemSize=sizeof(entry);list.count=0;list.reserved=0;}
+    u8 item[512];
+    memset(item,0,sizeof(item));
+    memcpy(item,&entry,sizeof(entry));
+    place=sizeof(list)+list.count*list.itemSize;
+    ++list.count;
+    if(!place||lseek(f,0,SEEK_SET)) res=false;
+    else if(1==list.count) res=write(f,&list,sizeof(list))==(ssize_t)sizeof(list)&&write(f,item,list.itemSize)==(ssize_t)list.itemSize;
+    else // the number of games is written last
+      res=lseek(f,place,SEEK_SET)==(off_t)place&&write(f,item,list.itemSize)==(ssize_t)list.itemSize
+        &&0==lseek(f,0,SEEK_SET)&&write(f,&list,sizeof(list))==(ssize_t)sizeof(list);
+  }
+  if(close(f)<0) res=false;
+  return res;
 }
 
 static bool SaveSettings(CIniFile& aIni,const char* aGame,const SSetting* aSettings,const SSetting* aOld)
 {
-  bool changed=false;
+  bool all=false,game=false;
   for(u32 ii=0;ii<KSettings;++ii)
   {
-    if(aSettings[ii].all!=aOld[ii].all) {aIni.SetInt("system",KNames[ii],aSettings[ii].all);changed=true;}
-    if(aSettings[ii].game!=aOld[ii].game)
-    {
-      char name[STATES_NAME_SIZE];
-      statesName(name,KNames[ii],aGame);
-      aIni.SetString("system",name,KGlobal==aSettings[ii].game?"":(KOn==aSettings[ii].game?"1":"0"));
-      changed=true;
-    }
+    if(aSettings[ii].all!=aOld[ii].all) {aIni.SetInt("system",KNames[ii],aSettings[ii].all);all=true;}
+    if(aSettings[ii].game!=aOld[ii].game) game=true;
   }
-  return !changed||aIni.SaveIniFile(SFN_GLOBAL_SETTINGS);
+  if(game&&!SaveGame(aGame,aSettings[KStates].game,aSettings[KReset].game)) return false;
+  return !all||aIni.SaveIniFile(SFN_GLOBAL_SETTINGS);
 }
 
 // true: save states for this start

@@ -11,7 +11,7 @@ Not there yet: DSiWare.
 
 **Use it together with Wood 1.66 or newer** if you have both on the memory card. The setting for the in-game menu has a new name, `rts`. Your setting is taken over.
 
-- Real Time Save with the in-game menu, and the reset, can be on or off for a single game: hold SELECT while it starts, line "This game"
+- Real Time Save with the in-game menu, and the reset, can be on or off for a single game: hold SELECT while it starts, line "This game". It is the same setting as in the menu of Wood, so it counts in both
 - The reset (L + R + A + B + DOWN) can be turned off
 - In-game menu: right music after it in games with echo. Zelda - Spirit Tracks does not stop any more after saving a state. Save its states again, old ones can have no sound
 - In-game menu: games do not freeze any more after a cheat was changed. The first start of a game with cheats makes its list again, this takes a moment

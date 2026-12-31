@@ -21,11 +21,11 @@ Take the zip **for your card** and unpack it into the root of the memory card. I
 | `savesize.bin` | size of the save for each game |
 | `..._sd.dldi` | driver of the card, for homebrew |
 
-Wood Loader makes these itself: `woodLauncher.txt` (the way back), `woodGame.bin` (the last game), `globalsettings.ini` (settings, the same file as for Wood) and the folder `rts` (save states).
+Wood Loader makes these itself: `woodLauncher.txt` (the way back), `woodGame.bin` (the last game), `globalsettings.ini` and `gamedata.bin` (settings for all games and for single games, the same files as for Wood) and the folder `rts` (save states).
 
 "Loading" in yellow on a black screen means that Wood Loader is at work. Its version is in the lower left corner.
 
-**Update**: copy the new files over the old ones. **Remove**: delete the files above, but not `savesize.bin`, the driver, `globalsettings.ini` and `rts` if you use Wood too.
+**Update**: copy the new files over the old ones. **Remove**: delete the files above, but not `savesize.bin`, the driver, `globalsettings.ini`, `gamedata.bin` and `rts` if you use Wood too.
 
 ## Settings
 
@@ -38,21 +38,17 @@ Start a game and **hold SELECT** until "Wood Loader settings" is on the screen. 
 
 Both can be set for all games, and for the game which you start: "Global" is the same as "All games". Turn one off for a single game if the game has a problem with it.
 
-The settings for a single game in the menu of Wood are not used here.
+If you use Wood too, these are the same settings as in its menu, for all games and for a single game. Set them in one, they count in both. The other settings of a game in the menu of Wood are not used here.
 
-It is saved in `__rpg/globalsettings.ini`. You or your launcher can write it there too:
+"This game" is saved in `__rpg/gamedata.bin`. "All games" is in `__rpg/globalsettings.ini`, you or your launcher can write it there too:
 
 ```
 [system]
 rts = 1
 softreset = 1
-rts-ABCE = 0
-softreset-ABCE = 0
 ```
 
-The last two lines are for a single game, with the code of the game (4 letters or digits).
-
-Up to Wood Loader 1.1 and Wood 1.65.5 the name was `savestates`. It still works.
+Up to Wood Loader 1.1 and Wood 1.65.5 the name of `rts` was `savestates`. It still works.
 
 ## In-game menu and save states
 
