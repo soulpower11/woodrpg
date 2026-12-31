@@ -22,6 +22,7 @@
 
 #include <list>
 #include <string>
+#include <string.h>
 #include "bmp15.h"
 #include "dbgtool.h"
 
@@ -69,6 +70,97 @@ cBMP15 createBMP15FromMem( void * mem )
     return cBMP15();
 }
 
+struct PACKED SBmpHeader
+{
+    u16 mark; // "BM"
+    u32 fileSize;
+    u32 reserved;
+    u32 dataOffset;
+    u32 headerSize;
+    s32 width;
+    s32 height; // below 0: the first line is the top one
+    u16 planes;
+    u16 bits;
+    u32 compression; // 0 none, 3 and 6 with the masks below
+    u32 unused[5];
+    u32 mask[4]; // red, green, blue, alpha
+};
+
+// position of the lowest bit of a mask, and how many there are
+struct SBmpChannel
+{
+    u32 shift;
+    u32 bits;
+    SBmpChannel( u32 mask ) : shift(0), bits(0)
+    {
+        if( !mask ) return;
+        while( !((mask >> shift) & 1) ) ++shift;
+        while( shift + bits < 32 && ((mask >> (shift + bits)) & 1) ) ++bits;
+    }
+    u32 value( u32 pixel ) const { return bits ? (pixel >> shift) & (0xffffffff >> (32 - bits)) : 0; }
+    u32 to5( u32 pixel ) const { return bits > 5 ? value( pixel ) >> (bits - 5) : value( pixel ) << (5 - bits); }
+};
+
+// 16, 24 and 32 bits. Black is transparent, in 32 bits also every pixel which is more than half transparent.
+// A dark color of 24 or 32 bits which is not quite black stays black.
+static cBMP15 readBMP( FILE * f )
+{
+    SBmpHeader header;
+    memset( &header, 0, sizeof(header) );
+    if( fread( &header, 1, sizeof(header), f ) < 54 || header.mark != 0x4d42 || header.headerSize < 40 ) return cBMP15();
+
+    const u32 bytes = header.bits / 8, width = header.width;
+    const u32 height = header.height < 0 ? -header.height : header.height;
+    const bool masks = header.compression == 3 || header.compression == 6;
+    if( (header.bits != 16 && header.bits != 24 && header.bits != 32) || (header.compression && !masks) ) return cBMP15();
+    if( width - 1 >= 4096 || height - 1 >= 4096 || width * height > 0x40000 ) return cBMP15(); // 512 KB of memory
+    const u32 pitch = (width * bytes + 3) & ~3;
+
+    if( !masks ) {
+        const bool high = header.bits == 16;
+        header.mask[0] = high ? 0x7c00 : 0xff0000;
+        header.mask[1] = high ? 0x03e0 : 0x00ff00;
+        header.mask[2] = high ? 0x001f : 0x0000ff;
+        header.mask[3] = header.bits == 32 ? 0xff000000 : 0;
+    }
+    else if( header.bits != 32 || (header.headerSize < 56 && header.dataOffset < 70) ) header.mask[3] = 0;
+    const SBmpChannel red( header.mask[0] ), green( header.mask[1] ), blue( header.mask[2] ), alpha( header.mask[3] );
+
+    cBMP15 bmp = createBMP15( width, height );
+    u8 * line = new u8[pitch];
+    const u32 step = bmp.pitch() >> 1;
+    memset( bmp.buffer(), 0, bmp.pitch() * height );
+    bool useAlpha = false; // many programs leave it 0 everywhere
+    for( u32 pass = 0; pass < (alpha.bits ? 2 : 1); ++pass )
+    {
+        const bool look = alpha.bits && !pass;
+        fseek( f, header.dataOffset, SEEK_SET );
+        for( u32 y = 0; y < height; ++y )
+        {
+            const u32 size = fread( line, 1, pitch, f );
+            if( size < pitch ) memset( line + size, 0, pitch - size ); // the file can be too short
+            u16 * out = (u16 *)bmp.buffer() + step * (header.height < 0 ? y : height - 1 - y);
+            const u8 * in = line;
+            for( u32 x = 0; x < width; ++x, in += bytes )
+            {
+                u32 pixel = in[0] | (in[1] << 8);
+                if( bytes > 2 ) pixel |= in[2] << 16;
+                if( bytes > 3 ) pixel |= in[3] << 24;
+                if( look ) {
+                    if( alpha.value( pixel ) ) useAlpha = true;
+                    continue;
+                }
+                if( !(pixel & (header.mask[0] | header.mask[1] | header.mask[2])) ) continue;
+                if( useAlpha && !(alpha.value( pixel ) >> (alpha.bits - 1)) ) continue;
+                out[x] = red.to5( pixel ) | (green.to5( pixel ) << 5) | (blue.to5( pixel ) << 10) | BIT(15);
+            }
+            if( look && useAlpha ) break;
+        }
+    }
+    delete[] line;
+    return bmp;
+}
+
 cBMP15 createBMP15FromFile( const std::string & filename )
 {
     //dbg_printf( "createBMP15FromFile (%s)\n", filename );
@@ -81,75 +173,13 @@ cBMP15 createBMP15FromFile( const std::string & filename )
         }
     }
 
+    cBMP15 bmp;
     FILE * f = fopen( filename.c_str(), "rb" );
-    if( NULL == f ) {
-        dbg_printf("(%s) file does not exist\n", filename.c_str() );
-        cBMP15 made = missingPicture ? missingPicture( filename ) : cBMP15();
-        if( made.valid() ) _bmpPool.push_back( str_bmp_pair( filename, made ) );
-        return made;
-    }
-
-    // 读取文件长度
-    fseek( f, 0, SEEK_END );
-    int fileSize = ftell( f );
-
-    if( -1 == fileSize ) {
+    if( f ) {
+        bmp = readBMP( f );
         fclose( f );
-        return cBMP15();
     }
-
-    u16 bmMark = 0;
-    fseek( f, 0, SEEK_SET );
-    fread( &bmMark, 1, 2, f );
-    if( bmMark != 0x4d42 ) {// 'B' 'M' header
-        dbg_printf( "not a bmp file\n" );
-        fclose( f );
-        return cBMP15();
-    }
-
-    // 找出bmp高和宽
-    u32 width = 0;
-    u32 height = 0;
-    fseek( f, 0x12, SEEK_SET );
-    fread( &width, 1, 4, f );
-    fseek( f, 0x16, SEEK_SET );
-    fread( &height, 1, 4, f );
-    //dbg_printf( "w:%d h:%d\n", width, height );
-
-    cBMP15 bmp = createBMP15( width, height );
-
-    u32 bmpDataOffset = 0;
-    fseek( f, 0x0a, SEEK_SET );
-    fread( &bmpDataOffset, 1, 4, f );
-
-    long position = bmpDataOffset;
-    fseek( f, position, SEEK_SET );
-    u16 * pbuffer = ((u16 *)bmp.buffer()) + (bmp.pitch()>>1) * height - (bmp.pitch()>>1);
-
-    for( u32 i = 0; i < height; ++i ) {
-        fread( pbuffer, 1, bmp.pitch(), f );
-        position += bmp.pitch();
-        pbuffer -= bmp.pitch() >> 1;
-        fseek( f, position, SEEK_SET );
-    }
-    fclose( f );
-
-    pbuffer = (u16 *)bmp.buffer();
-    for( u32 i = 0; i < height; ++i )
-    {
-        for( u32 j = 0; j < (bmp.pitch()>>1); ++j )
-        {
-            u16 pixelColor = pbuffer[i*(bmp.pitch()>>1)+j];
-            pixelColor = ((pixelColor & 0x7C00) >> 10)
-                | ((pixelColor & 0x03E0)) | ((pixelColor & 0x1F) << 10);
-            pbuffer[i*(bmp.pitch()>>1)+j] = pixelColor | (pixelColor ? BIT(15):0);
-            //dbg_printf("%d               %d\n", j, i );
-        }
-    }
-
-    str_bmp_pair bmpPoolItem( std::string(filename), bmp );
-    _bmpPool.push_back( bmpPoolItem );
-
-    //dbg_printf( "load bmp success, %08x\n", bmp.buffer() );
+    if( !bmp.valid() && missingPicture ) bmp = missingPicture( filename ); // not there, or of a kind which can not be read
+    if( bmp.valid() ) _bmpPool.push_back( str_bmp_pair( filename, bmp ) );
     return bmp;
 }
