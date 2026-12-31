@@ -169,16 +169,14 @@ es = español
 text = ユーザー設定 スタイル
 
 [help window]
-title = ヘルプ　インフォメーション
-item0 = %c  プログラム選択
-item1 = %c  開始/OK/はい
-item2 = %c  戻る/キャンセル/いいえ
-item3 = %c  ファイル詳細/セーブタイプ選択
-item4 = %c  SD/FLASH　切り替え
-item5 = %c  親ディレクトリに戻る
-item6 = %c  照度調整
-item7 = %s  スタートメニュー
-item8 = %s  アイコン表示/文字表示
+select = プログラム選択
+start = 開始/OK/はい
+cancel = 戻る/キャンセル/いいえ
+info = ファイル詳細/セーブタイプ選択
+up = 親ディレクトリに戻る
+brightness = 照度調整
+start menu = スタートメニュー
+view = アイコン表示/文字表示
 
 [exp window]
 button = 3in1

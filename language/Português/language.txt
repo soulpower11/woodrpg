@@ -169,16 +169,14 @@ es = Español
 text = Tema de interface
 
 [help window]
-title = Informação de Ajuda
-item0 = %c  Selecionar Programas
-item1 = %c  Início/OK/Sim
-item2 = %c  Voltar/Cancelar/Não
-item3 = %c  Informação do arquivo/Tipo de Save
-item4 = %c  Seleção de memória: MicroSD/Flash
-item5 = %c  Voltar ao diretório anterior
-item6 = %c  Ajustar Brilho: 1/2/3/4
-item7 = %s  Abrir Menu
-item8 = %s  Estilo da lista: Gráfico/Numérico
+select = Selecionar Programas
+start = Início/OK/Sim
+cancel = Voltar/Cancelar/Não
+info = Informação do arquivo/Tipo de Save
+up = Voltar ao diretório anterior
+brightness = Ajustar Brilho: 1/2/3/4
+start menu = Abrir Menu
+view = Estilo da lista: Gráfico/Numérico
 
 [exp window]
 button = 3em1

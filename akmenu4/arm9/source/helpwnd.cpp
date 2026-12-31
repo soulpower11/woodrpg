@@ -18,119 +18,209 @@
     along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 
-#include "iocmn.h"
 #include "helpwnd.h"
-#include "msgbox.h"
-#include "windowmanager.h"
+#include "iocmn.h"
 #include "uisettings.h"
 #include "language.h"
 #include "version.h"
-#include <elm.h>
+#include "statefile.h"
 #include "fontfactory.h"
+#include <elm.h>
 
 using namespace akui;
 
-cHelpWnd::cHelpWnd( s32 x, s32 y, u32 w, u32 h, cWindow * parent, const std::string & text )
-: cForm( x, y, w, h, parent, text ),
-_buttonOK(0,0,46,18,this,"\x01 OK")
+// keys in the font
+#define KEY_GLYPH_A "\x01"
+#define KEY_GLYPH_B "\x02"
+#define KEY_GLYPH_X "\x03"
+#define KEY_GLYPH_Y "\x04"
+#define KEY_GLYPH_L "\x05"
+#define KEY_GLYPH_R "\x06"
+#define KEY_GLYPH_PAD "\x07"
+
+enum
 {
-    s16 buttonY = size().y - _buttonOK.size().y - 4;
+  EWidth=248,
+  EHeight=166,
+  EMargin=8,
+  ERowTop=22,
+  EGap=12
+};
 
-    _buttonOK.setStyle( cButton::press );
-    _buttonOK.setText( "\x01 " + LANG( "setting window", "ok" ) );
-    _buttonOK.setTextColor( uis().buttonTextColor );
-    _buttonOK.loadAppearance( SFN_BUTTON3 );
-    _buttonOK.clicked.connect( this, &cHelpWnd::onOK );
-    addChildWindow( &_buttonOK );
-
-    s16 nextButtonX = size().x;
-
-    s16 buttonPitch = _buttonOK.size().x + 8;
-    buttonPitch = _buttonOK.size().x + 8;
-    nextButtonX -= buttonPitch;
-    _buttonOK.setRelativePosition( cPoint(nextButtonX, buttonY) );
-
-    loadAppearance( "" );
-    arrangeChildren();
-
-    for( size_t i = 0; i < 9; ++i ) {
-        std::string textIndex = formatString( "item%d", i );
-        _helpText += LANG( "help window", textIndex );
-        _helpText += "\n";
-    }
-    _helpText = formatString( _helpText.c_str(), 7,1,2,4,3,5,6, "START", "SELECT" );
-
-    //u8 nandDriverVer = getNandDriverVer();
-    _helpText += '\n';
-    _helpText += formatString( "wood akmenu %s.%s ", AKMENU_VRESION_MAIN, AKMENU_VRESION_SUB );
-    _helpText += formatString( "HW: %02x", ioVersion() );
-    const char* driver = cardAddedDriver( true );
-    if( driver ) _helpText += formatString( "\ndriver: %.24s", driver ); // short, the button is next to it
-    else _helpText += formatString( "\nfont: %dk size: %x", font().FontRAM()/1024, ioSize() );
+static std::string Help(const char* aItem)
+{
+  return LANG("help window",aItem);
 }
 
-cHelpWnd::~cHelpWnd()
-{}
+static std::string OnOff(const std::string& aName)
+{
+  return aName+" "+LANG("switches","Enable")+" / "+LANG("switches","Disable");
+}
 
+cHelpWnd::cHelpWnd(void):
+  cForm((SCREEN_WIDTH-EWidth)/2,(SCREEN_HEIGHT-EHeight)/2,EWidth,EHeight,NULL,""),
+  _pages(0,0,EWidth,18,this,"spin"),
+  _buttonOK(0,0,46,18,this,""),
+  _textLeft(EMargin)
+{
+  _pages.loadAppearance("");
+  addChildWindow(&_pages);
+  _pages.disableFocus();
+  _buttonOK.setStyle(cButton::press);
+  _buttonOK.setText(KEY_GLYPH_A" "+LANG("setting window","ok"));
+  _buttonOK.setTextColor(uis().buttonTextColor);
+  _buttonOK.loadAppearance(SFN_BUTTON3);
+  _buttonOK.setRelativePosition(cPoint(EWidth-_buttonOK.size().x-8,EHeight-_buttonOK.size().y-4));
+  _buttonOK.clicked.connect(this,&cHelpWnd::onOK);
+  addChildWindow(&_buttonOK);
+  loadAppearance("");
+  arrangeChildren();
+
+  addPage(Help("menu"));
+  add(KEY_GLYPH_PAD,Help("select"));
+  add(KEY_GLYPH_A,Help("start"));
+  add(KEY_GLYPH_B,Help("cancel"));
+#if defined(_STORAGE_rpg)
+  add(KEY_GLYPH_X,"SD/FLASH");
+#else
+  add(KEY_GLYPH_X,LANG("mainlist","favorites"));
+#endif
+  add(KEY_GLYPH_Y,Help("info"));
+  add(KEY_GLYPH_L,Help("up"));
+  add(KEY_GLYPH_R,Help("brightness"));
+  add("START",Help("start menu"));
+  add("SELECT",Help("view"));
+
+  const std::string withL=KEY_GLYPH_L" + ";
+  addPage(Help("shortcuts"));
+  add(withL+Help("up down"),OnOff(LANG("cheats","title")));
+  add(withL+Help("left right"),OnOff(Help("reset")));
+#if defined(_STORAGE_ace3dsp)
+  add(withL+"START",OnOff(LANG("patches","rts")));
+#endif
+  add(withL+KEY_GLYPH_X,Help("cheat list"));
+  add(withL+KEY_GLYPH_Y,Help("settings"));
+  add(withL+"SELECT",Help("all files"));
+  add(formatString(Help("then").c_str(),KEY_GLYPH_Y,KEY_GLYPH_L),LANG("saves","title"));
+  add("","");
+  add("",Help("power on"));
+
+#if defined(_STORAGE_ace3dsp)
+  // keys as they are set
+  const std::string down=Help("down"),touch=Help("touch"),off=LANG("switches","Disable"),lr=KEY_GLYPH_L"+"KEY_GLYPH_R"+";
+  const std::string menuKeys[]={lr+"SELECT",lr+"START",lr+down};
+  const std::string resetKeys[cGlobalSettings::EHotkeyCount]=
+  {
+    lr+KEY_GLYPH_A"+"KEY_GLYPH_B"+"+down,
+    lr+KEY_GLYPH_B"+"KEY_GLYPH_Y"+"+down,
+    lr+KEY_GLYPH_A"+"KEY_GLYPH_B"+"KEY_GLYPH_X"+"KEY_GLYPH_Y,
+    KEY_GLYPH_B"+"KEY_GLYPH_Y"+"+touch,
+    "START+"KEY_GLYPH_R"+"+touch
+  };
+  u32 menu;
+  bool save,load;
+  InGameKeys(menu,save,load);
+  addPage(Help("in game"));
+  add(menuKeys[menu],Help("igm"));
+  add(save?"SELECT+"KEY_GLYPH_X:off,Help("quick save"));
+  add(load?"SELECT+"KEY_GLYPH_Y:off,Help("quick load"));
+  add(resetKeys[gs().resetHotkey<cGlobalSettings::EHotkeyCount?gs().resetHotkey:0],Help("reset"));
+  add("","");
+  add("",Help("in igm"));
+  add(KEY_GLYPH_A" / "KEY_GLYPH_X" / "KEY_GLYPH_Y,Help("igm slots"));
+  add("START",Help("igm start"));
+  add(KEY_GLYPH_B,Help("igm back"));
+#endif
+
+  _version=formatString("wood akmenu %s.%s HW: %02x\n",AKMENU_VRESION_MAIN,AKMENU_VRESION_SUB,ioVersion());
+  const char* driver=cardAddedDriver(true);
+  if(driver) _version+=formatString("driver: %.24s",driver); // short, the button is next to it
+  else _version+=formatString("font: %dk size: %x",font().FontRAM()/1024,ioSize());
+
+  _pages.changed.connect(this,&cHelpWnd::onPage);
+  _pages.selectItem(0);
+  showPage();
+}
+
+void cHelpWnd::addPage(const std::string& aTitle)
+{
+  _pages.insertItem(aTitle,_rows.size());
+  _rows.push_back(std::vector<SRow>());
+}
+
+void cHelpWnd::add(const std::string& aKey,const std::string& aText)
+{
+  SRow row;
+  row.key=aKey;
+  row.text=aText;
+  _rows.back().push_back(row);
+}
+
+void cHelpWnd::showPage(void)
+{
+  const std::vector<SRow>& rows=_rows[_pages.selectedItemId()];
+  u32 width=0;
+  for(size_t ii=0;ii<rows.size();++ii)
+  {
+    const u32 key=font().getStringScreenWidth(rows[ii].key.c_str(),rows[ii].key.length());
+    if(width<key) width=key;
+  }
+  _textLeft=EMargin+width+EGap;
+}
+
+void cHelpWnd::onPage(cSpinBox* aItem)
+{
+  showPage();
+}
+
+void cHelpWnd::onOK(void)
+{
+  cForm::onOK();
+}
 
 void cHelpWnd::draw()
 {
-    _renderDesc.draw( windowRectangle(), _engine );
-    gdi().setPenColor( uiSettings().formTextColor,_engine );
-    gdi().textOutRect( position().x + 8, position().y + 17 + uiSettings().thickness , size().x - 8, size().y - 20 - 2*uiSettings().thickness, _helpText.c_str(), _engine );
-    cForm::draw();
+  _renderDesc.draw(windowRectangle(),_engine);
+  cForm::draw();
+  gdi().setPenColor(uis().formTextColor,_engine);
+  const u32 page=_pages.selectedItemId(),height=gs().fontHeight;
+  const std::vector<SRow>& rows=_rows[page];
+  s32 y=_position.y+ERowTop;
+  for(size_t ii=0;ii<rows.size();++ii,y+=height)
+  {
+    const u32 left=rows[ii].key.empty()?(u32)EMargin:_textLeft;
+    gdi().textOutRect(_position.x+EMargin,y,EWidth-EMargin,height,rows[ii].key.c_str(),_engine);
+    gdi().textOutRect(_position.x+left,y,EWidth-left,height,rows[ii].text.c_str(),_engine);
+  }
+  const s32 versionY=_position.y+EHeight-4-2*height;
+  if(0==page&&versionY>=y) gdi().textOutRect(_position.x+EMargin,versionY,_buttonOK.position().x-_position.x-EMargin,2*height,_version.c_str(),_engine);
 }
 
-bool cHelpWnd::process( const akui::cMessage & msg )
+bool cHelpWnd::process(const cMessage& msg)
 {
-    bool ret = false;
-
-    ret = cForm::process( msg );
-
-    if( !ret ) {
-        if( msg.id() > cMessage::keyMessageStart && msg.id()
-            < cMessage::keyMessageEnd )
-        {
-            ret = processKeyMessage( (cKeyMessage &)msg );
-        }
-    }
-    return ret;
-}
-
-bool cHelpWnd::processKeyMessage( const cKeyMessage & msg )
-{
-    bool ret = false;
-    if( msg.id() == cMessage::keyDown )
+  bool ret=cForm::process(msg);
+  if(!ret&&msg.id()==cMessage::keyDown)
+  {
+    ret=true;
+    switch(((const cKeyMessage&)msg).keyCode())
     {
-        switch( msg.keyCode() )
-        {
-        case cKeyMessage::UI_KEY_A:
-        case cKeyMessage::UI_KEY_B:
-            onOK();
-            ret = true;
-            break;
-        default:
-            {}
-        };
+      case cKeyMessage::UI_KEY_LEFT:
+      case cKeyMessage::UI_KEY_L: _pages.selectPrev(); break;
+      case cKeyMessage::UI_KEY_RIGHT:
+      case cKeyMessage::UI_KEY_R: _pages.selectNext(); break;
+      case cKeyMessage::UI_KEY_A:
+      case cKeyMessage::UI_KEY_B: onOK(); break;
+      default: ret=false; break;
     }
-    return ret;
+  }
+  return ret;
 }
 
-
-cWindow& cHelpWnd::loadAppearance(const std::string& aFileName )
+cWindow& cHelpWnd::loadAppearance(const std::string& aFileName)
 {
-    _renderDesc.loadData( SFN_FORM_TITLE_L, SFN_FORM_TITLE_R, SFN_FORM_TITLE_M );
-    _renderDesc.setTitleText( _text );
-    return *this;
-}
-
-void cHelpWnd::onOK()
-{
-    cForm::onOK();
-}
-
-
-void cHelpWnd::onShow()
-{
-    centerScreen();
+  CIniFile ini(SFN_UI_SETTINGS);
+  if(ini.GetInt("setting window","simpleTabs",0)) _renderDesc.loadData("","","");
+  else _renderDesc.loadData(SFN_FORM_TITLE_L,SFN_FORM_TITLE_R,SFN_FORM_TITLE_M);
+  _renderDesc.setTitleText("");
+  return *this;
 }

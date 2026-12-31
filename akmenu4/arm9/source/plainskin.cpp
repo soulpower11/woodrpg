@@ -254,8 +254,6 @@ static const SPlainSetting KSettings[]=
   {"calendar day","highlightColor",KPlain.button},
   {"calendar day","show",1},
   {"rom info window","w",220},
-  {"help window","w",220},
-  {"help window","h",166},
 };
 
 static bool plainSettings(CIniFile& aIni,const std::string& aFileName)

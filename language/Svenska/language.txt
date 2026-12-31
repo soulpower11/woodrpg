@@ -169,16 +169,14 @@ es = español
 text = Användargränssnittsstil
 
 [help window]
-title = Hjälpinformation
-item0 = %c  Välj program
-item1 = %c  Starta/OK/JA
-item2 = %c  Tillbaka/Avbryt/NEJ
-item3 = %c  Se filinformation / Välj spartyp
-item4 = %c  Växla mellan SD och FLASH
-item5 = %c  Tillbaka till parent-mappen
-item6 = %c  Justera bakggrundsbelysningen
-item7 = %s  Startmeny
-item8 = %s  Menystil ny / klassisk
+select = Välj program
+start = Starta/OK/JA
+cancel = Tillbaka/Avbryt/NEJ
+info = Se filinformation / Välj spartyp
+up = Tillbaka till parent-mappen
+brightness = Justera bakggrundsbelysningen
+start menu = Startmeny
+view = Menystil ny / klassisk
 
 [exp window]
 button = 3-in-1

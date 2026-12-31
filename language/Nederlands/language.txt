@@ -169,16 +169,14 @@ es = Español
 text = Gebruikersinterface stijl
 
 [help window]
-title = Help-informatie
-item0 = %c  Selecteer Programma's
-item1 = %c  Start/OK/Ja
-item2 = %c  Terug/Annuleer/Nee
-item3 = %c  Bestandsinfo bekijken/Kies savetype
-item4 = %c  Schakel tussen microSD/FLASH
-item5 = %c  Terug naar hoofdmap
-item6 = %c  Helderheid aanpassen
-item7 = %s  Startmenu
-item8 = %s  Menustijl nieuw/klassiek
+select = Selecteer Programma's
+start = Start/OK/Ja
+cancel = Terug/Annuleer/Nee
+info = Bestandsinfo bekijken/Kies savetype
+up = Terug naar hoofdmap
+brightness = Helderheid aanpassen
+start menu = Startmenu
+view = Menustijl nieuw/klassiek
 
 [exp window]
 button = 3in1

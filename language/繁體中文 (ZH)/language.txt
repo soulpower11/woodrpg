@@ -169,16 +169,14 @@ es = español
 text = 面版
 
 [help window]
-title = 說明主題
-item0 = %c  選擇檔案
-item1 = %c  是/開始/確定
-item2 = %c  否/後退/取消
-item3 = %c  查詢檔案資訊 / 選擇存檔類型
-item4 = %c  切換 SD / NAND 記憶體
-item5 = %c  上一頁
-item6 = %c  調整亮度：1/2/3/4
-item7 = %s  開始選單
-item8 = %s  切換 圖示/文字 模式
+select = 選擇檔案
+start = 是/開始/確定
+cancel = 否/後退/取消
+info = 查詢檔案資訊 / 選擇存檔類型
+up = 上一頁
+brightness = 調整亮度：1/2/3/4
+start menu = 開始選單
+view = 切換 圖示/文字 模式
 
 [exp window]
 button = EZ3合1

@@ -511,6 +511,22 @@ bool PrepareStateFile(const std::string& aRomPath,const std::string& aSaveName,u
   return res;
 }
 
+void InGameKeys(u32& aMenu,bool& aSave,bool& aLoad)
+{
+  aMenu=0;
+  aSave=aLoad=true;
+  int f=open(SETTINGS,O_RDONLY);
+  if(f<0) return;
+  memset(&gSector,0,sizeof(gSector));
+  if(read(f,&gSector,512)==512&&gSector.settings.magic==RTS_MAGIC)
+  {
+    if(gSector.settings.menu<=2) aMenu=gSector.settings.menu;
+    aSave=!(gSector.settings.save&1);
+    aLoad=!(gSector.settings.load&1);
+  }
+  close(f);
+}
+
 bool StateFileRestart(void)
 {
   int f=open(SETTINGS,O_RDWR);

@@ -169,16 +169,14 @@ es = español
 text = Styl uživatelského rozhraní
 
 [help window]
-title = Help information
-item0 = %c  Pohyb po seznamu
-item1 = %c  Start/OK/ANO
-item2 = %c  Zpět/Storno/NE
-item3 = %c  Zobrazit info o souboru/Volba uložení
-item4 = %c  Změň SD/FLASH
-item5 = %c  Zpět do zdrojového asresáře
-item6 = %c  Nastavení jasu
-item7 = %s  Start Menu
-item8 = %s  Styl menu nový/klasický
+select = Pohyb po seznamu
+start = Start/OK/ANO
+cancel = Zpět/Storno/NE
+info = Zobrazit info o souboru/Volba uložení
+up = Zpět do zdrojového asresáře
+brightness = Nastavení jasu
+start menu = Start Menu
+view = Styl menu nový/klasický
 
 [exp window]
 button = 3v1

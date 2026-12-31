@@ -57,6 +57,8 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - Own list of files and folders to hide: `hiddenFileNames = Music,readme.txt` in `[system]` of `globalsettings.ini`. L + SELECT and the setting
   "Show hidden files" show them
 - The START menu can be locked: `LockStartMenu = 1` in `[system]` of `globalsettings.ini`. L + Y still opens the settings
+- Help has three pages, Left / Right change them: keys of the menu, shortcuts, keys in the game. The last one shows the keys that are set now for the
+  in-game menu, quick save, quick load and reset
 - New file list types: "NDS + SAV" shows games and saves, "NDS/SAV/BAK" the backups too
 - Fixed: the save from before a save state was loaded came to the wrong slot if other slot was selected before the next start of the game
 - In-game menu:

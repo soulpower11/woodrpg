@@ -169,16 +169,14 @@ es = español
 text = Тема
 
 [help window]
-title = Справка:
-item0 = %c  Выбор
-item1 = %c  Запуск/OK/Да
-item2 = %c  Назад/Отмена/Нет
-item3 = %c  Свойства/Выбор типа сейва
-item4 = %c  Переключение SD/FLASH
-item5 = %c  Переход в родительскую папку
-item6 = %c  Изменение яркости
-item7 = %s  Меню «START»
-item8 = %s  Стиль меню: новый/классика
+select = Выбор
+start = Запуск/OK/Да
+cancel = Назад/Отмена/Нет
+info = Свойства/Выбор типа сейва
+up = Переход в родительскую папку
+brightness = Изменение яркости
+start menu = Меню «START»
+view = Стиль меню: новый/классика
 
 [exp window]
 button = 3в1

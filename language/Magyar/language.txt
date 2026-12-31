@@ -169,16 +169,14 @@ es = español
 text = Felhasználói felület stílusa
 
 [help window]
-title = Help Információ
-item0 = %c  Programok kiválasztása
-item1 = %c  Start/OK/Igen
-item2 = %c  Vissza/Mégse/Nem
-item3 = %c  Fájl infó megtekintése/Mentési típus kiválasztása
-item4 = %c  SD/FLASH váltása
-item5 = %c  Vissza a szülökönyvtárba
-item6 = %c  Fényerő Szabályozás
-item7 = %s  Start Menü
-item8 = %s  Menü stílus új/klasszikus
+select = Programok kiválasztása
+start = Start/OK/Igen
+cancel = Vissza/Mégse/Nem
+info = Fájl infó megtekintése/Mentési típus kiválasztása
+up = Vissza a szülökönyvtárba
+brightness = Fényerő Szabályozás
+start menu = Start Menü
+view = Menü stílus új/klasszikus
 
 [exp window]
 button = 3in1

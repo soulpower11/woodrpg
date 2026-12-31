@@ -169,16 +169,14 @@ es = español
 text = Interfaţă stil
 
 [help window]
-title = Informaţie Ajutor
-item0 = %c  Alegere Programe
-item1 = %c  Start/OK/Da
-item2 = %c  Înapoi/Anulare/Nu
-item3 = %c  Vezi informaţie fişier/Alegere tip salvare
-item4 = %c  Alegere SD/FLASH
-item5 = %c  Înapoi la directorul părinte
-item6 = %c  Reglare Luminozitate
-item7 = %s  Meniu de Start
-item8 = %s  Stil meniu nou/classic
+select = Alegere Programe
+start = Start/OK/Da
+cancel = Înapoi/Anulare/Nu
+info = Vezi informaţie fişier/Alegere tip salvare
+up = Înapoi la directorul părinte
+brightness = Reglare Luminozitate
+start menu = Meniu de Start
+view = Stil meniu nou/classic
 
 [exp window]
 button = 3in1

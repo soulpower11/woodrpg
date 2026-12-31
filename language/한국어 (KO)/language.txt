@@ -169,16 +169,14 @@ es = español
 text = 유저 인터페이스 스타일
 
 [help window]
-title = 도움말 정보
-item0 = %c  프로그램 선택
-item1 = %c  시작/확인/예
-item2 = %c  뒤로/취소/아니오
-item3 = %c  파일 정보 보기/저장 방식 선택
-item4 = %c  내장 메모리/외장 메모리 전환
-item5 = %c  상위 폴더로 이동
-item6 = %c  밝기 조절
-item7 = %s  시작 메뉴
-item8 = %s  목록 스타일 전환
+select = 프로그램 선택
+start = 시작/확인/예
+cancel = 뒤로/취소/아니오
+info = 파일 정보 보기/저장 방식 선택
+up = 상위 폴더로 이동
+brightness = 밝기 조절
+start menu = 시작 메뉴
+view = 목록 스타일 전환
 
 [exp window]
 button = 3in1

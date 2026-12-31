@@ -169,16 +169,14 @@ es = 西班牙语
 text = 界面风格
 
 [help window]
-title = 帮助信息
-item0 = %c  选择游戏（上/下/翻页）
-item1 = %c  开始/确定/是
-item2 = %c  后退/取消/否
-item3 = %c  查看文件信息 / 选择存档类型
-item4 = %c  切换 tf卡 / NAND内存
-item5 = %c  返回上一级目录
-item6 = %c  调节亮度（四级亮度调节）
-item7 = %s  开始菜单
-item8 = %s  切换　新列表模式/经典模式
+select = 选择游戏（上/下/翻页）
+start = 开始/确定/是
+cancel = 后退/取消/否
+info = 查看文件信息 / 选择存档类型
+up = 返回上一级目录
+brightness = 调节亮度（四级亮度调节）
+start menu = 开始菜单
+view = 切换　新列表模式/经典模式
 
 [exp window]
 button = EZ3合1

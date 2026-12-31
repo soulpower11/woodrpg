@@ -19,6 +19,8 @@ void WriteStateBackup(const std::string& aRomPath,const std::string& aSaveName);
 u32 StateFileNew(const std::string& aRomPath,u32 aSaveSize);
 // true if the game has to start again ("Reset" in the game)
 bool StateFileRestart(void);
+// Keys in the game as they are set there. aMenu: 0 - L+R+SELECT, 1 - L+R+START, 2 - L+R+Down. aSave, aLoad: false if turned off
+void InGameKeys(u32& aMenu,bool& aSave,bool& aLoad);
 // File with the states of the game, empty if there is none
 std::string StateFile(const std::string& aRomPath);
 #endif

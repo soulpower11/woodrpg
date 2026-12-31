@@ -169,16 +169,14 @@ es = español
 text = Benutzerinterface-Style
 
 [help window]
-title = Hilfe
-item0 = %c  Programm wählen
-item1 = %c  Start/OK/Ja
-item2 = %c  Zurück/Abbruch/Nein
-item3 = %c  Zeige Dateiinfo/Wähle Savetype
-item4 = %c  Wechsel SD/FLASH
-item5 = %c  Ein Verzeichnis zurück
-item6 = %c  Helligkeit einstellen
-item7 = %s  Startmenü
-item8 = %s  Dateiansicht wechseln
+select = Programm wählen
+start = Start/OK/Ja
+cancel = Zurück/Abbruch/Nein
+info = Zeige Dateiinfo/Wähle Savetype
+up = Ein Verzeichnis zurück
+brightness = Helligkeit einstellen
+start menu = Startmenü
+view = Dateiansicht wechseln
 
 [exp window]
 button = 3in1

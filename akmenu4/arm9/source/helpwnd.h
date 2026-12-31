@@ -23,43 +23,39 @@
 
 #include "form.h"
 #include "formdesc.h"
+#include "button.h"
 #include "spinbox.h"
-#include "statictext.h"
 #include "message.h"
 #include <string>
-#include "dsrom.h"
+#include <vector>
 
+// Three pages: keys of the menu, shortcuts, keys in the game
 class cHelpWnd : public akui::cForm
 {
-public:
-    cHelpWnd( s32 x, s32 y, u32 w, u32 h, cWindow * parent, const std::string & text );
-
-    ~cHelpWnd();
-
-public:
-
+  public:
+    cHelpWnd(void);
+    ~cHelpWnd() {};
+  public:
     void draw();
-
-    bool process( const akui::cMessage & msg );
-
-    cWindow& loadAppearance(const std::string& aFileName );
-
-protected:
-
-    bool processKeyMessage( const akui::cKeyMessage & msg );
-
-    void onOK();
-
-    void onShow();
-
+    bool process(const akui::cMessage& msg);
+    cWindow& loadAppearance(const std::string& aFileName);
+  protected:
+    struct SRow
+    {
+      std::string key,text; // without a key the text begins at the left
+    };
+    void addPage(const std::string& aTitle);
+    void add(const std::string& aKey,const std::string& aText);
+    void showPage(void);
+    void onOK(void);
+    void onPage(akui::cSpinBox* aItem);
+  protected:
+    akui::cSpinBox _pages;
     akui::cButton _buttonOK;
-
     akui::cFormDesc _renderDesc;
-
-    std::string _helpText;
+    std::vector<std::vector<SRow> > _rows; // of each page
+    std::string _version;
+    u32 _textLeft;
 };
-
-
-
 
 #endif//_HELPWND_H_
