@@ -154,6 +154,10 @@ protected:
 
     void finishScroll();
 
+    void changeSelection( u32 id );
+
+    void keepSelectionVisible();
+
     u32 drawnRowCount();
 
     void drawSelectionBar();
@@ -182,6 +186,7 @@ protected:
     bool    _scrolling;
     bool    _scrollKinetic;
     bool    _scrollMoved;
+    u32        _rowBeforeTouch; // selected before the stylus touched the list
 
     std::vector< cListColumn >        _columns;
     std::vector< itemVector >        _rows;

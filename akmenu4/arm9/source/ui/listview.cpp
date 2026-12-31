@@ -68,6 +68,7 @@ cListView::cListView( s32 x, s32 y, u32 w, u32 h, cWindow * parent, const std::s
     _scrolling = false;
     _scrollKinetic = false;
     _scrollMoved = false;
+    _rowBeforeTouch = 0;
 }
 
 void cListView::arangeColumnsSize()
@@ -313,6 +314,7 @@ void cListView::scrollByTouch( int distance )
     if( !_scrolling ) {
         _scrolling = true;
         _scrollPosition = _firstVisibleRowId * _rowHeight * 16;
+        changeSelection( _rowBeforeTouch ); // the row under the stylus was not meant
     }
     _scrollPosition -= distance;
     if( _scrollPosition <= 0 || _scrollPosition >= limit ) {
@@ -323,6 +325,23 @@ void cListView::scrollByTouch( int distance )
     _firstVisibleRowId = pixels / _rowHeight;
     _scrollOffset = pixels % _rowHeight;
     if( ownerDraw.size() ) _scrollOffset = 0; // drawn by somebody else, whole rows only
+    keepSelectionVisible();
+}
+
+void cListView::changeSelection( u32 id )
+{
+    if( id >= _rows.size() || id == _selectedRowId ) return;
+    _selectedRowId = id;
+    onSelectChanged( id );
+    selectChanged( id );
+}
+
+// the selected row stays the same while it is on the screen, then the nearest one is selected
+void cListView::keepSelectionVisible()
+{
+    const u32 first = _firstVisibleRowId + ( _scrollOffset ? 1 : 0 );
+    const u32 last = _firstVisibleRowId + std::max( _visibleRowCount, (u32)1 ) - 1;
+    changeSelection( std::max( std::min( _selectedRowId, last ), std::min( first, last ) ) );
 }
 
 void cListView::finishScroll()
@@ -334,7 +353,7 @@ void cListView::finishScroll()
     _scrollOffset = 0;
     _scrollVelocity = 0;
     scrollTo( rows );
-    selectRow( _firstVisibleRowId );
+    keepSelectionVisible();
 }
 
 // the list keeps moving after a quick drag and slows down by itself
@@ -396,6 +415,7 @@ bool cListView::processTouchMessage( const cTouchMessage & msg )
         finishScroll();
         _scrollVelocity = 0;
         _scrollStart = 0;
+        _rowBeforeTouch = _selectedRowId;
         if( !_touchMovedAfterTouchDown ) {
             u32 rbp = rowBelowPoint( cPoint(msg.position().x,msg.position().y) );
             if( rbp != (u32)-1 ) {
