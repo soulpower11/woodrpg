@@ -313,7 +313,7 @@ mode = Slot-2 mode
 modegba = gba
 modends = nds
 modeask = ask
-modetext = Launch slot-2 in NDS mode?
+modetext = Which mode for the Slot-2 card?
 
 [sd save]
 title = Warning

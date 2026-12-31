@@ -1031,14 +1031,14 @@ void cMainWnd::onFolderChanged()
       int mode=gs().slot2mode;
       if(mode==cGlobalSettings::ESlot2Ask)
       {
-        if(ID_YES==messageBox(NULL,LANG("gba settings","mode"),LANG("gba settings","modetext"),MB_YES_NO))
+        const u32 answer=messageBox(NULL,LANG("gba settings","mode"),LANG("gba settings","modetext"),MB_NDS_GBA);
+        if(ID_CANCEL==answer)
         {
-          mode=cGlobalSettings::ESlot2Nds;
+          _mainList->enterDir("...");
+          _mainList->selectRow(_mainList->Slot2());
+          return;
         }
-        else
-        {
-          mode=cGlobalSettings::ESlot2Gba;
-        }
+        mode=(ID_GBA==answer)?cGlobalSettings::ESlot2Gba:cGlobalSettings::ESlot2Nds;
       }
       if(mode==cGlobalSettings::ESlot2Nds)
       {

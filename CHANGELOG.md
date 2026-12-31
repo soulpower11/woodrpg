@@ -89,6 +89,7 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - Help shows the keys of "Universal sleep" for GBA games while it is on: L + R + START sleeps, SELECT + START wakes up
 - Fixed: the START menu opened and closed again and again while START was held
 - Safe Mode can be turned off in the menu: START, Y and L + Y ask for it. Before, only `safemode = 0` in `globalsettings.ini` did it
+- The question at "Slot2 Card" has three answers: A for NDS mode, X for GBA mode and B to go back. Before, B started the card in GBA mode
 - New file list types: "NDS + SAV" shows games and saves, "NDS/SAV/BAK" the backups too
 - Fixed: the save from before a save state was loaded came to the wrong slot if other slot was selected before the next start of the game
 - In-game menu:
