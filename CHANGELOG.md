@@ -80,6 +80,7 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
   - It opens where it was closed. The places and bookmarks are in `__rpg/textmarks.ini`
   - Only the part that is shown is read, so large files open at once. Lines are broken between words. UTF-8, UTF-16 and Windows-1252
   - A program for `.txt` in `associations.ini` is used instead, as before
+- Help shows the keys of "Universal sleep" for GBA games while it is on: L + R + START sleeps, SELECT + START wakes up
 - New file list types: "NDS + SAV" shows games and saves, "NDS/SAV/BAK" the backups too
 - Fixed: the save from before a save state was loaded came to the wrong slot if other slot was selected before the next start of the game
 - In-game menu:

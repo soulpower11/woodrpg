@@ -208,6 +208,9 @@ one line = One line
 one page = One page
 set bookmark = Set / delete bookmark
 other bookmark = Bookmark before / next
+gba games = GBA games
+sleep = Sleep
+wake up = Wake up
 
 [text reader]
 bookmark = Bookmark

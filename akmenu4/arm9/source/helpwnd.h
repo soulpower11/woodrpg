@@ -29,7 +29,7 @@
 #include <string>
 #include <vector>
 
-// Pages: keys of the menu, shortcuts, keys in the game, in text files
+// Pages: keys of the menu, shortcuts, keys in the game, in text files, in GBA games
 class cHelpWnd : public akui::cForm
 {
   public:
