@@ -119,7 +119,7 @@ wait_arm9:
 	strh	r1, [r0]
 	lsr	r1, #16
 	strh	r1, [r0, #0x10]
-	mov	r1, #1
+	ldr	r1, started
 	str	r1, [r0, #0x40]
 	b	ReadBootloader
 
@@ -172,6 +172,8 @@ memaddress:
 	.word	0x027ffc00
 memvalue:
 	.word	0x58350fc2
+started:	@ from a card, and by a reset, see resetpatch9.s
+	.word	0x02080001
 reset_stage_2_size:
 	.word	.-reset_stage_2+0x03800000
 .end

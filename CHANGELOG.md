@@ -36,6 +36,7 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - File list: capital letters do not matter for the order any more, "alpha" is before "Zeta". New setting "Sorting" on the page Interface settings: A-Z or Z-A
 - New setting "Hide file endings" on the page Interface settings: the list shows "Game" and not "Game.nds". Only for games, saves and other files keep theirs
 - New setting "Start last game at power on" on the page System settings. Hold B at power on to come to the menu. It was only in the file before (`autorunWithLastRom`)
+  - Exit and reset in a game or homebrew go to the menu. Before, the last game started again
 - Saves go along with a game, with those of other slots and backups
   - Cut and Copy ask for the saves after Paste. If there are other saves of the game in the new folder, Wood asks before it replaces them
   - Delete asks for the saves, and then for the file of the save states. A deletes them, B keeps them

@@ -341,6 +341,8 @@ loader:					@ 0x23c0000, arm7. Starts in arm mode
 	mov	r0, #2
 	lsl	r0, #8
 	str	r0, [r1]
+	ldr	r1, returned
+	strh	r4, [r1]		@ 0x208: a reset, see resetpatch9.s
 	b	ReadBootloader
 
 	.include	"bootloader.s"
@@ -358,5 +360,7 @@ memset_loop:
 	.include	"bootloader_data.s"
 REG_IME:
 	.word	0x4000208
+returned:
+	.word	0x27ffc42
 stub_end:
 .end

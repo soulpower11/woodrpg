@@ -261,6 +261,7 @@ reset_stage_3:
 	sub	r1, #0x40	@ r1 = 0x27ffc40
 	mov	r3, #1
 	strb	r3, [r1]
+	strh	r4, [r1, #2]	@ 0x208: a reset, not power on. The menu does not start the last game then
 	add	r1, #0xc0
 	add	r1, #0x80	@0x27ffd80: games shared data2
 	bl	memset	@ r1 = 0x27ffe00

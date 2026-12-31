@@ -166,8 +166,18 @@ static void rememberWoodFile(const char* aStarted)
 }
 #endif
 
+// A reset of a game or homebrew leaves this number there, see akloader/patches/resetpatch9.s
+static bool cameFromGame(void)
+{
+  vu16* mark=(vu16*)0x2fffc42;
+  const bool res=0x208==*mark;
+  *mark=0;
+  return res;
+}
+
 int main(int argc,char** argv)
 {
+    const bool fromGame=cameFromGame();
 #ifdef __BLOCKSDS__
     fake_heap_end=(char*)0x02320000; //the same limit as before, loader is copied to the end of memory
 #endif
@@ -319,7 +329,7 @@ int main(int argc,char** argv)
         saveManager().backupSaveData();
       }
 #elif defined(_STORAGE_r4) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
-      saveManager().clearLastInfo();
+      if(!gs().autorunWithLastRom) saveManager().clearLastInfo();
 #endif
       //backup gba sram save date to flash.
       if(gs().gbaAutoSave&&expansion().IsValid())
@@ -379,7 +389,7 @@ int main(int argc,char** argv)
       *(vu16*)0x0400006c=*(vu16*)0x0400106c=0;
     }
 
-    if(gs().autorunWithLastRom&&"..."!=lastFile)
+    if(gs().autorunWithLastRom&&!fromGame&&"..."!=lastFile) //only at power on
     {
       INPUT & inputs = updateInput();
       if(!(inputs.keysHeld&KEY_B)) autoLaunchRom(lastFile);
