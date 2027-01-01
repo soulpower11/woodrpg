@@ -680,7 +680,11 @@ void CDsPatcher::PatchFlashCardCheck2(void)
     if(info[ii].iGameCode==GameCode())
     {
       NeedUncompressed();
+#if defined(_STORAGE_ncard)
+      PatchOverlay9(info[ii].iPatch,iProtMe?iProtMe:info[ii].iLoad,220);
+#else
       PatchOverlay9(info[ii].iPatch,info[ii].iLoad,220);
+#endif
       switch(GameCode())
       {
         case 0x4a473542: //B5GJ: 4692 - Shin Sengoku Tenkatouitsu - Gunyuu Tachi no Souran (Japan)

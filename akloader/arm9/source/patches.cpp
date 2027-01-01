@@ -105,6 +105,9 @@ CPatcher::CPatcher(const char* aFileName,u32* aParams,u32 aSizeMask):
   iCheatOffset(aParams[1]),iCheatSize(aParams[2]),
   iVBlank(0),iSoftResetHandler(0),iSoftResetHook(0)
 {
+#if defined(_STORAGE_ncard)
+  iProtMe=0;
+#endif
   iPatchSize[KArm7]=iPatchSize[KArm9]=0;
   iGameCode=gamecode(__NDSHeader->gameCode);
   iGameCodeAll=iGameCode&0x00ffffff;
@@ -217,6 +220,11 @@ CDsPatcher::CDsPatcher(const char* aFileName,u32* aParams,u32 aSpeed,u32 aSizeMa
     iPatchArm7Entry=0x23fd000;
 #if defined(_STORAGE_ncard)
     if(IsSoftReset()&&iBanks.bank[0]) iPatchArm7Entry=KMemPokemon7;
+    if(iBanks.bank[0]&&(0x4b5049==GameCodeAll()||0x475049==GameCodeAll())) //IPK*, IPG*
+    {
+      iProtMe=iPatchArm7Entry;
+      iPatchArm7Entry+=KMemProtMeSize;
+    }
 #endif
   }
 #if defined(WOOD162)

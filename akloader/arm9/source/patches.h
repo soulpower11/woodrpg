@@ -61,6 +61,7 @@ class CPatcher
   public:
     static TNCardBanks iBanks; //for saves of 4 Mbit
     static u32 iSlots[2]; //tables of the game, the second one only for games of more than 256 MB
+    u32 iProtMe; //not 0: place for the code against the protection
     static u32 iBanksEnd; //end of the memory for its code and the lists after it, or 0
     static u32 iRtsSlot; //the same for the file of the in-game menu, 0: no menu
     static bool StoreCode(const u32* aSectors); //before the card has no files: the code of the game where this menu will run
@@ -305,6 +306,7 @@ class CPatcher
 #if defined(_STORAGE_ncard)
       KMemResetSize=0x400,
       KMemPokemon7=0x23fd000+KMemResetSize, //Pokemon games with 4 Mbit: the reset is before the code for arm7
+      KMemProtMeSize=0x100, //HeartGold, SoulSilver: between them, PatchBanks() needs its usual place
 #endif
       KMemRts=0x23feb80, //save states, up to 0x23ff000
       KMemRtsLow=0x2003780, //the same for DSi enhanced games with code at 0x2000000, up to 0x2003c00
