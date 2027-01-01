@@ -30,7 +30,7 @@ int getFileSize( const std::string & filename );
 
 extern bool stopCopying;
 extern bool copyingFile;
-bool copyFile( const std::string & srcFilename, const std::string & destFilename, bool silently, size_t copyLength = 0 );
+bool copyFile( const std::string & srcFilename, const std::string & destFilename, bool silently, size_t copyLength = 0, bool over = false ); // over: writes over a file of the same size
 
 bool renameFile( const std::string & oldName, const std::string & newName );
 

@@ -108,7 +108,7 @@ int getFileSize( const std::string & filename )
 bool stopCopying = false;
 bool copyingFile = false;
 
-bool copyFile( const std::string & srcFilename, const std::string & destFilename, bool silently, size_t copyLength )
+bool copyFile( const std::string & srcFilename, const std::string & destFilename, bool silently, size_t copyLength, bool over )
 {
     dbg_printf("copy %s to %s\n", srcFilename.c_str(), destFilename.c_str() );
     struct stat srcSt;
@@ -133,7 +133,7 @@ bool copyFile( const std::string & srcFilename, const std::string & destFilename
     if( 0 == copyLength || copyLength > (size_t)srcSt.st_size )
         copyLength = srcSt.st_size;
 
-    if( freeSpace < copyLength ) {
+    if( !over && freeSpace < copyLength ) {
         messageBox( NULL, LANG("no free space","title"), LANG("no free space","text"), MB_OK );
         return false;
     }
@@ -176,10 +176,12 @@ bool copyFile( const std::string & srcFilename, const std::string & destFilename
     copyingFile = true;
 
     NandFast();
-    unlink(destFilename.c_str());
-    ELM_FindPlace(copyLength);
+    if( !over ) {
+      unlink(destFilename.c_str());
+      ELM_FindPlace(copyLength);
+    }
 #ifdef USE_OPEN
-    int wf=open(destFilename.c_str(),O_WRONLY|O_CREAT|O_TRUNC);
+    int wf=open(destFilename.c_str(),over?O_RDWR:O_WRONLY|O_CREAT|O_TRUNC);
     int rf=open(srcFilename.c_str(),O_RDONLY);
 #else
     FILE * wf = fopen( destFilename.c_str(), "wb" );

@@ -18,7 +18,7 @@ bool DLDI_Shutdown(void) { return true; }
 
 bool DLDI_ReadSectors(uint32_t sector,uint32_t count,void* buffer)
 {
-  ezpRead(sector,count,(ezp8*)buffer);
+  ezpReadAhead(sector,count,(ezp8*)buffer);
   return true;
 }
 

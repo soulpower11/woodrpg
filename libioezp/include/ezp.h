@@ -53,8 +53,11 @@ static void ezpWait(ezp8 id,ezp8 count,ezp32 sector,ezp32 romcnt)
   } while(data);
 }
 
+static ezp32 ezpLast[16],ezpLastSize; //start of the data which was written last. Size 0: there was another read after its check
+
 static void ezpRead(ezp32 sector,ezp32 count,ezp8* to)
 {
+  ezpLastSize=0;
   while(count)
   {
     const ezp32 part=count<EZP_SECTORS?count:EZP_SECTORS;
@@ -77,6 +80,31 @@ static void ezpRead(ezp32 sector,ezp32 count,ezp8* to)
     } while(state&0x80000000);
     sector+=part;count-=part;
   }
+}
+
+// Single sectors in order: 4 are read at once and the rest is kept. Every write forgets them
+static ezp32 ezpKept[512],ezpKeptSector=0xffffffff,ezpNext=0xffffffff;
+
+static void ezpReadAhead(ezp32 sector,ezp32 count,ezp8* to)
+{
+  while(count&&sector-ezpKeptSector<EZP_SECTORS&&ezpKeptSector!=0xffffffff)
+  {
+    const ezp8* from=(const ezp8*)(ezpKept+(sector-ezpKeptSector)*128);
+    if(((ezp32)to&3)==0) for(int ii=0;ii<128;++ii) ((ezp32*)to)[ii]=((const ezp32*)from)[ii];
+    else for(int ii=0;ii<512;++ii) to[ii]=from[ii];
+    ++sector;--count;to+=512;ezpNext=sector;
+  }
+  if(!count) return;
+  if(count==1&&sector==ezpNext)
+  {
+    ezpKeptSector=0xffffffff;
+    ezpRead(sector,EZP_SECTORS,(ezp8*)ezpKept);
+    ezpKeptSector=sector;
+    ezpReadAhead(sector,1,to);
+    return;
+  }
+  ezpRead(sector,count,to);
+  ezpNext=sector+count;
 }
 
 static bool ezpSame(ezp32 sector,ezp32 count,const ezp8* from) //count: up to EZP_SECTORS
@@ -120,27 +148,42 @@ static void ezpWrite4(ezp32 sector,ezp32 count,const ezp8* from) //count: up to 
   ezpWait(0xbc,count,sector,EZP_WAIT_WRITE);
 }
 
+static bool ezpDiffers(const ezp8* from)
+{
+  const ezp8* last=(const ezp8*)ezpLast;
+  for(ezp32 ii=0;ii<ezpLastSize;++ii) if(last[ii]!=from[ii]) return true;
+  return false;
+}
+
 // A read that comes too early gets the data of the read before. If that was the same as what is written now, a lost write would
 // look right, and the next read could get old data: bad for the file system. So every write has a read before it which was different
+// For many new blocks in a row, as in a copy, this read is left out: the last read was the check of the block before, and if that one
+// is different, its data can not look right here. Every 8th one is still read, the rest can be the same as on the card
+static ezp32 ezpFresh; //blocks in a row which were not the same
+
 static bool ezpWrite(ezp32 sector,ezp32 count,const ezp8* from)
 {
+  ezpKeptSector=0xffffffff;
   while(count)
   {
     ezp32 part=EZP_SECTORS-sector%EZP_SECTORS; //sectors in two blocks of the card take twice as long
     if(part>count) part=count;
-    bool same=ezpSame(sector,part,from);
+    const bool look=ezpFresh<8||!(ezpFresh&7)||!ezpDiffers(from);
+    bool same=look&&ezpSame(sector,part,from);
+    if(same) ezpFresh=0; else ++ezpFresh;
     for(ezp32 checks=6;!same;++checks) //some memory cards need much longer at times, the last try waits up to half a second
     {
-      if(checks>9) return false;
+      if(checks>9) {ezpLastSize=0;return false;}
       ezpWrite4(sector,part,from);
-      ezp32 pause=0x4000;
-      for(ezp32 ii=0;ii<checks&&!same;++ii)
+      ezp32 pause=1; //none for the first look: often it is right already, and if not the next one comes later
+      for(ezp32 ii=0;ii<checks+4&&!same;++ii)
       {
         for(ezp32 jj=pause;jj;--jj) asm volatile("");
         same=ezpSame(sector,part,from);
-        pause*=2;
+        pause=pause<0x800?0x800:pause*2;
       }
     }
+    for(ezpLastSize=0;ezpLastSize<sizeof(ezpLast);++ezpLastSize) ((ezp8*)ezpLast)[ezpLastSize]=from[ezpLastSize];
     sector+=part;count-=part;from+=part*512;
   }
   return true;

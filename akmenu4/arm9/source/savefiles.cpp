@@ -170,10 +170,24 @@ static bool Swap(const std::string& aSource,const std::string& aDest)
   return true;
 }
 
-bool ReplaceFile(const std::string& aSource,const std::string& aDest)
+// EZ-Flash Parallel writes slowly, and its driver leaves out what is on the card already. Most of a save is the same as in an older one: so
+// aOld, a backup which is deleted anyway, gets the name aPart and the new data is written over it. Other cards make a new file, aOld stays until the end
+static bool Reuse(const std::string& aOld,const std::string& aPart,const std::string& aSource)
+{
+#if defined(_STORAGE_ezp)
+  if(aOld==aSource||!Exists(aOld)||getFileSize(aOld)!=getFileSize(aSource)||!getFileSize(aOld)||cSaveManager::TooManyPieces(aOld)) return false;
+  unlink(aPart.c_str());
+  return 0==rename(aOld.c_str(),aPart.c_str());
+#else
+  return false;
+#endif
+}
+
+static bool CopyTo(const std::string& aSource,const std::string& aDest,const std::string& aOld)
 {
   const std::string part=aDest+".tmp";
-  if(copyFile(aSource,part,true)&&getFileSize(part)==getFileSize(aSource))
+  const bool over=Reuse(aOld,part,aSource);
+  if(copyFile(aSource,part,true,0,over)&&getFileSize(part)==getFileSize(aSource))
   {
     CopyDate(aSource,part);
     if(Swap(part,aDest)) return true;
@@ -182,11 +196,17 @@ bool ReplaceFile(const std::string& aSource,const std::string& aDest)
   return false;
 }
 
+bool ReplaceFile(const std::string& aSource,const std::string& aDest)
+{
+  const bool backup=aDest.size()>4&&!strcasecmp(aDest.c_str()+aDest.size()-4,".bak"); // never a save which is in use
+  return CopyTo(aSource,aDest,backup?aDest:"");
+}
+
 bool RestoreSave(const std::string& aSaveName,u32 aNumber)
 {
   const std::string source=BackupName(aSaveName,aNumber),old=BackupName(aSaveName,0),part=aSaveName+".tmp";
   unlink(part.c_str());
-  if(aNumber?!ReplaceFile(source,part):0!=rename(source.c_str(),part.c_str())) return false;
+  if(aNumber?!CopyTo(source,part,Exists(aSaveName)?old:""):0!=rename(source.c_str(),part.c_str())) return false;
   const bool replace=Exists(aSaveName);
   bool res=!replace||Swap(aSaveName,old);
   if(res)

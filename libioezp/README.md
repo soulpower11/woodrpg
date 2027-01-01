@@ -18,6 +18,8 @@ reads right after a write gave data of the read before, and writes right after e
 sectors back and write them again if they are wrong. A write takes 10 to 14 ms, for 1 to 4 sectors.
 The sectors should be in one block of 4 of the card (first sector / 4 without a rest): others take 21 to 24 ms.
 They also read before the first write, and write nothing if the card has the same data already.
+The menu leaves this read out for new data in a row, see `ezpWrite()`. And a backup of a save is written over the old one, which is
+the same for the most part: 0.4 instead of 4 seconds for 512 KB in the simulator.
 
 **No place for an added driver.** The card starts with a program in its chip, which loads `EZDS.dat` with the usual loader for homebrew. This
 loader writes the driver (DLDI) of the chip into every program that has a place for one. That driver can only read: its function for

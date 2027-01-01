@@ -18,7 +18,7 @@ bool shutdown(void) { return true; }
 
 bool readSectors(u32 sector,u32 numSecs,void* buffer)
 {
-  ezpRead(sector,numSecs,(ezp8*)buffer);
+  ezpReadAhead(sector,numSecs,(ezp8*)buffer);
   return true;
 }
 
