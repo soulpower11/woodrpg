@@ -186,7 +186,7 @@ void cSpinBox::onMove()
 
 void cSpinBox::arrangeText()
 {
-    s32 textWidth = _items.size()?font().getStringScreenWidth( _items[_selectedItemId].c_str(), _items[_selectedItemId].length() ):0;
+    s32 textWidth = _selectedItemId<_items.size()?font().getStringScreenWidth( _items[_selectedItemId].c_str(), _items[_selectedItemId].length() ):0;
     s32 textHeight = gs().fontHeight;
     if (textWidth>_itemText.size().x) textWidth=_itemText.size().x;
 

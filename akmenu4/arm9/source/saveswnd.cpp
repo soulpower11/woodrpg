@@ -149,7 +149,7 @@ void cSavesWnd::fillTitles(void)
   _pages.insertItem(LANG("saves","slots"),ESlots);
   _pages.insertItem(Numbered("backup page",_slot+1),EBackup);
   _pages.insertItem(Numbered("restore page",_slot+1),ERestore);
-  _pages.selectItem(_page);
+  _pages.selectItem(ECopy==_page?ESlots:_page); // the page for copying has no title there
   _filling=false;
 }
 
