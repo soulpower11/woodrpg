@@ -17,6 +17,7 @@
 */
 
 #include "patches.h"
+#include "sleep7.h"
 #include "save_nand_bin.h"
 #include "sd_save_bin.h"
 #include "unprot_001_bin.h"
@@ -1581,33 +1582,16 @@ void CPatcher::PatchCard7(void)
   u32* bottom=(u32*)(__NDSHeader->arm7destination+(__NDSHeader->arm7binarySize&~3));
 #if defined(_STORAGE_ezp)
   bool found=false;
-#endif
-  for(u32* ii=top;ii<bottom;++ii)
+  for(u32* ii=top;ii<bottom;++ii) if(0x040001a2==*ii)
   {
-#if defined(_STORAGE_ezp)
-    if(0x040001a2==*ii)
-    {
-      PatchMem(KArm7,s32(ii),0x04000112); //the state is read from 2 bytes before
-      found=true;
-      continue;
-    }
-#endif
-    // Sleep: signals of the card wake the console, this card sends them all the time.
-    // if(state&PM_TRIGGER_CARD) OS_EnableIrqMask(OS_IE_CARD_IREQ);
-    //beq     ...
-    //mov     r0, #0x100000
-    //bl      ...
-    if(ii>top+1&&ii<bottom-1&&0xe3a00601==*ii&&0x0a000001==*(ii-1)&&8==(*(ii-2)&0xfff)&&0xeb000000==(*(ii+1)&0xff000000))
-    {
-      PatchMem(KArm7,s32(ii),0xe3a00000); //mov r0, #0
-    }
-    // The same signal means for games that the card was pulled out, and they stop. It can still wait when the lid is opened.
-    // if(reg_OS_IF&OS_IE_CARD_IREQ) {pulledOut=TRUE;return FALSE;}
-    else if(ii<bottom-2&&(0xe2111601==*ii||0xe3110601==*ii)&&(0x13a00000==*(ii+1)||0x13a00000==*(ii+2)))
-    {
-      PatchMem(KArm7,s32(ii),*ii&~0xfff); //ands r1, r1, #0 / tst r1, #0
-    }
+    PatchMem(KArm7,s32(ii),0x04000112); //the state is read from 2 bytes before
+    found=true;
   }
+#endif
+  // Sleep: signals of the card wake the console, this card sends them all the time. The same signal means for games that the card
+  // was pulled out, and they stop. It can still wait when the lid is opened.
+  const CSleep7 sleep(top,bottom);
+  for(int ii=0;ii<sleep.iCount;++ii) PatchMem(KArm7,sleep.iPlaces[ii].iAddress,sleep.iPlaces[ii].iValue);
 #if defined(_STORAGE_ezp)
   // Games with an infrared port in their card (code I***) talk to it from arm9, on the same lines. One of its commands is the one
   // which allows writes to the chip. Only the main program is changed: some of them have this code in an overlay
