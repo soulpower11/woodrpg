@@ -18,6 +18,17 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.66.2: the menu can write on EZ-Flash Parallel again, saves can be deleted, built-in font, message about missing files
 - 1.66.3: games and the menu start faster, and games load faster on EZ-Flash Parallel
 
+## Next version
+
+**New cards: N-Card and its clones** (Ultra N-Card, DSLinker, DS Fire Link, K6, NeoFlash MK5). Not released yet, tested on a DSLinker:
+
+- Games and homebrew from the flash memory of the card, also games of more than 256 MB (Pokemon Black 2)
+- Saves up to 16 Mbit. The save goes to its `.sav` file at the next start of Wood
+- Cheats, reset to the menu, and the in-game menu, without save states for now
+- Own driver for homebrew. It checks all data when it reads
+- Few erases of the flash memory, so the card lasts longer
+- Needs uDisk 1.45 in the card. More in `libioncard/README.md`
+
 ## 1.66.3
 
 All cards:

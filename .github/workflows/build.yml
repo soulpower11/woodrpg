@@ -58,6 +58,9 @@ env:
     r4dsl:r4dsl.net
     r4-dsl:r4-dsl.net
     n5:N5
+    ncard:N-Card
+  # these have no Wood Loader: it is too big for them
+  NO_LOADER: " ncard "
 
 jobs:
   # all cards on one machine: one for each card was faster, but used up the machines GitHub gives at the same time
@@ -97,6 +100,9 @@ jobs:
           LIST=; ONLY=
           for c in $ALL; do case $SELECTED in *" $c "*) LIST="$LIST $c"; N=${c#*:}; ONLY="$ONLY${ONLY:+, }${N//_/ }";; esac; done
           [ "$LIST" = "$(printf ' %s' $ALL)" ] && ONLY= # all of them by name
+          [ -z "$ONLY" ] || [ "$WHAT" = Wood ] || for c in $LIST; do
+            case $NO_LOADER in *" ${c%%:*} "*) echo "::error::There is no Wood Loader for ${c#*:}, choose Wood"; exit 1;; esac
+          done
           echo "cards=${LIST:-$CARDS}" | tee -a "$GITHUB_OUTPUT"
           echo "only=$ONLY" | tee -a "$GITHUB_OUTPUT"
       - name: Compiler of the loader, fonts
@@ -140,10 +146,18 @@ jobs:
           END
           jq -r '.[] | [.what, .name] | @tsv' <<< "$LIST" | while IFS=$'\t' read -r WHAT NAME; do
             mkdir "packages/$NAME"
-            for c in $CARDS; do printf '%s\0%s\0%s\0' "$WHAT" "$c" "$NAME"; done
+            for c in $CARDS; do
+              [ "$WHAT" = Wood ] || case $NO_LOADER in *" ${c%%:*} "*) continue;; esac
+              printf '%s\0%s\0%s\0' "$WHAT" "$c" "$NAME"
+            done
           done | xargs -0 -n 3 -P "$(nproc)" sh build-logs/one.sh
           for d in packages/*; do
-            [ "$(ls "$d" | wc -l)" = "$(wc -w <<< "$CARDS")" ]
+            COUNT=0
+            for c in $CARDS; do
+              case $d in */Wood_Loader_*) case $NO_LOADER in *" ${c%%:*} "*) continue;; esac;; esac
+              COUNT=$((COUNT+1))
+            done
+            [ "$(ls "$d" | wc -l)" = $COUNT ]
             case $d in */Wood_Loader_*) cp woodloader/release.md "$d";; *) cp .github/release.md "$d";; esac
             [ -z "$ONLY" ] || sed -i "1i **This release is only for: $ONLY.** For other cards take the newest release which has a zip for yours.\n" "$d/release.md"
             # the table of cards without the ones which are not in this release

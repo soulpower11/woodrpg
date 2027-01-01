@@ -1,7 +1,7 @@
 # N-Card and its clones
 
 For N-Card, Ultra N-Card, DSLinker, DS Fire Link, K6 and NeoFlash MK5. They have the same hardware. **Not ready.** Tested on a DSLinker: menu, games,
-small saves, and saves of 4 Mbit with two Pokemon games. Pokemon Black and White save slowly.
+games of more than 256 MB (Pokemon Black 2), small saves, saves of 4 Mbit (Pokemon) and 8 Mbit (Zelda - Spirit Tracks), cheats, in-game menu and homebrew.
 
 Build: `./build_blocksds.sh ncard`. The result is `out-ncard/xmenu.dat` and the folder `__rpg`. uDisk 1.45 has to be in the card, it starts
 `xmenu.dat`. Make a backup of the whole card with [nrioTool](https://github.com/ApacheThunder/nrioTool) first, and keep the old `xmenu.dat`.
@@ -30,7 +30,7 @@ other half (`akloader/patches/ncard/dual.c`). The way to do it is from XuluMenu.
 - If the card gives no answer while the game runs, the change is tried again. After that the game stops with a red picture, because wrong
   data could get into the save
 - The last 48 KB of a full 512 MB game have to be empty, the card can not show all of them
-- A game that also reads the card with own code, not with the function of Nintendo, can get wrong data
+- A game that also reads the card with own code, not with the usual function of the SDK, can get wrong data
 
 ## Saves of 4 Mbit (Pokemon)
 
@@ -60,7 +60,7 @@ writes to the flash memory. Wood puts the pages into the save file at its next s
 
 ## Back to the menu from a game
 
-Works on a DSLinker with Pokemon Black 2, other games are only tested in an emulator. L+R+A+B+Down, or the keys from the settings.
+Works on a DSLinker, tested with Pokemon Black 2. L+R+A+B+Down, or the keys from the settings.
 
 The driver is too big for this. So the menu puts its own file (`xmenu.dat`) into the table of the game, and the card shows it like a part of the
 game. It is after the end of the game, or in empty space at the end of it. The menu reads this space first, it has to be all FF. The code in the
@@ -74,8 +74,8 @@ for each block (see `ncardTableStates` in `ncard.h`).
 ## In-game menu
 
 Turn on "In-Game Menu" in the settings (page Patches), or for one game with Y. "Reset in Game" has to be on too. L+R+Select opens it, also while
-an arrow is held. It is the same menu as on other cards (`akloader/patches/rts`), only without save states. Cheats and reset work on a
-DSLinker with Pokemon Black 2.
+an arrow is held. It is the same menu as on other cards (`akloader/patches/rts`), only without save states. It works on a
+DSLinker with Pokemon Diamond, Black and Black 2, and Zelda - Spirit Tracks.
 
 On other cards this menu writes a part of the memory to the card each time it opens. Here only a change in "Settings" writes:
 
@@ -101,11 +101,11 @@ On other cards this menu writes a part of the memory to the card each time it op
 Games with no empty space at the end (Pokemon Black has 256 MB, as much as a table can show) get one more table with `xmenu.dat` and the files of the
 menu. The small part in the game changes to this table when the menu opens, and back at the end.
 
-Games without this menu: less than 320 KB of code there. Or no empty space, and no good block for one more table: Wood says so at the start.
+Games without this menu: a program of less than 268 KB. Or no empty space, and no good block for one more table: Wood says so at the start.
 
 ## Save states
 
-They are turned off for N-Card for now. A build with one slot for each game worked on a DSLinker with Pokemon Black 2 (commit a2ac541, "N-Card: save
+They are turned off for N-Card for now. A build with one slot for each game worked on a DSLinker with Pokemon Black 2 (commit b85f0e0, "N-Card: save
 states"). Files of that build, `__rpg/rts/<game>.sts` (11 MB each), are not used any more and can be deleted.
 
 ## Way back from homebrew

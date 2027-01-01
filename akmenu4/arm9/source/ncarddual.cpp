@@ -38,7 +38,7 @@ static void show(const std::string& aText)
 
 //---- code of the game
 
-// Nintendo's compression for code, from the end to the start. aEnd: end of the packed data. 0: is not packed or wrong
+// The usual compression for code in games, from the end to the start. aEnd: end of the packed data. 0: is not packed or wrong
 static u32 unpack(u8* aData,u32 aEnd,u32 aMax)
 {
   if(aEnd<8) return 0;

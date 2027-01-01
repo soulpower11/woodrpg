@@ -58,6 +58,7 @@ Look at the name on your card and take the zip for it from the [releases](https:
 | EX4DS | `EX4DS` | `_DS_MENU.DAT` | **No** |
 | EZ-Flash Parallel | `EZ-Flash_Parallel` | `EZDS.dat` | Yes, a few games |
 | Gateway Blue (blue DS card of the Gateway 3DS) | `Gateway_Blue` | `_DSMENU.DAT` | Yes |
+| N-Card, Ultra N-Card, DSLinker, DS Fire Link, K6, NeoFlash MK5 | `N-Card` | `xmenu.dat` | Only DSLinker |
 | N5 (dsn5.com) | `N5` | `_DS_MENU.DAT`, `_DS_MENU.INI`, `_AX_MENU.DAT` | Yes, few games |
 | Original R4 (the first one, memory cards up to 2 GB) | `R4` | `_DS_MENU.DAT` | Yes, very few games |
 | r4-dsl.net (R4 SDHC clone) | `r4-dsl.net` | `_DS_MENU.DAT` | Yes |
@@ -95,6 +96,15 @@ More in [libioedge/README.md](libioedge/README.md).
 #### DSpico
 The folder `_pico` also needs `picoLoader7.bin` and `picoLoader9.bin` of [Pico Loader](https://github.com/LNH-team/pico-loader/releases). More in
 [libiodspico/README.md](libiodspico/README.md).
+
+#### N-Card, DSLinker and their clones
+These cards have no memory card, the files are in the flash memory of the card. uDisk 1.45 has to be on it, it starts `xmenu.dat`. Before the first
+test make a backup of the whole card with [nrioTool](https://github.com/ApacheThunder/nrioTool), and keep the old `xmenu.dat`.
+
+- The save of a game goes to its `.sav` file at the next start of Wood. If the battery of the card is empty, a save is lost when the console is off
+- There are no save states yet, so the setting is "In-Game Menu" there, not "Real Time Save"
+
+More in [libioncard/README.md](libioncard/README.md).
 
 #### R4 SDHC, N5, r4dsl.net and r4-dsl.net
 Copy all boot files of the table, also over the stock ones. With the old files the stock kernel is back. Some N5 cards stop at "Loading..." with
@@ -198,7 +208,7 @@ To start games from another menu **without** the one of Wood, there is [Wood Loa
 - [woodloader/README.md](woodloader/README.md): how a launcher can use Wood Loader
 - [akloader/patches/rts/README.md](akloader/patches/rts/README.md): in-game menu and save states
 - Hardware: [DSTT, r4i-sdhc.com and DSONE SDHC](libiodstt/README.md), [EZ-Flash Parallel](libioezp/README.md), [DSpico](libiodspico/README.md),
-  [EDGE and CycloDS Evolution](libioedge/README.md), [Acekard 2 and its clones](libioak2/README.md),
+  [EDGE and CycloDS Evolution](libioedge/README.md), [Acekard 2 and its clones](libioak2/README.md), [N-Card and its clones](libioncard/README.md),
   [program for the controller of R4 SDHC, N5, r4dsl.net and r4-dsl.net](blocksds/r4sdhc/README.md)
 
 ## AI notice
@@ -214,6 +224,9 @@ Thanks to the people whose work this is built on:
   The code for EZ-Flash Parallel, DSpico and DSTT hardware follows them
 - lifehackerhansol and [DS-Homebrew/DLDI](https://github.com/DS-Homebrew/DLDI): drivers for Ace3DS+, DSTT hardware, EZ-Flash Parallel and Acekard 2.
   The header for Gateway Blue is described in [flashcard-bootstrap](https://github.com/lifehackerhansol/flashcard-bootstrap)
+- Apache Thunder and nextcode4u: [XuluMenu](https://github.com/ApacheThunder/XuluMenu) and
+  [DLDI-REA-Decomp](https://github.com/nextcode4u/DLDI-REA-Decomp). The driver for N-Card is from there, and the way to start games of more than
+  256 MB and to use its save memory
 - Gericom: libtwl
 - Michael Chisholm (Chishm) and Dave Murphy (WinterMute): DLDI
 
