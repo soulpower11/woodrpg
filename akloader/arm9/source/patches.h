@@ -178,6 +178,10 @@ class CPatcher
     void PatchSDSave_UnusedFunc(u32* aCall,u32 aFunc11,u32 aFunc12,u32 aFunc13,u32 aFunc14,u32 aFunc15);
   protected: //dma
     void InitDMA4(void);
+#if defined(_STORAGE_ezp)
+    u32 FindMulti(void);
+    void PatchMulti(u32 aTable);
+#endif
     void PatchCardId(s32 aMemory);
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn) || defined(_STORAGE_ace3dsp)
     void PatchCardIdThumb(s32 aMemory);

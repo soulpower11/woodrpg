@@ -48,6 +48,231 @@ enum {KGameRomCtrl=0xa1586000,KOrrHigh=0x858,KOrrLow=0xa06};
 enum {KGameRomCtrl=0xa1416000,KOrrHigh=0x841,KOrrLow=0xa06};
 #endif
 
+#if defined(_STORAGE_ezp)
+// EZ-Flash Parallel: one request for up to 4 sectors, see patches/include/ezp/multi.s. There are only a few kinds of code for the
+// reads in all versions of the sdk. A game with other code reads one sector each time, as on the other cards
+enum TMulti {EMultiCpu,EMultiDma,EMultiCpuTwl,EMultiDmaTwl,EMultiCpuThumb,EMultiDmaThumb};
+static struct {u32 iCall;TMulti iType;u32 iAfter,iOriginal,iStart;u8 iBase,iOffset,iTarget;} multiCalls[3]; //iBase, iTarget: registers
+static u32 multiCount;
+
+static u32 MultiStart(void)
+{
+  const u32* ii=(const u32*)dma4_bin;
+  while(0xEFC0DEE1!=*ii) ++ii;
+  return (u32)ii-(u32)dma4_bin;
+}
+
+// The start code of a game moves parts of the program: itcm, dtcm, and in some games (Animal Crossing) more of main memory.
+// Jumps need the address where the code is later. From the table of its start code, see EndITCM
+static u32 RunAddress(u32 anAddress,u32 aStart,u32 anEnd)
+{
+  for(const u32* ii=(const u32*)(aStart+7*4);ii<(const u32*)(anEnd-4);++ii)
+  {
+    if(ii[0]!=0xdec00621||ii[1]!=0x2106c0de) continue;
+    if(ii[-7]<aStart||ii[-6]>anEnd||ii[-7]>ii[-6]) break;
+    const u32 words=((ii[-1]>>24)>=5)?4:3;
+    u32 from=ii[-5];
+    for(const u32* jj=(const u32*)ii[-7];jj+words<=(const u32*)ii[-6];jj+=words)
+    {
+      if(anAddress>=from&&anAddress<from+jj[1]) return anAddress-from+jj[0];
+      from+=jj[1];
+    }
+    break;
+  }
+  return anAddress;
+}
+
+static u32 ArmTarget(u32 anAddress)
+{
+  return anAddress+8+(s32(*(u32*)anAddress<<8)>>6);
+}
+
+static bool IsThumbBL(u32 anAddress)
+{
+  return (*(u16*)anAddress&0xf800)==0xf000&&(*(u16*)(anAddress+2)&0xf800)==0xf800;
+}
+
+static u32 ThumbTarget(u32 anAddress)
+{
+  return anAddress+4+(s32(*(u16*)anAddress<<21)>>9)+((*(u16*)(anAddress+2)&0x7ff)<<1);
+}
+
+u32 CPatcher::FindMulti(void)
+{
+  const u32 start=__NDSHeader->arm9destination,end=start+UncompressedSize();
+  u32 cpu=0;
+  multiCount=0;
+  // the loop for the processor, and the function it calls for each sector
+  for(u32 ii=start+32;ii+128<end&&!cpu;ii+=4)
+  {
+    const u32* code=(const u32*)ii;
+    if((code[0]>>24)==0xeb)
+    {
+      //lsr r0, rX, #8|orr r0, r0, #0xb7000000|lsl r1, rX, #24|bl xxx
+      if((code[-3]&0xfffffff0)==0xe1a00420&&code[-2]==0xe38004b7&&(code[-1]&0xfffffff0)==0xe1a01c00)
+      {
+        for(u32 jj=12;jj<20;++jj)
+        {
+          //bne xxx|ldr r0, [rB, #target]|cmp rT, r0
+          if((code[jj]&0xffffff00)!=0x1affff00||(code[jj+1]&0xfff0f000)!=0xe5900000||(code[jj+2]&0xfff0ffff)!=0xe1500000) continue;
+          const u32 offset=(code[jj+1]&0xfff)-4,base=(code[jj+1]>>16)&15;
+          if(offset>0x80) break;
+          // the code before it reads the same numbers
+          if((code[-6]&0xffff0fff)!=(0xe5900000|(base<<16)|(offset+8))&&(code[-8]&0xffff0fff)!=(0xe5900000|(base<<16)|(offset+8))) break;
+          cpu=ArmTarget(ii);
+          multiCalls[0]={ii,EMultiCpu,ii+jj*4+4,cpu,0,u8(base),u8(offset),u8((code[jj+2]>>16)&15)};
+          break;
+        }
+      }
+      //mov r0, r6|bl xxx|mov r3, #0 ... bne xxx ... add r10, r10, r7|add r9, r9, r7|sub r8, r8, r7|cmp r8, #0
+      else if(code[-1]==0xe1a00006&&code[1]==0xe3a03000&&code[10]==0x1afffff6&&code[-18]==0xe2600000&&code[-17]==0xe0096000
+        &&code[23]==0xe08aa007&&code[24]==0xe0899007&&code[25]==0xe0488007&&code[26]==0xe3580000)
+      {
+        cpu=ArmTarget(ii);
+        multiCalls[0]={ii,EMultiCpuTwl,ii+44,cpu,0,0,0,0};
+      }
+    }
+    for(u32 jj=ii;jj<ii+4&&!cpu;jj+=2)
+    {
+      //ldr r0, [sp, #8]|bl xxx|mov r0, #2|lsl r0, r0, #30 ... bne xxx ... ldr r0, [sp]|sub r5, r5, r7|add r0, r0, r7
+      const u16* thumb=(const u16*)jj;
+      if(thumb[-1]!=0x9802||thumb[2]!=0x2002||thumb[3]!=0x0780||!IsThumbBL(jj)) continue;
+      if(thumb[21]!=0xd1ef||thumb[40]!=0x9800||thumb[41]!=0x1bed||thumb[42]!=0x19c0||thumb[43]!=0x9000) continue;
+      cpu=ThumbTarget(jj);
+      multiCalls[0]={jj,EMultiCpuThumb,jj+44,cpu,0,0,0,0};
+    }
+  }
+  if(!cpu) return 0;
+  multiCount=1;
+  // the same function is called before each transfer with dma
+  const TMulti type=multiCalls[0].iType;
+  for(u32 ii=start+32;ii+32<end&&multiCount<3;ii+=(EMultiCpuThumb==type)?2:4)
+  {
+    if(EMultiCpuThumb==type)
+    {
+      //ldr r0, [rB, #12]|bl xxx|pop
+      const u16* thumb=(const u16*)ii;
+      if(!IsThumbBL(ii)||ThumbTarget(ii)!=cpu||(thumb[-1]&0xffc7)!=0x68c0||(thumb[2]&0xff00)!=0xbd00) continue;
+      multiCalls[multiCount++]={ii,EMultiDmaThumb,0,cpu,0,u8((thumb[-1]>>3)&7),12,0};
+      continue;
+    }
+    const u32* code=(const u32*)ii;
+    if((code[0]>>24)!=0xeb||ArmTarget(ii)!=cpu) continue;
+    if(EMultiCpuTwl==type)
+    {
+      if((code[-1]&0xfff0ffff)!=0xe590000c||(code[1]&0xffff0000)!=0xe8bd0000) continue;
+      multiCalls[multiCount++]={ii,EMultiDmaTwl,0,cpu,0,u8((code[-1]>>16)&15),12,0};
+    }
+    else
+    {
+      //ldr r1, [rB, #offset]|lsr r0, r1, #8|orr r0, r0, #0xb7000000|lsl r1, r1, #24|bl xxx ... str rX, [rY]|pop
+      if((code[-4]&0xfff0ffff)!=(0xe5901000|multiCalls[0].iOffset)||code[-3]!=0xe1a00421) continue;
+      for(u32 jj=2;jj<6;++jj)
+      {
+        if((code[jj]&0xfff00fff)!=0xe5800000||(code[jj+1]&0xffff0000)!=0xe8bd0000) continue;
+        multiCalls[multiCount++]={ii,EMultiDma,0,cpu,ii+jj*4,u8((code[-4]>>16)&15),multiCalls[0].iOffset,0};
+        break;
+      }
+    }
+  }
+  return multiCount;
+}
+
+// Makes the code between the game and multi.s. r0-r3, r12 and lr are free there, as in every function which the game calls
+void CPatcher::PatchMulti(u32 aTable)
+{
+  enum {EFunc2,ECount,ERead,ECountDma,EReadDma,ECode};
+  const u32* table=(const u32*)aTable;
+  u32* code=(u32*)(aTable+table[ECode]);
+  const u32* end=(const u32*)(iPatchDMA4Entry+dma4_bin_size);
+#define MULTI_CALL(a) *code=GenerateArmBL((u32)code,aTable+table[a],true),++code
+#define MULTI_JUMP(a) *code++=0xe51ff004,*code++=(a) //ldr pc, [pc, #-4]
+  const u32 start=__NDSHeader->arm9destination,move=RunAddress(multiCalls[0].iCall,start,start+UncompressedSize())-multiCalls[0].iCall;
+  for(u32 ii=0;ii<multiCount;++ii)
+  {
+    const u32 call=multiCalls[ii].iCall+move;
+    const u32 base=multiCalls[ii].iBase<<16,offset=multiCalls[ii].iOffset,target=multiCalls[ii].iTarget,entry=(u32)code;
+    const bool thumb=multiCalls[ii].iType>=EMultiCpuThumb;
+    u32* branch=NULL;
+    if(code+30>end) return;
+    if(thumb&&!GenerateThumbBL(call,entry)) return; //too far away
+    switch(multiCalls[ii].iType)
+    {
+      case EMultiCpu:
+        *code++=0xe5902000|base|(offset+4);       //ldr r2, [rB, #offset+4]
+        *code++=0xe1520000|target;            //cmp r2, rT
+        branch=code++;                        //bne original
+        *code++=0xe5900000|base|offset;       //ldr r0, [rB, #offset]
+        *code++=0xe5902000|base|(offset+8);       //ldr r2, [rB, #offset+8]
+        MULTI_CALL(ECount);
+        *code++=0xe1a01000|target;            //mov r1, rT
+        *code++=0xe2432001;                   //sub r2, r3, #1
+        *code++=0xe0800482|(target<<16)|(target<<12); //add rT, rT, r2, lsl #9
+        break;
+      case EMultiCpuTwl:
+        *code++=0xe155000a;                   //cmp r5, r10
+        branch=code++;                        //bne original
+        *code++=0xe1a00009;                   //mov r0, r9
+        *code++=0xe1a02008;                   //mov r2, r8
+        MULTI_CALL(ECount);
+        *code++=0xe1a07483;                   //mov r7, r3, lsl #9
+        *code++=0xe1a01005;                   //mov r1, r5
+        break;
+      case EMultiCpuThumb:
+        *code++=0xe59d2000;                   //ldr r2, [sp]
+        *code++=0xe1540002;                   //cmp r4, r2
+        branch=code++;                        //bne original
+        *code++=0xe59d0004;                   //ldr r0, [sp, #4]
+        *code++=0xe1a02005;                   //mov r2, r5
+        MULTI_CALL(ECount);
+        *code++=0xe1a07483;                   //mov r7, r3, lsl #9
+        *code++=0xe1a01004;                   //mov r1, r4
+        break;
+      default:
+        *code++=0xe52de004;                   //push {lr}
+        *code++=0xe5900000|base|offset;       //ldr r0, [rB, #offset]
+        *code++=0xe5902000|base|(offset+8);       //ldr r2, [rB, #offset+8]
+        MULTI_CALL(ECountDma);
+        *code++=(EMultiDma==multiCalls[ii].iType)?0xe3a01000:(0xe5901000|base|(offset+4)); //mov r1, #0 or ldr r1, [rB, #offset+4]
+        *code++=0xe2432001;                   //sub r2, r3, #1
+        break;
+    }
+    if(!branch||EMultiCpu==multiCalls[ii].iType)
+    {
+      // the numbers of the game are those of the last sector then
+      for(u32 jj=0;jj<12;jj+=4)
+      {
+        *code++=0xe590c000|base|(offset+jj);  //ldr r12, [rB, #offset]
+        *code++=(8==jj)?0xe04cc482:0xe08cc482; //add or sub r12, r12, r2, lsl #9
+        *code++=0xe580c000|base|(offset+jj);  //str r12, [rB, #offset]
+      }
+    }
+    if(branch)
+    {
+      MULTI_CALL(ERead);
+      MULTI_JUMP((multiCalls[ii].iAfter+move)|(thumb?1:0));
+      *branch=0x1a000000|(((u32)code-(u32)branch-8)>>2);
+      MULTI_JUMP((multiCalls[ii].iOriginal+move)|(thumb?1:0));
+    }
+    else
+    {
+      MULTI_CALL(EReadDma);
+      *code++=0xe49df004;                     //pop {pc}
+    }
+    if(multiCalls[ii].iStart) PatchMem(KArm9,s32(multiCalls[ii].iStart),0xe1a00000); //the transfer has been started
+    if(thumb)
+    {
+      const u32 blx=GenerateThumbBL(call,entry+(call&2)); //it counts from a multiple of 4
+      PatchMem(KArm9,-s32(multiCalls[ii].iCall),blx&0xffff);
+      PatchMem(KArm9,-s32(multiCalls[ii].iCall+2),(blx>>16)&0xeffe);
+    }
+    else PatchMem(KArm9,s32(multiCalls[ii].iCall),GenerateArmBL(call,entry,true));
+  }
+#undef MULTI_CALL
+#undef MULTI_JUMP
+}
+#endif
+
 void CPatcher::InitDMA4(void)
 {
   u32 clusterSize,clusterShift=0,sdhc=isSDHC()?0:9,clusterMask;
@@ -58,6 +283,10 @@ void CPatcher::InitDMA4(void)
     clusterSize>>=1;
     clusterShift++;
   }
+#if defined(_STORAGE_ezp)
+  NeedUncompressed();
+  const u32 multi=FindMulti(),dma4_bin_size=multi?::dma4_bin_size:MultiStart(); //the last part only if it can be used
+#endif
   memcpy((void*)iPatchDMA4Entry,dma4_bin,dma4_bin_size);
   iPatchDMA4Ptr=iPatchDMA4Entry+dma4_bin_size;
 #if defined(_STORAGE_ace3dsp)
@@ -122,6 +351,9 @@ void CPatcher::InitDMA4(void)
       iDmaFuncs.iCardId=ii;
     }
   }
+#if defined(_STORAGE_ezp)
+  if(multi) PatchMulti(iPatchDMA4Entry+MultiStart()+4);
+#endif
   iDmaFuncs.iFunc5=PatchRepatch9();
 }
 

@@ -162,4 +162,7 @@ func_6:
 	orr	r0, r0, r1, lsr#8
 	mov	r3, #2
 	b	func_2_direct
+.ifdef MULTI
+	.include	"multi.s"
+.endif
 .end

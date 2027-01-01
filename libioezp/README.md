@@ -29,7 +29,8 @@ could not write on this card. So this build is the only one without the place, a
 
 **More sectors in one request.** 4 at most, for reads and writes. A write of 8 leaves only the last 4, twice. A request for 1 sector
 takes 0.56 ms, for 4 sectors 0.64 ms, but they have to be fetched with one transfer of 2048 bytes: each fetch starts at the first
-sector again (8 8 8 8, not 8 9 10 11). Games start transfers of 512 bytes themselves, so there it is one sector for each request.
+sector again (8 8 8 8, not 8 9 10 11). Games ask
+for 512 bytes at a time, so Wood changes their loop to get up to 4 sectors, see `akloader/patches/include/ezp/multi.s`.
 
 **End of a write.** The next data must not be sent before the write has ended. The card has to be asked without pauses (every 0.3 ms is
 too seldom already), otherwise the end is missed and it takes much longer.
