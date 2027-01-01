@@ -25,6 +25,9 @@
 #include <elm.h>
 #include "../../share/flags.h"
 #include "msgdisplay.h"
+#if defined(_STORAGE_ncard)
+#include <ncard.h>
+#endif
 
 #define ArraySize(a) (sizeof(a)/sizeof(a[0]))
 
@@ -54,6 +57,17 @@ class CPatcher
     inline bool IsSoftResetOnly(void) {return CommonParam()==PATCH_SOFT_RESET;};
     inline u32 Language(void) {return ((iParam&PATCH_LANGUAGE_MASK)>>PATCH_LANGUAGE_SHIFT);}
     u32 SaveMask(void);
+#if defined(_STORAGE_ncard)
+  public:
+    static TNCardBanks iBanks; //for saves of 4 Mbit
+    static u32 iSlots[2]; //tables of the game, the second one only for games of more than 256 MB
+    static u32 iBanksEnd; //end of the memory for its code and the lists after it, or 0
+    static u32 iRtsSlot; //the same for the file of the in-game menu, 0: no menu
+    static bool StoreCode(const u32* aSectors); //before the card has no files: the code of the game where this menu will run
+    static bool CheckCode(void);  //after it: can the menu read it, otherwise it stays off
+    static u32 iMenuSlot; //table with the boot file and its first part there, for the way back to the menu
+    static u32 iMenuSum; //only for homebrew: sum of the programs in it
+#endif
   public:
     inline const char* FileName(void) {return iFileName;};
 #if defined(_STORAGE_ace3dsp)
@@ -74,6 +88,9 @@ class CPatcher
     inline u32 Hotkey(void) {return Hotkey(iParam);}
 #if defined(_STORAGE_ace3dsp)
     void PatchRts(void);
+#if defined(_STORAGE_ncard)
+    bool RtsCode(void);
+#endif
     bool OpenRts(u32& aSector);
 #endif
 #else
@@ -173,6 +190,12 @@ class CPatcher
     void PatchSDSave9(u32 aPatchMem,s32 aPatchCalls,u32 aPatchInstruction,TSave9Type aType);
     void PatchSDSave10(u32 aPatchMem,s32 aPatchCalls,u32 aPatchInstruction);
     void PatchSDSave_Copy(u32 aPatchMem);
+#if defined(_STORAGE_ncard)
+    void PatchBanks(void);
+    void PatchDual(u32 anEntry);
+    u32 MemoryEnd(u32 aStart);
+    u32 ResetTarget(u32 aUsual);
+#endif
     void PatchSDSave_MainFunc(u32 aPatchMem,u32 aPatchInstruction,u32* aCall,TOpType aType,bool aStyle);
     void PatchSDSave_MainFuncThumb(u32 aPatchMem,u32 aPatchInstruction,s32 aCall,TOpType aType,bool anOldStyle);
     void PatchSDSave_UnusedFunc(u32* aCall,u32 aFunc11,u32 aFunc12,u32 aFunc13,u32 aFunc14,u32 aFunc15);
@@ -279,6 +302,10 @@ class CPatcher
       KMemSoftReset=0x23fc000,
       KMemSoftResetITCM=0x1007c00,
       KMemDma=0x23fc800,
+#if defined(_STORAGE_ncard)
+      KMemResetSize=0x400,
+      KMemPokemon7=0x23fd000+KMemResetSize, //Pokemon games with 4 Mbit: the reset is before the code for arm7
+#endif
       KMemRts=0x23feb80, //save states, up to 0x23ff000
       KMemRtsLow=0x2003780, //the same for DSi enhanced games with code at 0x2000000, up to 0x2003c00
       KMemRtsSize=0x480,

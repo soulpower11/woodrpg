@@ -50,6 +50,7 @@ void sessionKeep(const SConfig* c)
   }
 }
 
+#ifndef CARD_READONLY
 // Timing of the card for data of the game, 0x40001a4. By CARD_ID, see KGameRomCtrl, KOrrHigh and KOrrLow in patches_da.cpp
 static const u32 timing[]={0xa1180000,0xa1416000,0xa1416000,0xa1446000,0xa1586000,0xa1416000,0xa1416000
 #ifdef CARD_PLAIN
@@ -80,28 +81,35 @@ u32 chipId(void)
   return id;
 }
 
+#else
+u32 chipId(void) {return 0;}
+#endif
+
 static void chipChange(u32 from,u32 to)
 {
   // It is somewhere in the variables of the game. A number like this can be there by chance too, but not often
   for(u32 write=0,count=0;write<2;++write)
     for(u32 a=0x2000000;a<0x2400000;a+=4)
     {
-      if(a==RTS_X) a+=RTS_X_SIZE;
+      if(a==RTS_X) a+=RTS_X_ALL;
       if(R32(a)!=from) continue;
       if(write) R32(a)=to; else if(++count>8) return;
     }
 }
 
-static bool inRam(u32 address) {return address-0x2000000<0x400000&&!(address&3)&&address-RTS_X>=RTS_X_SIZE;}
+static bool inRam(u32 address) {return address-0x2000000<0x400000&&!(address&3)&&address-RTS_X>=RTS_X_ALL;}
 
 // after it
 void sessionApply(const SConfig* c,u32 keepStart,u32 keepSize,u32 list,u32 sectors,u32 card,u32 chip)
 {
+#ifndef CARD_READONLY
   if(c->lastTarget) R32(c->lastTarget)=0xffffffff; //of other time
   // the next game takes the id from there as well
   const u32 id=now.h.chip;
   if(chip&&id&&chip!=id) chipChange(chip,id);
+#endif
   for(u32 ii=0;ii<4;++ii) BOOT_INFO(ii)=bootInfo[ii];
+#ifndef CARD_READONLY
   if(card!=CARD_ID&&card<TIMINGS&&timing[card]!=timing[CARD_ID])
   {
     // games can have the value in a variable
@@ -116,6 +124,7 @@ void sessionApply(const SConfig* c,u32 keepStart,u32 keepSize,u32 list,u32 secto
       if(replace(WORK,128,from,to)) writeSector(RTS_SWAP_SECTOR+ii,WORK);
     }
   }
+#endif
   if(found)
   {
     u32* p=(u32*)c->driver;
@@ -152,7 +161,7 @@ void sessionApply(const SConfig* c,u32 keepStart,u32 keepSize,u32 list,u32 secto
         // Some games move a part of their code when they start (Animal Crossing). The word before has to be the same too
         for(u32 a=0x2000004;a<0x2400000;a+=4)
         {
-          if(a==RTS_X) a+=RTS_X_SIZE;
+          if(a==RTS_X) a+=RTS_X_ALL;
           if(R32(a)==old[1]&&R32(a-4)==p[-1]) R32(a)=p[1];
         }
       }

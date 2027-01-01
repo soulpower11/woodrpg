@@ -1022,6 +1022,9 @@ void CPatcher::PatchRepatch(void)
 #endif
     PushRepatch9((u32*)iPatchDMA4Ptr,true);
   }
+#if defined(_STORAGE_ncard)
+  if(iBanksEnd&&iPatchDMA4Ptr+(iUsePatchData?4+CountRepatch9()*sizeof(TPatchInfo):0)>iBanksEnd) showMsgandWait(MSGID_LOADING,MSG_ERROR_SD_COLOR);
+#endif
   // always patch arm7 reset if we need pokemon linkage
   if(IsWiiLinkage()||(iUsePatchData?iPatchSize[KArm7]:(iPatchSize[KArm7]||iPatchSize[KArm9])))
   {

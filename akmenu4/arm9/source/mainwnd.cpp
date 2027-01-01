@@ -43,6 +43,9 @@
 #include "toolswnd.h"
 #include "gbaloader.h"
 #include "romlauncher.h"
+#if defined(_STORAGE_ncard)
+#include "ncardlauncher.h"
+#endif
 #include "openwithwnd.h"
 #include "sdidentify.h"
 #include "favorites.h"
@@ -630,6 +633,32 @@ void cMainWnd::launchSelected()
         }
         break;
 #endif
+#if defined(_STORAGE_ncard)
+      case ELaunchTooBig:
+        title="N-Card";
+        text="This game is bigger than 512 MB, or it has data up to the end of these 512 MB. It does not work on this card.";
+        break;
+      case ELaunchBigSave:
+        title="N-Card";
+        text="This game needs a save which is too big for this card.";
+        break;
+      case ELaunchNoBanks:
+        title="N-Card";
+        text="This game has a save of 4 Mbit. Its places in the card could not be prepared.";
+        break;
+      case ELaunchNotAligned:
+        title="N-Card";
+        text="The card can not read this file. Format the card with uDisk and copy the game again.";
+        break;
+      case ELaunchRestoreFail:
+        title="N-Card";
+        text="Could not copy the save to the card. Is it full? The save file was not changed.";
+        break;
+      case ELaunchCardError:
+        title="N-Card";
+        text="Could not prepare the card for this game. Please restart and try again. Code: "+NCardErrorCode();
+        break;
+#endif
       case ELaunchNoFreeSpace:
         title=LANG("no free space","title");
         text=LANG("no free space","text");
@@ -791,7 +820,10 @@ void cMainWnd::setParam(void)
   settingWnd.addSettingItem(LANG("patches","cheating system"),_values,gs().cheats);
   settingWnd.addSettingItem(LANG("patches","reset in game"),_values,gs().softreset);
   settingWnd.addSettingItem(LANG("patches","homebrew reset"),_values,gs().homebrewreset);
-#if defined(_STORAGE_ace3dsp)
+#if defined(_STORAGE_ncard)
+  settingWnd.addSettingItem(STATES_TEXT,_values,gs().gameMenu);
+  settingWnd.setNeeds(3,4,3,2);
+#elif defined(_STORAGE_ace3dsp)
   settingWnd.addSettingItem(LANG("patches","rts"),_values,gs().saveStates);
   settingWnd.setNeeds(3,4,3,2);
   settingWnd.addSettingItem(LANG("patches","dma"),_values,gs().dma);
@@ -816,6 +848,7 @@ void cMainWnd::setParam(void)
   _values.push_back("l-r-start");
   _values.push_back("l-r-\xe2\x86\x93");
   settingWnd.addSettingItem(LANG("in-game menu","open"),_values,igmBefore[EIgmMenu]);
+#if !defined(_STORAGE_ncard)
   _values.clear();
   _values.push_back("select-x");
   _values.push_back(off);
@@ -824,6 +857,7 @@ void cMainWnd::setParam(void)
   settingWnd.addSettingItem(LANG("help window","quick load"),_values,igmBefore[EIgmLoad]);
   _values[0]=LANG("switches","Enable");
   settingWnd.addSettingItem(LANG("in-game menu","ask"),_values,igmBefore[EIgmAsk]);
+#endif
 #else
   const size_t gbaTab=4;
 #endif
@@ -868,7 +902,13 @@ void cMainWnd::setParam(void)
   gs().askFavorites=0==settingWnd.getItemSelection(2,5);
 
   //page 4: patches
-#if defined(_STORAGE_ace3dsp)
+#if defined(_STORAGE_ncard)
+  gs().resetHotkey=settingWnd.getItemSelection(3,0);
+  gs().cheats=settingWnd.getItemSelection(3,1);
+  gs().softreset=settingWnd.getItemSelection(3,2);
+  gs().homebrewreset=settingWnd.getItemSelection(3,3);
+  gs().gameMenu=settingWnd.getItemSelection(3,4);
+#elif defined(_STORAGE_ace3dsp)
   gs().resetHotkey=settingWnd.getItemSelection(3,0);
   gs().cheats=settingWnd.getItemSelection(3,1);
   gs().softreset=settingWnd.getItemSelection(3,2);
@@ -891,7 +931,12 @@ void cMainWnd::setParam(void)
 
   //page 5: menu in the game
 #if defined(_STORAGE_ace3dsp)
+#if defined(_STORAGE_ncard)
+  memcpy(igm,igmBefore,sizeof(igm));
+  igm[EIgmMenu]=settingWnd.getItemSelection(4,0);
+#else
   for(u32 ii=0;ii<EIgmCount;++ii) igm[ii]=settingWnd.getItemSelection(4,ii);
+#endif
   if(memcmp(igm,igmBefore,sizeof(igm))) SetInGameSettings(igm);
 #endif
 
@@ -988,14 +1033,14 @@ bool cMainWnd::gameShortcut(u32 aKey)
       if(!info.isSoftReset()&&info.isStates()) // it needs the reset
       {
         info.setStates(0);
-        text+=settingText(LANG("patches","rts"),false);
+        text+=settingText(STATES_TEXT,false);
       }
 #endif
       break;
 #if defined(_STORAGE_ace3dsp)
     case cKeyMessage::UI_KEY_START:
       info.setStates(info.isStates()&&info.isSoftReset()?0:1);
-      text=settingText(LANG("patches","rts"),info.isStates());
+      text=settingText(STATES_TEXT,info.isStates());
       if(info.isStates()&&!info.isSoftReset())
       {
         info.setSoftReset(true);
@@ -1082,7 +1127,11 @@ void cMainWnd::onFolderChanged()
     else
 #endif
     if( dirShowName.substr( 0, 5 ) == SD_ROOT_0 )
+#if defined(_STORAGE_ncard)
+        dirShowName.replace( 0, 4, "Flash" );
+#else
         dirShowName.replace( 0, 4, "SD" );
+#endif
     else if( "favorites:/" != dirShowName && "slot2:/" == _mainList->getSelectedFullPath() )
     {
       u8 chk = 0;

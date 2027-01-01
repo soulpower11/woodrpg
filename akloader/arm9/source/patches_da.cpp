@@ -34,6 +34,10 @@
 #include "acemaps.h"
 #endif
 #include "sw_cw_ja_bin.h"
+#if defined(_STORAGE_ncard)
+#include "ncard_dual_bin.h"
+#include "dbgtool.h"
+#endif
 
 // how the game reads the card: 0xa1000000|high|low. High and low are operands of arm instruction "orr"
 #if defined(_STORAGE_dstt)
@@ -1057,3 +1061,87 @@ void CDsiPatcher::PatchFlashCardCheck3(void)
     PatchOverlay8(0x0203cf18,KDsiProtMe,0x0218d5c4,0x0218d5cc); //size 1024
   }
 }
+
+#if defined(_STORAGE_ncard)
+u32 CPatcher::iSlots[2]={0,0};
+u32 CPatcher::iMenuSlot=0;
+u32 CPatcher::iMenuSum=0;
+
+// Games have the memory of the driver for the card up to the code for arm7, or up to the code against protections (0x2003c00).
+// In games with two tables the reset is at the end of it
+u32 CPatcher::MemoryEnd(u32 aStart)
+{
+  const u32 end=(iPatchArm7Entry>aStart)?iPatchArm7Entry:0x2003c00;
+  return (iSlots[1]&&IsSoftReset())?(end-KMemResetSize):end;
+}
+
+// The usual place of the reset has other code in some games: PatchDual() and, for Pokemon games, PatchBanks()
+u32 CPatcher::ResetTarget(u32 aUsual)
+{
+  if(iSlots[1]) return MemoryEnd(iPatchDMA4Entry);
+  if(IsPokemonGame()&&iBanks.bank[0]) return KMemPokemon7-KMemResetSize;
+  return aUsual;
+}
+
+// First words of all places below: a new one has to be added here too
+static const TWordMask dualWords[]=
+{
+  {0xe59f3070,0xffffffff},{0xe59f3050,0xffffffff},{0xe92d4038,0xffffffff},{0x0a0ab4f0,0xffffffff},{0xe5c8e000,0xffffffff},
+  {0xe5c7500c,0xffffffff},
+};
+
+// Games of more than 256 MB: all functions which read the card first select the right table, see patches/ncard/dual.c. The places are the
+// same as in PatchDMA4(), but the game still reads by itself. anEntry: memory for the reset on other cards, 1 KB
+void CPatcher::PatchDual(u32 anEntry)
+{
+  enum {KMaxSize=0x400,KState=4}; //KState: place of "state" in dual_start.s, in words. The functions are before it
+  if(!iSlots[1]) return;
+  bool found=ncard_dual_bin_size<=KMaxSize;
+  for(const u32* ii=(const u32*)anEntry;found&&ii<(const u32*)(anEntry+KMaxSize);++ii) if(*ii) found=false; //something else is there
+  if(found)
+  {
+    NeedUncompressed();
+    memcpy((void*)anEntry,ncard_dual_bin,ncard_dual_bin_size);
+    memcpy((u32*)anEntry+KState,iSlots,sizeof(iSlots));
+    const u32 func2=anEntry,func6=anEntry+4,func3=anEntry+8,func4=anEntry+12;
+    u32 count=0;
+    const CWordFilter filter(dualWords,sizeof(dualWords)/sizeof(dualWords[0]));
+    const u32* const end=(const u32*)(__NDSHeader->arm9destination+UncompressedSize());
+    for(u32* ii=(u32*)filter.Find((const u32*)__NDSHeader->arm9destination,end);ii<end;ii=(u32*)filter.Find(ii+1,end))
+    {
+      u32 func=0;
+      if((*ii==0xe59f3070&&*(ii+1)==0xe5932000&&*(ii+2)==0xe2122102&&*(ii+3)==0x1afffffc)|| //ldr r3, =0x40001a4|xxx: ldr r2, [r3]|ands r2, r2, #0x80000000|bne xxx
+        (*ii==0xe59f3050&&*(ii+1)==0xe5932000&&*(ii+2)==0xe3120102&&*(ii+3)==0x1afffffc)) func=func2; //the same with tst
+      else if(*ii==0xe92d4038&&*(ii+1)==0xe1a00c00&&*(ii+2)==0xe1802421&&*(ii+3)==0xe1a03c01) func=func6; //stmfd sp!, {r3-r5,lr}|mov r0, r0, lsl#24|orr r2, r0, r1, lsr#8|mov r3, r1, lsl#24
+      else if(*ii==0x0a0ab4f0&&*(ii+1)==0x1c160600&&*(ii+2)==0x20024306) //thumb, the same function
+      {
+        PatchMem(KArm9,s32(ii),0x47104a00); //ldr r2, [pc]|bx r2
+        PatchMem(KArm9,s32(ii+1),func6);
+        ++count;
+      }
+      else if(*ii==0xe5c8e000&&*(ii+1)==0xe59f807c&&*(ii+2)==0xe5c8e000) //strb lr, [r8]|ldr r8, =xxx|strb lr, [r8]
+      {
+        PatchMem(KArm9,s32(ii),0xe28fe004); //adr lr, [pc, #4]
+        PatchMem(KArm9,s32(ii+1),0xe51ff004); //ldr pc, [pc, #-4]
+        PatchMem(KArm9,s32(ii+2),func4);
+      }
+      else if(*ii==0xe5c7500c&&*(ii+1)==0xe5c7500d&&*(ii+2)==0xe5c7500e&&*(ii+3)==0xe5873003) //strb r5, [r7,#0xc]|strb r5, [r7,#0xd]|strb r5, [r7,#0xe]|str r3, [r7,#3]
+      {
+        PatchMem(KArm9,s32(ii),0xe28f5004); //adr r5, [pc, #4]
+        PatchMem(KArm9,s32(ii+1),0xe51ff004); //ldr pc, [pc, #-4]
+        PatchMem(KArm9,s32(ii+2),func3);
+      }
+      if(func)
+      {
+        PatchMem(KArm9,s32(ii),0xe51ff004); //ldr pc, [pc, #-4]
+        PatchMem(KArm9,s32(ii+1),func);
+        ++count;
+      }
+    }
+    if(!count) found=false; //without it the game would get wrong data
+  }
+  if(found) return;
+  showMsg(MSGID_NOT_SUPPORTED,MSG_ERROR_MAP_COLOR); //it can not start, wrong data could get into the save
+  while(true) swiWaitForVBlank();
+}
+#endif

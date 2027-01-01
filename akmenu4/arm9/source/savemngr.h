@@ -113,6 +113,9 @@ enum DISPLAY_SAVE_TYPE
 // zero is global: settings of games which were saved before have no such bits
 #define SAVE_INFO_EX_STATES_OFF 0x00002000
 #define SAVE_INFO_EX_STATES_ON 0x00004000
+// N-Card: were for save states, not used now
+#define SAVE_INFO_EX_SLOTS_OFF 0x00008000
+#define SAVE_INFO_EX_SLOTS_ON 0x00010000
 
 typedef struct SAVE_INFO_EX_T
 {
@@ -142,7 +145,11 @@ typedef struct SAVE_INFO_EX_T
   bool isProtection(void) {return (flags2&SAVE_INFO_EX_PROTECTION)?true:false;};
   bool isLinkage(void) {return (flags2&SAVE_INFO_EX_LINKAGE)?true:false;};
   bool isSDSave(void) {return getState(SAVE_INFO_EX_SD_SAVE,SAVE_INFO_EX_GLOBAL_SD_SAVE,gs().sdsave,true);};
+#if defined(_STORAGE_ncard)
+  bool isStates(void) {return 2==getStates()?gs().gameMenu:(1==getStates());}; //only the in-game menu
+#else
   bool isStates(void) {return 2==getStates()?gs().saveStates:(1==getStates());};
+#endif
   void setSoftReset(bool value)
   {
     flags=(flags&~SAVE_INFO_EX_SOFT_RESET)|(value?SAVE_INFO_EX_SOFT_RESET:0);

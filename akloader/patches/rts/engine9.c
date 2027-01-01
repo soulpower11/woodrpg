@@ -322,6 +322,26 @@ static void vramAll(bool isSave,u32 banks)
   }
 }
 
+#ifdef CARD_READONLY
+// The game has code there, the stub brings it back. Two banks at the same time, and only the part of a picture: nothing else is changed
+enum {KBankWords=0x6000};
+static u32* bankStore(u32 bank) {return (u32*)(RTS_X+RTS_X_SIZE+(bank&1)*(KBankWords*4));}
+static void vramToFile(u32 bank)
+{
+  VRAM(bank)=0x80;
+  if(saved&(1<<bank)) return;
+  copy(bankStore(bank),(const u32*)(0x6800000+bank*0x20000),KBankWords);
+  saved|=1<<bank;
+}
+
+static void vramFromFile(u32 bank)
+{
+  VRAM(bank)=0x80;
+  copy((u32*)(0x6800000+bank*0x20000),bankStore(bank),KBankWords);
+  VRAM(bank)=share.regs9.vram[bank];
+  saved&=~(1<<bank);
+}
+#else
 static void vramToFile(u32 bank)
 {
   if(saved&(1<<bank)) return;
@@ -337,6 +357,7 @@ static void vramFromFile(u32 bank)
   VRAM(bank)=share.regs9.vram[bank];
   saved&=~(1<<bank);
 }
+#endif
 
 // Bank for a picture of the main screen, which does not change this picture. Something is missing in it when the
 // main screen needs all four: sprites if possible.
@@ -367,6 +388,22 @@ static void takePicture(void)
   while((R32(0x4000064)&0x80000000)&&frames<4) {waitFrames(1);++frames;}
   const bool ok=!(R32(0x4000064)&0x80000000);
   R32(0x4000064)=0;
+#ifdef CARD_READONLY
+  // It goes to bank D and stays there for the upper screen, nothing is written
+  R32(0x4000000)=0;R32(0x4001000)=0;
+  if(bank<3)
+  {
+    const u32* p=(const u32*)(0x6800000+bank*0x20000);
+    u32* const d=(u32*)0x6860000;
+    VRAM(3)=0x80;
+    if(bank==1) copy(bankStore(0),d,KBankWords); //the other one is in use
+    else vramToFile(3);
+    copy(d,p,0x6000);
+    if(bank<2) vramFromFile(bank);
+    if(bank==1) {copy(bankStore(1),bankStore(0),KBankWords);saved|=8;}
+  }
+  now.h.picture=ok;
+#else
   if(ok)
   {
     const u16* p=(const u16*)(0x6800000+bank*0x20000);
@@ -392,6 +429,7 @@ static void takePicture(void)
   }
   flush();
   if(bank<2) vramFromFile(bank); //C and D are for the menu now
+#endif
 }
 
 void waitFrames(u32 count)
@@ -528,7 +566,11 @@ static void screensStart(void)
   R32(0x4000000)=0;R32(0x4001000)=0;
   vramToFile(2);vramToFile(3);
   flush();
+#ifdef CARD_READONLY
+  for(u32 ii=0;ii<KBankWords;++ii) {((u32*)0x6840000)[ii]=0;if(!now.h.picture) ((u32*)0x6860000)[ii]=0;} //the picture stays
+#else
   for(u32 ii=0;ii<0x20000/4;++ii) {((u32*)0x6840000)[ii]=0;((u32*)0x6860000)[ii]=0;}
+#endif
   VRAM(2)=0x80;
   VRAM(8)=0x80; //can be at the same place as D, both would be changed
   VRAM(3)=0x84; //sprites of sub engine
@@ -910,7 +952,7 @@ void main9(u32 action,SConfig* c,u32* frame)
   const u32 held=c->held,wait=stopped(held);
   c->held=0; //is a part of the state
   shift=c->shift;left=0;saved=0;
-#ifdef CARD_SHIFT
+#if defined(CARD_SHIFT)&&!defined(CARD_READONLY)
   cardShift=shift;shift=CARD_SHIFT(shift);
 #endif
   // most of DSi enhanced games start at 0x2004000, the loader is before them
@@ -924,11 +966,22 @@ void main9(u32 action,SConfig* c,u32* frame)
   // the code of reset is in itcm if the game uses the start of this memory, see SoftResetTarget in the loader
   if((u32)c>=0x2000000&&c->back<0x2000000) {keepStart+=0x800;keepSize-=0x800;}
   INDEX.runs=1;INDEX.run[0].file=0;INDEX.run[0].card=c->start;
+#ifndef CARD_READONLY
   readSector(0,index9.sector);
+#endif
   readSector(RTS_THEME_SECTOR,themeSector.sector);
   readSector(RTS_INFO_SECTOR,infoSector.sector);
+#ifdef CARD_READONLY
+  clear(settingsSector.sector,128);
+  for(u32 ii=0;ii<3;++ii) if(keysMenu[ii]==c->keyMenu) settings.menu=ii;
+#else
   readCard(info.settingsCard,settingsSector.sector);
+#endif
+#ifdef CARD_READONLY
+  saveMap.map.sectors=0;
+#else
   if(info.saves) readSector(RTS_SAVE_SECTOR,saveMap.sector); else saveMap.map.sectors=0;
+#endif
   flush();
 
   // arm7 waits in its handler. The offset is from the place where its code adds it to pc
@@ -1005,12 +1058,16 @@ void main9(u32 action,SConfig* c,u32* frame)
   if(loaded) timersLoad(r->io);
   if(what==MENU_EXIT||what==MENU_SAVE_EXIT||what==MENU_RESTART)
   {
+#ifdef CARD_READONLY
+    if(what==MENU_RESTART) {R32(RTS_RESTART)=RTS_MAGIC;R32(RTS_RESTART+4)=~RTS_MAGIC;} //without cache there
+#else
     if(what==MENU_RESTART)
     {
       settings.restart=1;
       writeCard(info.settingsCard,settingsSector.sector);
       flush();
     }
+#endif
     if(R16(0x4000304)&8) {gxEnd();R32(0x4000540)=0;waitFrames(2);} //reset starts only without polygons
     frame[0]=c->keyReset; //the code after the stub takes it for the keys
   }

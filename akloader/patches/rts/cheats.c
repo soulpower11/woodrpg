@@ -25,12 +25,21 @@ static u32 pageSector;
 #define page (driver+128) //free in the menu, the first half is for cheatsUndo
 static u32 count;
 
+#ifdef CARD_READONLY
+// The data is in the table of the game, and nothing can be written. What is on is after the table of cheats, at the end of its memory:
+// count and places, backwards. So the choice is there until the game ends
+#define CHOICE_MAGIC 0x43484f49
+#undef readCard
+#define readCard(s,p) readSector(RTS_CHEAT_DATA+(s)-((info.cheatStart>>9)&~31),p)
+static u32 place(u32 sector) {return sector;}
+#else
 static u32 place(u32 sector) //of usrcheat.dat on the card
 {
   u32 ii=map.c.runs;
   while(--ii&&sector<map.c.run[ii].file) ;
   return map.c.run[ii].card+sector-map.c.run[ii].file;
 }
+#endif
 
 static u32 byte(u32 pos)
 {
@@ -124,6 +133,35 @@ static void draw(s32 top,s32 on)
   }
 }
 
+#ifdef CARD_READONLY
+static const SConfig* config;
+static void choiceRead(const SConfig* c)
+{
+  const u32* list=(const u32*)c->cheatsEnd;
+  if(list[-1]!=CHOICE_MAGIC) return;
+  for(u32 ii=0;ii<count;++ii)
+  {
+    if(WORK[ii]&F_FOLDER) continue;
+    WORK[ii]&=~F_ON;
+    for(u32 jj=0;jj<list[-2];++jj) if(list[-3-(s32)jj]==POS(WORK[ii])) WORK[ii]|=F_ON;
+  }
+}
+
+// The code is not there now, the stub brings it back and then puts the changes there. True: the address is in it
+static bool undoCode(u32 a,const SRtsUndo* u,u32 width)
+{
+  if(a<RTS_X||a>=RTS_X+RTS_X_ALL) return false;
+  SChanges* c=config->changes;
+  for(u32 ii=0;ii<c->count;++ii)
+  {
+    if(c->word[ii].address!=(a&~3)) continue;
+    const u32 move=(a&3)*8,mask=(width==0?~0u:width==2?0xffff:0xff)<<move;
+    if(!((c->word[ii].value^(u->value<<move))&mask)) c->word[ii].value=(c->word[ii].value&~mask)|((u->original<<move)&mask);
+  }
+  return true;
+}
+#endif
+
 typedef union {SRtsUndo undo[RTS_UNDO_IN_SECTOR];u32 sector[128];} UUndo;
 
 // Puts the original code back where cheats that are off have changed it. fromList: selection of the list is written first
@@ -153,7 +191,11 @@ void cheatsUndo(bool fromList)
       }
       if(!was) continue;
       const u32 a=u->address&0x0fffffff,width=(u->address>>28)&3;
+#ifdef CARD_READONLY
+      if((u->pos&RTS_UNDO_ON)||undoCode(a,u,width)) continue;
+#else
       if((u->pos&RTS_UNDO_ON)||(a>=RTS_X&&a<RTS_X+RTS_X_SIZE)) continue;
+#endif
       if((u->address&RTS_UNDO_CHECK)&&R32((a&~3)+8)!=u->check) continue;
       if(width==0) {if(R32(a)==u->value) R32(a)=u->original;}
       else if(width==2) {if(R16(a)==u->value) R16(a)=u->original;}
@@ -203,6 +245,9 @@ static void showNote(s32 ii)
 
 static void writeSelection(void)
 {
+#ifdef CARD_READONLY
+  return;
+#endif
   for(u32 ii=0;ii<count;++ii)
   {
     if(!(WORK[ii]&F_CHANGED)) continue;
@@ -223,6 +268,12 @@ static bool makeTable(const SConfig* c)
   static const u32 types[]={0xe0833004,0xe1833004,0xe0033004,0xe0233004,0xe1a03413,0xe1a03433,0xe1a03733,0xe1a03533,0xe0030493};
   u32* to=(u32*)c->cheats;
   u32* end=(u32*)c->cheatsEnd-2;
+#ifdef CARD_READONLY
+  u32* const list=(u32*)c->cheatsEnd;
+  u32 chosen=0;
+  end-=2;
+  list[-1]=0;
+#endif
   bool res=true;
   for(u32 ii=0;ii<count;++ii)
   {
@@ -230,7 +281,13 @@ static bool makeTable(const SConfig* c)
     u32 pos=align(skip(skip(POS(WORK[ii])+4))),lines=word(pos)>>1,type=0,left=0;
     bool custom=false;
     pos+=4;
+#ifdef CARD_READONLY
+    if(to+lines*2>=end) {res=false;continue;}
+    --end;
+    list[-3-(s32)chosen++]=POS(WORK[ii]);
+#else
     if(to+lines*2>end) {res=false;continue;}
+#endif
     for(;lines;--lines,pos+=8)
     {
       u32 code=word(pos);
@@ -249,6 +306,9 @@ static bool makeTable(const SConfig* c)
     }
   }
   *to++=0xcf000000;*to=0;
+#ifdef CARD_READONLY
+  list[-2]=chosen;list[-1]=CHOICE_MAGIC;
+#endif
   return res;
 }
 
@@ -257,13 +317,20 @@ u32 cheatsOpen(SConfig* c)
   static SButton b[]={{"\5 Deselect all",KEY_L,true},{"\4 Info",KEY_Y},{"\3 OK",KEY_X},{"\2 Cancel",KEY_B}};
   if(!info.cheatSize&&info.cheatStart==RTS_CHEATS_OFF) return 2;
   if(!info.cheatSize||!c->cheats) return 1;
+#ifdef CARD_READONLY
+  config=c;
+#else
   readSector(RTS_CHEAT_SECTOR,map.sector);
   if(!map.c.runs) return 1;
+#endif
   pageSector=~0u;
   window(0,7,256,178,"Cheats",false);
   text(8,28,"Reading...",theme.formText,256);
   parse();
   if(!count) return 1;
+#ifdef CARD_READONLY
+  choiceRead(c);
+#endif
   for(u32 ii=0;ii<count;++ii) if((WORK[ii]&(F_ON|F_FOLDER))==F_ON) WORK[ii]|=F_WAS;
   s32 top=0,on=0;
   bool again=true; //whole window

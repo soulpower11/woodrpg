@@ -9,6 +9,11 @@
 */
 	.cpu	arm946e-s
 	.section .head,"ax"
+	.ifdef	NCARD
+	.equ	HOLD, 5			@ the same in stub.c
+	.else
+	.equ	HOLD, 8
+	.endif
 	.arm
 start:
 	stmfd	sp!, {r3, r4}
@@ -18,9 +23,14 @@ start:
 	cmpne	r0, r4
 	ldrne	r3, [r1, #8]
 	cmpne	r0, r3
+	.ifdef	NCARD
+	ldrne	r3, [r1]		@ the menu also opens while an arrow is held, a player can be on the way
+	orrne	r4, r0, #0xf0
+	cmpne	r4, r3
+	.endif
 	beq	1f
 	ldr	r3, [r1, #12]		@ time the keys are held
-	cmp	r3, #8			@ long enough: the game was busy, the next free moment is used
+	cmp	r3, #HOLD		@ long enough: the game was busy, the next free moment is used
 	movlo	r3, #0
 	strlo	r3, [r1, #12]
 	cmphs	r3, r3
@@ -34,7 +44,7 @@ start:
 config:
 	.word	0xefc0de26		@ keys: menu
 	.word	0xefc0de22		@ save
-	.word	0xefc0de23		@ load
+	.word	0xefc0de23		@ load. N-Card: table of the game, it is never the same as keys
 	.word	0			@ time the keys are held
 fileStart:
 	.word	0xefc0de24		@ sector of the state file
@@ -53,6 +63,10 @@ sdShift:
 	.word	0xefc0de2a, 0xefc0de2b, 0xefc0de2c, 0xefc0de2d
 back:
 	.word	0xefc0de21
+	.ifdef	NCARD
+	.word	0			@ sum of the code, see StoreCode() in the loader
+	.word	0xefc0de2e, 0xefc0de2f	@ memory for changes in it, and how many
+	.endif
 
 @ The engine goes here in the end: r0 - config, r1 - frame. After a load the frame is of the time of the save
 finish:
@@ -101,4 +115,4 @@ arm7back:
 	sub	r1, r1, #13		@ start of the handler, thumb
 	bx	r1
 engine7:
-	.word	0x2200004
+	.word	RTS_X+4

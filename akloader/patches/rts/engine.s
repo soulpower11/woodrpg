@@ -111,7 +111,7 @@ engine9:
 	mcr	p15, 0, r4, c2, c0, 1
 	mov	r4, #0x3f
 	mcr	p15, 0, r4, c6, c0, 0	@ everything
-	ldr	r4, =0x220001f
+	ldr	r4, =RTS_X+0x1f
 	mcr	p15, 0, r4, c6, c1, 0	@ engine, 64K
 	ldr	r4, =0x33333333
 	mcr	p15, 0, r4, c5, c0, 2

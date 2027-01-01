@@ -157,7 +157,7 @@ void CAceMap::Apply(u32* aStart,u32* aEnd) const
   }
 }
 
-#if !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp) && !defined(_STORAGE_dspico) && !defined(_STORAGE_edge) && !defined(_STORAGE_r4ds) && !defined(_STORAGE_ak2) //kernel is not encrypted there, original R4 reads it in another way
+#if !defined(_STORAGE_dstt) && !defined(_STORAGE_ezp) && !defined(_STORAGE_dspico) && !defined(_STORAGE_edge) && !defined(_STORAGE_r4ds) && !defined(_STORAGE_ak2) && !defined(_STORAGE_ncard) //kernel is not encrypted there, original R4 reads it in another way
 static void aceCommand(u8* aCommand,u8 anId,u32 aValue)
 {
   aCommand[7]=anId;

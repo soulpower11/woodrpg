@@ -29,7 +29,13 @@ enum TLaunchResult
   ELaunchSlowSD,
   ELaunchNoFreeSpace,
   ELaunchFragmented, //save file is in too many pieces
-  ELaunchCancelled
+  ELaunchCancelled,
+  // N-Card
+  ELaunchTooBig,     //more than 512 MB
+  ELaunchBigSave,    //more than 16 Mbit, or no place for it
+  ELaunchNoBanks,    //4 Mbit, but the card has no places for it
+  ELaunchNotAligned, //parts of the file are not where the card can read them
+  ELaunchCardError
 };
 
 TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aMenu);

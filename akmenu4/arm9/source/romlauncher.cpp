@@ -34,6 +34,9 @@
 #include "savefiles.h"
 #include "../../../akloader/patches/rts/rts.h"
 #endif
+#if defined(_STORAGE_ncard)
+#include "ncardlauncher.h"
+#endif
 #include <fcntl.h>
 #include <unistd.h>
 #endif
@@ -214,6 +217,9 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
 #if defined(_STORAGE_r4) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
   std::string saveName;
 #endif
+#if defined(_STORAGE_ncard)
+  SAVE_TYPE ncardSave=ST_NOSAVE;
+#endif
   if(!aRomInfo.isHomebrew())
   {
     u32 gameCode;
@@ -245,7 +251,7 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
 #endif
       {
         flags|=PATCH_DMA;
-#if defined(_STORAGE_ace3dsp)
+#if defined(_STORAGE_ace3dsp) && !defined(_STORAGE_ncard)
         if(!dma) flags|=PATCH_NO_DMA; // the driver still needs the rest
 #endif
       }
@@ -290,6 +296,15 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
 #if defined(_STORAGE_r4) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
     saveName=cSaveManager::generateSaveName(aFullPath,aRomInfo.saveInfo().getSlot());
 #endif
+#if defined(_STORAGE_ncard)
+    // the save is in the memory of the card while the game runs, not in the file
+    if(isBigSave) return ELaunchBigSave;
+    ncardSave=PrefillGame(gameCode);
+    if(ST_UNKNOWN==ncardSave) ncardSave=(SAVE_TYPE)aRomInfo.saveInfo().saveType;
+    const TLaunchResult check=NCardCheck(aFullPath,saveName,ncardSave);
+    if(ELaunchRomOk!=check) return check;
+    saveManager().saveLastInfo(aFullPath);
+#else
 #if defined(_STORAGE_ace3dsp)
     if(StatesOn(aFullPath,aRomInfo)) WriteStateBackup(aFullPath,saveName); //before the save gets the date of today
     if(cSaveManager::TooManyPieces(saveName)) ReplaceFile(saveName,saveName); //the copy comes in one piece
@@ -393,6 +408,7 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
     }
     if(badGame&&ID_YES!=akui::messageBox(NULL,"Fragmented file","This game is in too many pieces on the card and may not start. To fix it, move it to a PC and copy it back.\nStart anyway?",MB_YES|MB_NO)) return ELaunchCancelled;
 #endif
+#endif //_STORAGE_ncard
     __NDSHeader->cardControl13=0x00406000|speed;
     //3in1 support
     if(gameCode==0x4a524255||gameCode==0x50524255)
@@ -428,7 +444,9 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
       }
     }
     if(aRomInfo.saveInfo().isSoftReset()) flags|=PATCH_SOFT_RESET|((gs().resetHotkey<<PATCH_HOTKEY_SHIFT)&PATCH_HOTKEY_MASK);
-#if defined(_STORAGE_ace3dsp)
+#if defined(_STORAGE_ncard)
+    if(StatesOn(aFullPath,aRomInfo)) flags|=PATCH_RTS; //only the in-game menu
+#elif defined(_STORAGE_ace3dsp)
     if(StatesOn(aFullPath,aRomInfo))
     {
       const bool cheats=flags&PATCH_CHEATS; //without them the in-game menu tells if they are only turned off
@@ -467,6 +485,16 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
 #if defined(_STORAGE_rpg)
   loadRom(aFullPath,flags,cheatOffset,cheatSize);
 #elif defined(_STORAGE_r4) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
+#if defined(_STORAGE_ncard)
+  if(!aRomInfo.isHomebrew())
+  {
+    const TLaunchResult ready=NCardPrepare(aFullPath,saveName,ncardSave,flags&PATCH_SOFT_RESET,flags&PATCH_RTS,
+      cheatSize?cheatOffset:(!aRomInfo.saveInfo().isCheat()&&cCheatWnd::hasCheats(aFullPath))?RTS_CHEATS_OFF:0,cheatSize);
+    if(ELaunchRomOk!=ready) return ready;
+    flags|=(NCardMenuKey()<<PATCH_MENUKEY_SHIFT)&PATCH_MENUKEY_MASK;
+  }
+  else NCardHomebrew();
+#endif
   loadRom(aFullPath,saveName,flags,cheatOffset,cheatSize);
 #endif
   return ELaunchRomOk;
@@ -488,6 +516,9 @@ bool openWith(const std::string& aProgram,const std::string& aFile)
 #if defined(_STORAGE_rpg)
   return false; //loader has no place for arguments
 #else
+#if defined(_STORAGE_ncard)
+  NCardHomebrew();
+#endif
   //homebrew has no save file, loader takes argument from its place
   return loadRom(aProgram,aFile,gs().homebrewreset?(PATCH_SOFT_RESET|((gs().resetHotkey<<PATCH_HOTKEY_SHIFT)&PATCH_HOTKEY_MASK)):0,0,0);
 #endif

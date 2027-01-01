@@ -3,11 +3,11 @@
 #   ttmenu (original DSTT), scfw (SuperCard DSONE SDHC, DSONEi), ezp (EZ-Flash Parallel)
 #   dspico (DSpico), ex4ds (EX4DS), edge (EDGE), cyclods (CycloDS Evolution)
 #   ak2 (Acekard 2 / 2.1 / 2i), r4ids (r4ids.cn), ak2clone (R4iTT and others with BL2CK OS)
-#   amaze3ds (Amaze3DS), edgei (EDGEi), r4dspro (r4dspro.com), r4sdhc (r4sdhc.com, ndslr4.com), r4dsl (r4dsl.net), r4-dsl (r4-dsl.net) or n5 (dsn5.com)
+#   amaze3ds (Amaze3DS), edgei (EDGEi), r4dspro (r4dspro.com), r4sdhc (r4sdhc.com, ndslr4.com), r4dsl (r4dsl.net), r4-dsl (r4-dsl.net), n5 (dsn5.com), ncard (N-Card, DSLinker), ncardtest (the same, only reads) or ncarddual (the same, test of big games)
 # loader: only the game loader, for other menus such as Pico Launcher (see woodloader/README.md). Result: out-loader-<card>/
 # Builds the game loader (arm-none-eabi-gcc, newlib), the menu (BlocksDS) and folder __rpg.
 # BLOCKSDS and WONDERFUL_TOOLCHAIN may be set. bdftopcf is needed for the fonts.
-# Result: out/ (or out-gateway/, out-r4/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/, out-edge/, out-cyclods/, out-ex4ds/, out-ak2/, out-r4ids/, out-ak2clone/, out-amaze3ds/, out-edgei/, out-r4dspro/, out-r4sdhc/, out-r4dsl/, out-r4-dsl/, out-n5/) with the kernel files and __rpg, ready for the memory card
+# Result: out/ (or out-gateway/, out-r4/, out-dstt/, out-ttmenu/, out-scfw/, out-ezp/, out-dspico/, out-edge/, out-cyclods/, out-ex4ds/, out-ak2/, out-r4ids/, out-ak2clone/, out-amaze3ds/, out-edgei/, out-r4dspro/, out-r4sdhc/, out-r4dsl/, out-r4-dsl/, out-n5/, out-ncard/) with the kernel files and __rpg, ready for the memory card
 set -e
 cd "$(dirname "$0")"; P=$PWD; CARD=${1:-ace3dsp}; KERNEL= PLAIN=
 case $CARD in
@@ -29,16 +29,21 @@ case $CARD in
   amaze3ds) OUT=out-amaze3ds; BUILD=build-amaze3ds; FILES=_DS_MENU.DAT; CARD=ak2; KERNEL=amaze3ds;; # like ak2, other start address
   edgei) OUT=out-edgei; BUILD=build-edgei; FILES=DSEDGEI.DAT; CARD=ak2; KERNEL=edgei;; # like ak2, other boot file
   r4dspro) OUT=out-r4dspro; BUILD=build-r4dspro; FILES=_DS_MENU.DAT; CARD=ak2; KERNEL=r4dspro;; # like ak2, but writes of many sectors break the file system
+  ncard) OUT=out-ncard; BUILD=build-ncard; FILES=xmenu.dat;; # N-Card, DSLinker and other clones
+  ncardtest) OUT=out-ncard-test; BUILD=build-ncard-test; FILES=xmenu.dat; CARD=ncard; KERNEL=ncardtest;; # only reads, for a first test on a card
+  ncarddual) OUT=out-ncard-dual; BUILD=build-ncard-dual; FILES=xmenu.dat; CARD=ncard; KERNEL=ncarddual;; # test of games of more than 256 MB, only writes the tables
   dspico) OUT=out-dspico; BUILD=build-dspico; FILES=_picoboot.nds;;
   edge) OUT=out-edge; BUILD=build-edge; FILES=WOOD.NDS;; # started from the menu of the card
   cyclods) OUT=out-cyclods; BUILD=build-cyclods; FILES=WOOD.NDS; CARD=edge; KERNEL=cyclods;; # CycloDS Evolution: hardware of EDGE, other commands
   *) echo "unknown card: $CARD"; exit 1;;
 esac
-export DEVKITARM=$P/compat DEVKITPRO=$P/compat LIBUNDS=$P/libunds LIBELM=$P/libelm LIBIOACE3DSP=$P/libioace3dsp LIBIODSTT=$P/libiodstt LIBIOEZP=$P/libioezp LIBIODSPICO=$P/libiodspico LIBIOEDGE=$P/libioedge LIBIOR4=$P/libior4 LIBIOAK2=$P/libioak2 STORAGE=$CARD KERNEL PLAIN
+export DEVKITARM=$P/compat DEVKITPRO=$P/compat LIBUNDS=$P/libunds LIBELM=$P/libelm LIBIOACE3DSP=$P/libioace3dsp LIBIODSTT=$P/libiodstt LIBIOEZP=$P/libioezp LIBIODSPICO=$P/libiodspico LIBIOEDGE=$P/libioedge LIBIONCARD=$P/libioncard LIBIOR4=$P/libior4 LIBIOAK2=$P/libioak2 STORAGE=$CARD KERNEL PLAIN
 sh compat/setup.sh
 [ $CARD = r4ds ] && IO=r4 || IO=$CARD
 # driver is not the same for r4dspro
 [ $CARD = ak2 ] && rm -rf libioak2/build libioak2/lib dldi/ak2_sd/build dldi/ak2_sd/game.dldi
+# the same for the test of ncard
+[ $CARD = ncard ] && rm -rf libioncard/build libioncard/lib dldi/ncard_sd/build dldi/ncard_sd/game.dldi
 [ $CARD = edge ] && rm -rf libioedge/build libioedge/lib dldi/edge_sd/build dldi/edge_sd/game.dldi # the same for cyclods
 [ $CARD = r4ds ] && rm -rf libior4/build libior4/lib dldi/r4sdhc_sd/build dldi/r4sdhc_sd/game.dldi # the same for r4-dsl
 for d in libunds libelm libio$IO; do make -s -C $d; done

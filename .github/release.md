@@ -17,6 +17,7 @@ Download the zip for your card. **A file for another card can damage yours**, so
 | Original R4 (the first one, memory cards up to 2 GB) | `Wood_1.66.3_R4.zip` | Yes, very few games |
 | R4 SDHC (r4sdhc.com, ndslr4.com) | `Wood_1.66.3_R4SDHC.zip` | Yes, few games |
 | N5 (dsn5.com) | `Wood_1.66.3_N5.zip` | Yes, few games |
+| N-Card, Ultra N-Card, DSLinker, DS Fire Link, K6, NeoFlash MK5 | `Wood_1.66.3_N-Card.zip` | Only DSLinker |
 | r4-dsl.net | `Wood_1.66.3_r4-dsl.net.zip` | Yes |
 | r4dsl.net | `Wood_1.66.3_r4dsl.net.zip` | Yes, one game |
 | EX4DS | `Wood_1.66.3_EX4DS.zip` | **No** |
@@ -38,6 +39,7 @@ Back up your saves and old kernel files first, then copy everything in the zip t
 - **DSpico**: keep the folder `_pico`. The card needs `picoLoader7.bin` and `picoLoader9.bin` in it to start (`Pico_Loader_DSPICO.zip` of [Pico Loader](https://github.com/LNH-team/pico-loader/releases))
 - **EDGE**: keep `EDGE.DAT` and its folders, and start `WOOD.NDS` from the menu of the card. An SDHC memory card is better: save states are slow with 2 GB or less. The menu makes a `.sav` file for `WOOD.NDS`, ignore it
 - **CycloDS Evolution**: keep the files of the card, and start `WOOD.NDS` from its menu. To start Wood when the console is switched on, name it `autoload.nds`. An SDHC memory card is better: save states are slow with 2 GB or less
+- **N-Card, DSLinker and their clones**: the files are in the flash memory of the card. uDisk 1.45 has to be on it, it starts `xmenu.dat`. Make a backup of the whole card with [nrioTool](https://github.com/ApacheThunder/nrioTool) first, and keep the old `xmenu.dat`. There are no save states yet
 - **R4 SDHC, N5, r4dsl.net, r4-dsl.net**
   - Copy every file of the zip, also over the stock ones. The program for the controller of the card is in them
   - Keep a copy of the old files. With them on the memory card the stock kernel is back, nothing is written to the card itself
@@ -78,7 +80,7 @@ The in-game menu (L+R+Select) and save states (Select+X saves, Select+Y loads) a
 All changes, also of older versions: [CHANGELOG.md](https://github.com/soulpower11/woodrpg/blob/v1.66.3/CHANGELOG.md)
 
 ## Credits
-yellow wood goblin and the others who made Wood R.P.G., LNH team, lifehackerhansol, DS-Homebrew, Gericom, Chishm and WinterMute. Details: [README](https://github.com/soulpower11/woodrpg/blob/v1.66.3/README.md#credits)
+yellow wood goblin and the others who made Wood R.P.G., LNH team, lifehackerhansol, DS-Homebrew, Apache Thunder, nextcode4u, Gericom, Chishm and WinterMute. Details: [README](https://github.com/soulpower11/woodrpg/blob/v1.66.3/README.md#credits)
 
 ## AI notice
 Most of the changes since Wood R.P.G. 1.25 were written by an AI (Claude by Anthropic), directed and tested by soulpower11. There can be mistakes, so please report problems.

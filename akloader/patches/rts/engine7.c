@@ -154,7 +154,7 @@ static u32 position(u32 from,u32 all) //of time 0 in a loop which starts at that
   return all-rest;
 }
 
-static bool inMemory(u32 address,u32 size) {return address>=0x2004000&&address+size<=0x23fc000&&(address+size<=RTS_X||address>=RTS_X+RTS_X_SIZE);}
+static bool inMemory(u32 address,u32 size) {return address>=0x2004000&&address+size<=0x23fc000&&(address+size<=RTS_X||address>=RTS_X+RTS_X_ALL);}
 
 static SLoop* loopAdd(u32 ch)
 {

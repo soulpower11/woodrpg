@@ -29,7 +29,7 @@ bool shutdown(void);
 // A program which starts Wood can put its driver into the place for it (dldi), the menu uses it then. So the menu works on a card with other
 // hardware too (CycloDS iEvolution). Without it the driver of Wood is used, and always for games: a dldi driver can not be put into a game
 // Exception: the build for EZ-Flash Parallel has no such place (Makefile, pack.py). The start program in the chip of this card would fill it
-// with a driver which can only read, see libioezp/README.md
+// with a driver which can only read, see libioezp/README.md. N-Card has none too: only the driver of Wood protects the start of the card
 static const DLDI_INTERFACE* added(void) {return (const DLDI_INTERFACE*)io_dldi_data;}
 static bool own=true;
 
@@ -247,6 +247,9 @@ static struct
 {
   u32 fatStart,dataStart,perCluster,cached;
   bool fat32,ready;
+#if defined(_STORAGE_ncard)
+  bool fat12;
+#endif
   ALIGN(4) u8 sector[512];
 } volume;
 
@@ -272,6 +275,10 @@ static bool readVolume(void)
   volume.perCluster=data[13];
   volume.fatStart=start+reserved;
   volume.dataStart=volume.fatStart+fats*fatSize+(root*32+511)/512;
+#if defined(_STORAGE_ncard) //uDisk makes big clusters, so there are not many
+  const u32 total=get16(data+19)?get16(data+19):get32(data+32);
+  volume.fat12=!volume.fat32&&(total-(volume.dataStart-start))/volume.perCluster<4085;
+#endif
   volume.cached=0xffffffff;
   volume.ready=true;
   return true;
@@ -294,6 +301,24 @@ uint32_t ELM_GetFAT(int fildes,uint32_t cluster,uint32_t* sector)
     cluster=st.st_ino; //first cluster
     volume.cached=0xffffffff; //table could have been changed since last file
   }
+#if defined(_STORAGE_ncard)
+  else if(volume.fat12)
+  {
+    u32 value=0;
+    for(u32 ii=0;ii<2;++ii) //12 bits, can be in two sectors
+    {
+      const u32 position=cluster+cluster/2+ii,fatSector=volume.fatStart+position/512;
+      if(volume.cached!=fatSector)
+      {
+        if(!cardReadSectors(fatSector,1,volume.sector)) return 0;
+        volume.cached=fatSector;
+      }
+      value|=volume.sector[position%512]<<(8*ii);
+    }
+    cluster=(cluster&1)?(value>>4):(value&0xfff);
+    if(cluster>=0xff8) return 0;
+  }
+#endif
   else
   {
     const u32 entry=volume.fat32?4:2,position=cluster*entry,fatSector=volume.fatStart+position/512;

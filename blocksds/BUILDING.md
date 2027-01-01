@@ -31,6 +31,7 @@ BLOCKSDS and WONDERFUL_TOOLCHAIN can be set if they are installed somewhere else
 | `ezp` | `out-ezp/` | EZ-Flash Parallel | |
 | `gateway` | `out-gateway/` | Gateway Blue | `ace3dsp` with another boot file |
 | `n5` | `out-n5/` | N5 | see [r4sdhc/README.md](r4sdhc/README.md) |
+| `ncard` | `out-ncard/` | N-Card, DSLinker and other clones, not ready | see [libioncard/README.md](../libioncard/README.md) |
 | `r4` | `out-r4/` | Original R4 | |
 | `r4-dsl` | `out-r4-dsl/` | r4-dsl.net | `r4sdhc` without encrypted commands |
 | `r4dsl` | `out-r4dsl/` | r4dsl.net | see [r4sdhc/README.md](r4sdhc/README.md) |
@@ -48,10 +49,10 @@ The boot files and the names of the zips are in the table of [README.md](../READ
 also makes a draft of a release with them, or of a pre-release. The commit can be selected, its text is `.github/release.md`. Without "draft" it only makes the packages.
 For an update of only some cards, write the names of their packages in "Cards", for example `EZ-Flash_Parallel Ace3DS`. This works for Wood and for
 Wood Loader. Such a release says which cards it is for, and "Latest" stays the newest one for all cards. It needs its own version like every release.
-A new card needs a line in the list `CARDS` there.
+A new card needs a line in the list `CARDS` there. Cards without Wood Loader are in `NO_LOADER` too.
 
 ## Single parts
-- Code that goes into games: `akloader/patches/build_card.sh ace3dsp` (or `r4ds`, `dstt`, `ezp`, `dspico`, `ak2`, `edge`, `cyclods`), save states:
+- Code that goes into games: `akloader/patches/build_card.sh ace3dsp` (or `r4ds`, `dstt`, `ezp`, `dspico`, `ak2`, `edge`, `cyclods`, `ncard`), save states:
   `akloader/patches/rts/build.sh`. Only needed after a change, the results are in the repository.
   `build.sh` needs the compiler of BlocksDS for the in-game menu, and `arm-none-eabi-gcc` of the system for its loader on most cards.
 - Loader: `make -C akloader/arm9 STORAGE=ace3dsp` and `make -C akloader/arm7 STORAGE=ace3dsp`.

@@ -97,5 +97,9 @@ ITCM_CODE void resetARM9Memory(void)
 #if defined(_STORAGE_ak2i)
   *(u32*)0x27ffc00=0x0fc2;
   *(u16*)0x27ffc10=0x5835;
+#elif defined(_STORAGE_ncard)
+  // the card answers with this id when games ask for it
+  ((u32*)0x27ff800)[0]=((u32*)0x27ff800)[1]=0x0fc2;
+  ((u32*)0x27ffc00)[0]=((u32*)0x27ffc00)[1]=0x0fc2;
 #endif
 }

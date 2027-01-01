@@ -84,6 +84,7 @@ void progress(u32 done,u32 all);
 void progressEnd(const char* text,const char* top,u32 slot);
 void message(const char* title,const char* text);
 void keysApply(SConfig* c);
+extern const u32 keysMenu[3];
 
 // cheats.c
 u32 cheatsOpen(SConfig* c); //1 - game has no cheats, 2 - they are turned off

@@ -271,6 +271,10 @@ void DeleteSaves(const std::string& aRom)
   }
   if(!IsGame(Name(aRom))) return;
   const std::string states=StateFile(aRom);
+#if defined(_STORAGE_ncard)
+  if(!states.empty()) unlink(states.c_str()); //no states in it, only what the in-game menu reads
+  return;
+#endif
   if(!states.empty()&&Allowed(gs().deleteSaves,"patches","rts",formatString(LANG("saves","delete states").c_str(),(getFileSize(states)+524288)>>20),MB_DELETE_KEEP)) unlink(states.c_str());
 }
 

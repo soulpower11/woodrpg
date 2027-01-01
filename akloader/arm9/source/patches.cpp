@@ -215,6 +215,9 @@ CDsPatcher::CDsPatcher(const char* aFileName,u32* aParams,u32 aSpeed,u32 aSizeMa
   else if(IsPokemonGame())
   {
     iPatchArm7Entry=0x23fd000;
+#if defined(_STORAGE_ncard)
+    if(IsSoftReset()&&iBanks.bank[0]) iPatchArm7Entry=KMemPokemon7;
+#endif
   }
 #if defined(WOOD162)
   else if(GameCodeAll()==0x505a55) //UZP*: Pokemon Typing DS
@@ -256,6 +259,9 @@ void CDsPatcher::Patch(void)
   }
 #if defined(_STORAGE_ezp) || defined(_KERNEL_r4dspro)
   PatchCard7();
+#endif
+#if defined(_STORAGE_ncard)
+  PatchDual(KMemSoftReset);
 #endif
   if(IsDMA())
   {
@@ -335,6 +341,9 @@ void CDsiPatcher::Patch(void)
   }
 #if defined(_STORAGE_ezp) || defined(_KERNEL_r4dspro)
   PatchCard7();
+#endif
+#if defined(_STORAGE_ncard)
+  PatchDual(iPatchArm9Entry);
 #endif
   if(IsDMA())
   {

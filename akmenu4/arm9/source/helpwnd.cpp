@@ -97,7 +97,7 @@ cHelpWnd::cHelpWnd(void):
   add(withL+Help("up down"),OnOff(LANG("cheats","title")));
   add(withL+Help("left right"),OnOff(Help("reset")));
 #if defined(_STORAGE_ace3dsp)
-  add(withL+"START",OnOff(LANG("patches","rts")));
+  add(withL+"START",OnOff(STATES_TEXT));
 #endif
   add(withL+KEY_GLYPH_A,Help("favorite"));
   add(withL+KEY_GLYPH_X,Help("cheat list"));
@@ -120,21 +120,25 @@ cHelpWnd::cHelpWnd(void):
     "START+"KEY_GLYPH_R"+"+touch
   };
   addPage(Help("in game"));
-  const bool states=gs().saveStates||saveManager().isStates(); // without it there is no menu in the game
+  const bool states=STATES_GLOBAL||saveManager().isStates(); // without it there is no menu in the game
   if(states)
   {
     u8 igm[EIgmCount];
     InGameSettings(igm);
     add(menuKeys[igm[EIgmMenu]],Help("igm"));
+#if !defined(_STORAGE_ncard)
     add(igm[EIgmSave]?off:"SELECT+"KEY_GLYPH_X,Help("quick save"));
     add(igm[EIgmLoad]?off:"SELECT+"KEY_GLYPH_Y,Help("quick load"));
+#endif
   }
   add(resetKeys[gs().resetHotkey<cGlobalSettings::EHotkeyCount?gs().resetHotkey:0],Help("reset"));
   if(states)
   {
     add("","");
     add("",Help("in igm"));
+#if !defined(_STORAGE_ncard)
     add(KEY_GLYPH_A" / "KEY_GLYPH_X" / "KEY_GLYPH_Y,Help("igm slots"));
+#endif
     add("START",Help("igm start"));
     add(KEY_GLYPH_B,Help("igm back"));
   }

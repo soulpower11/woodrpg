@@ -44,6 +44,8 @@
 #define SFN_KERNEL                  "fat0:/r4.dat"
 #elif defined(_STORAGE_ezp)
 #define SFN_KERNEL                  "fat0:/ezds.dat"
+#elif defined(_STORAGE_ncard)
+#define SFN_KERNEL                  "fat0:/xmenu.dat"
 #elif defined(_STORAGE_edge)
 #define SFN_KERNEL                  "fat0:/wood.nds"
 #elif defined(_STORAGE_dspico)

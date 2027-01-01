@@ -33,6 +33,9 @@
 #include "saveswnd.h"
 #include "savefiles.h"
 #include "statefile.h"
+#if defined(_STORAGE_ncard)
+#include "ncardlauncher.h"
+#endif
 #include "ui/binaryfind.h"
 #include "../../../akloader/share/nodma.h"
 
@@ -342,6 +345,17 @@ void cRomInfoWnd::onShow()
 #define ITEM_CHEATS       1,0
 #define ITEM_SOFTRESET    1,_cheatRow+0
 #define ITEM_SDSAVE       1,_cheatRow+1
+#define ITEM_SAVESLOT     1,_cheatRow+2
+#define ITEM_ICON         1,_cheatRow+3
+#define ITEM_LANGUAGE     1,_cheatRow+4
+#elif defined(_STORAGE_ncard) //the in-game menu is without save states, no files while a game runs
+#define ITEM_SAVETYPE     0,0
+#define ITEM_LINKAGE      0,1
+#define ITEM_RUMBLE       0,2
+
+#define ITEM_CHEATS       1,0
+#define ITEM_SOFTRESET    1,_cheatRow+0
+#define ITEM_STATES       1,_cheatRow+1
 #define ITEM_ICON         1,_cheatRow+2
 #define ITEM_LANGUAGE     1,_cheatRow+3
 #elif defined(_STORAGE_ace3dsp)
@@ -409,7 +423,7 @@ void cRomInfoWnd::pressSaveType(void)
     _values.push_back( LANG("switches", "Enable" ) );
     _values.push_back(formatString(LANG("switches","Global").c_str(),gs().dma?LANG("switches","Enable").c_str():LANG("switches","Disable").c_str()));
     settingWnd.addSettingItem( LANG("patches", "dma" ), _values, _romInfo.saveInfo().getDMA() );
-#elif defined(_STORAGE_ace3dsp)
+#elif defined(_STORAGE_ace3dsp) && !defined(_STORAGE_ncard)
     const u32 _dmaRow=canTurnDmaOff(_fullName.c_str())?1:0;
     if(_dmaRow)
     {
@@ -457,9 +471,9 @@ void cRomInfoWnd::pressSaveType(void)
     _values.clear();
     _values.push_back( LANG("switches", "Disable" ) );
     _values.push_back( LANG("switches", "Enable" ) );
-    _values.push_back(formatString(LANG("switches","Global").c_str(),gs().saveStates?LANG("switches","Enable").c_str():LANG("switches","Disable").c_str()));
-    settingWnd.addSettingItem( LANG("patches","rts"), _values, _romInfo.saveInfo().getStates() );
-    settingWnd.setNeeds(ITEM_STATES,ITEM_SOFTRESET,gs().saveStates,gs().softreset);
+    _values.push_back(formatString(LANG("switches","Global").c_str(),STATES_GLOBAL?LANG("switches","Enable").c_str():LANG("switches","Disable").c_str()));
+    settingWnd.addSettingItem( STATES_TEXT, _values, _romInfo.saveInfo().getStates() );
+    settingWnd.setNeeds(ITEM_STATES,ITEM_SOFTRESET,STATES_GLOBAL,gs().softreset);
 #endif
 
 #if defined(_STORAGE_rpg)
@@ -512,7 +526,7 @@ void cRomInfoWnd::pressSaveType(void)
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)
       settingWnd.getItemSelection(ITEM_DMA),
       settingWnd.getItemSelection(ITEM_PROTECTION),
-#elif defined(_STORAGE_ace3dsp)
+#elif defined(_STORAGE_ace3dsp) && !defined(_STORAGE_ncard)
       _dmaRow?settingWnd.getItemSelection(ITEM_DMA):_romInfo.saveInfo().getDMA(),
       0,
 #elif defined(_STORAGE_r4) || defined(_STORAGE_r4idsn)
@@ -537,6 +551,9 @@ void cRomInfoWnd::pressSaveType(void)
 
 void cRomInfoWnd::pressSaves(void)
 {
+#if defined(_STORAGE_ncard)
+  if(!NCardBackup()) return; //the save of the last game can still be in the card, it would replace a restored one
+#endif
   WriteStateBackup(_fullName,cSaveManager::generateSaveName(_fullName,_romInfo.saveInfo().getSlot()));
   cSavesWnd savesWnd(_fullName,_romInfo.saveInfo().getSlot());
   savesWnd.used.connect(this,&cRomInfoWnd::useSlot);

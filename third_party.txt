@@ -26,3 +26,8 @@ freely, subject to the following restrictions:
 2. Altered source versions must be plainly marked as such, and must not be
    misrepresented as being the original software.
 3. This notice may not be removed or altered from any source distribution.
+
+The driver for N-Card (libioncard/nrio, also in dldi/ncard_sd) is from XuluMenu, with changes:
+
+- ApacheThunder/XuluMenu, by Apache Thunder and nextcode4u. Its README says that these files have the 0BSD license
+- nextcode4u/DLDI-REA-Decomp, where this driver was made first

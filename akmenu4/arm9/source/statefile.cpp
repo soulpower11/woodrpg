@@ -9,6 +9,10 @@
 #if defined(_STORAGE_ace3dsp)
 #include "plainskin.h"
 #include "statefile.h"
+#if defined(_STORAGE_ncard)
+#include "ncard.h"
+#include "ncardlauncher.h"
+#endif
 #include "savefiles.h"
 #include "cheatundo.h"
 #include "globalsettings.h"
@@ -19,11 +23,15 @@
 #include "ui.h"
 #include "../../../akloader/patches/rts/rts.h"
 #include "rts_engine_bin.h"
+#if defined(_STORAGE_ncard)
+#include "rts_engine_low_bin.h"
+#endif
 #include "progresswnd.h"
 #include "language.h"
 #include <elm.h>
 #include <fcntl.h>
 #include <unistd.h>
+#include <stdlib.h>
 #include <string.h>
 #include <algorithm>
 #include <sys/stat.h>
@@ -33,8 +41,22 @@
 
 static union {SRtsFile file;SRtsInfo info;SRtsCheats cheats;SRtsTheme theme;SRtsSettings settings;SRtsSaveMap saves;SRtsBackup backup;u8 bytes[512];} gSector;
 
+#if defined(_STORAGE_ncard)
+static u8* gMemory=NULL; //a new file is made here first
+enum {KMemory=RTS_SHARED_PARTS*16*1024};
+#endif
+
 static bool Write(int aFile,u32 aSector,const void* aData,u32 aSize)
 {
+#if defined(_STORAGE_ncard)
+  if(aSector>=RTS_THEME_SECTOR) aSector-=RTS_FILE_SKIP; //the code of the game is in the other file
+  if(gMemory)
+  {
+    if(aSector*512+aSize>KMemory) return false;
+    memcpy(gMemory+aSector*512,aData,aSize);
+    return true;
+  }
+#endif
   return lseek(aFile,aSector*512,SEEK_SET)==(off_t)(aSector*512)&&write(aFile,aData,aSize)==(ssize_t)aSize;
 }
 
@@ -124,6 +146,9 @@ static void Content(u32* aSum)
 {
   aSum[0]=0x811c9dc5;aSum[1]=1;
   Add(aSum,rts_engine_bin,rts_engine_bin_size);
+#if defined(_STORAGE_ncard)
+  Add(aSum,rts_engine_low_bin,rts_engine_low_bin_size);
+#endif
   u32 count;
   const std::string* files=ThemeFiles(count);
   for(u32 ii=0;ii<count;++ii) AddFile(aSum,files[ii]);
@@ -189,7 +214,13 @@ static bool WriteEngine(int aFile)
   memset(buffer,0,size);
   decompress(rts_engine_bin,buffer,LZ77); //packed by lz.py
   SkinFont(buffer,size);
-  const bool res=Write(aFile,RTS_ENGINE_SECTOR,buffer,size);
+  bool res=Write(aFile,RTS_ENGINE_SECTOR,buffer,size);
+#if defined(_STORAGE_ncard)
+  memset(buffer,0,size);
+  decompress(rts_engine_low_bin,buffer,LZ77);
+  SkinFont(buffer,size);
+  res=res&&Write(aFile,RTS_ENGINE_LOW,buffer,size);
+#endif
   delete[] buffer;
   return res;
 }
@@ -251,6 +282,143 @@ static bool WriteTheme(int aFile)
   return Write(aFile,RTS_THEME_SECTOR,&gSector,512);
 }
 
+#if defined(_STORAGE_ncard)
+static std::string BaseName(const std::string& aRomPath)
+{
+  std::string name=aRomPath.substr(aRomPath.find_last_of('/')+1);
+  const size_t dot=name.find_last_of('.');
+  if(name.npos!=dot) name.resize(dot);
+  return name;
+}
+
+// The program and the skin of the in-game menu, one file for all games
+static bool MenuFile(void)
+{
+  enum {KSpace=256*1024};
+  u32 content[2];
+  Content(content);
+  int f=open(NCARD_MENU_FILE,O_RDWR|O_CREAT);
+  if(f<0) return false;
+  const off_t old=lseek(f,0,SEEK_END);
+  if(old==KMemory&&ReadIndex(f)&&gSector.file.magic==RTS_MAGIC&&gSector.file.version==RTS_VERSION&&!memcmp(gSector.file.content,content,sizeof(content)))
+  {
+    close(f);
+    return true;
+  }
+  if(old) //a new file has its size only when it is complete
+  {
+    close(f);
+    unlink(NCARD_MENU_FILE);
+    f=open(NCARD_MENU_FILE,O_RDWR|O_CREAT);
+    if(f<0) return false;
+  }
+  // Each write into a block which is already written copies this block, so all of it is written once and in order
+  void* space=malloc(KSpace); //for the pictures
+  u8* memory=space?(u8*)malloc(KMemory):NULL;
+  free(space);
+  gMemory=memory;
+  bool res=true;
+  if(memory) memset(memory,0,KMemory);
+  else //the slow way
+  {
+    const u32 part=16*1024;
+    u8* zero=new u8[part];
+    memset(zero,0,part);
+    for(u32 pos=0;res&&pos<KMemory;pos+=part) res=write(f,zero,part)==(ssize_t)part;
+    delete[] zero;
+  }
+  res=res&&WriteEngine(f)&&WriteTheme(f);
+  memset(&gSector,0,sizeof(gSector));
+  gSector.file.magic=RTS_MAGIC;
+  gSector.file.version=RTS_VERSION;
+  gSector.file.runs=1;
+  gSector.file.content[0]=content[0];gSector.file.content[1]=content[1];
+  res=res&&Write(f,0,&gSector,512);
+  gMemory=NULL;
+  if(memory)
+  {
+    res=res&&write(f,memory,KMemory)==(ssize_t)KMemory;
+    free(memory);
+  }
+  if(close(f)!=0) res=false;
+  if(!res) unlink(NCARD_MENU_FILE);
+  return res;
+}
+
+// Only if it is different, each write wears the chip
+static bool Update(int aFile,u32 aSector,const void* aData)
+{
+  const off_t place=(aSector-RTS_INFO_SECTOR)*512;
+  if(lseek(aFile,place,SEEK_SET)==place&&read(aFile,&gSector,512)==512&&!memcmp(&gSector,aData,512)) return true;
+  return lseek(aFile,place,SEEK_SET)==place&&write(aFile,aData,512)==512;
+}
+
+// N-Card: only what the in-game menu reads. The loader writes the code of the game into the rest of the file, see stateParts()
+std::string NCardStateFile(const std::string& aRomPath,u32 aCheatOffset,u32 aCheatSize,u32 aSettings)
+{
+  enum {KFirst=(RTS_SLOT_SECTOR-RTS_INFO_SECTOR)*512};
+  const std::string name=BaseName(aRomPath);
+  const std::string path=FOLDER"/"+name+".rts";
+  union {SRtsInfo i;u8 bytes[512];} info;
+  memset(&info,0,sizeof(info));
+  strncpy(info.i.name,name.c_str(),sizeof(info.i.name)-1);
+  info.i.cheatStart=aCheatOffset;info.i.cheatSize=aCheatSize;
+  if(aSettings) {info.i.settingsCard=aSettings;info.i.saves=ncardBlockSize();}
+  mkdir(FOLDER,0777);
+  if(!MenuFile()) return "";
+  int f=open(path.c_str(),O_RDWR|O_CREAT);
+  if(f<0) return "";
+  bool res=true;
+  const off_t old=lseek(f,0,SEEK_END),size=NCardStateSize();
+  const off_t undo=RTS_UNDO_FILE*512;
+  // Files of older versions have the program there
+  if(!(old>=size&&lseek(f,undo,SEEK_SET)==undo&&read(f,&gSector,512)==512&&((const SRtsUndoHeader*)&gSector)->magic==RTS_UNDO_MAGIC))
+  {
+    if(old)
+    {
+      close(f);
+      unlink(path.c_str());
+      f=open(path.c_str(),O_RDWR|O_CREAT);
+      if(f<0) return "";
+    }
+    u8* first=new u8[KFirst];
+    memset(first,0,KFirst);
+    memcpy(first,&info,512);
+    ((SRtsUndoHeader*)(first+undo))->rules=RTS_UNDO_RULES;
+    ((SRtsUndoHeader*)(first+undo))->magic=RTS_UNDO_MAGIC; //no cheats, see WriteCheatUndo()
+    res=write(f,first,KFirst)==(ssize_t)KFirst;
+    delete[] first;
+    res=res&&lseek(f,size,SEEK_SET)==size&&fsync(f)==0&&lseek(f,0,SEEK_END)==size; //only takes its space
+  }
+  res=res&&Update(f,RTS_INFO_SECTOR,&info)&&WriteCheatUndo(f,aRomPath,aCheatOffset,aCheatSize);
+  if(close(f)!=0) res=false;
+  if(!res) unlink(path.c_str());
+  return res?path:"";
+}
+
+bool PrepareStateFile(const std::string& aRomPath,const std::string& aSaveName,u32 aCheatOffset,u32 aCheatSize) {return false;}
+u32 StateFileNew(const std::string& aRomPath,u32 aSaveSize) {return 0;}
+void WriteStateBackup(const std::string& aRomPath,const std::string& aSaveName) {}
+std::string StateFile(const std::string& aRomPath)
+{
+  const std::string path=FOLDER"/"+BaseName(aRomPath)+".rts";
+  struct stat st;
+  return 0==stat(path.c_str(),&st)?path:"";
+}
+void InGameSettings(u8* aValues)
+{
+  memset(aValues,0,EIgmCount);
+  aValues[EIgmMenu]=NCardReadMenuKey();
+}
+bool SetInGameSettings(const u8* aValues) {return NCardWriteMenuKey(aValues[EIgmMenu]);}
+bool StateFileRestart(void) //"Reset" in the game leaves two words in memory
+{
+  vu32* words=(vu32*)(RTS_RESTART+0x400000); //without cache
+  const bool res=RTS_MAGIC==words[0]&&words[1]==~RTS_MAGIC;
+  words[0]=words[1]=0;
+  return res;
+}
+#else
 // The same settings for all games. Returns their sector on the card
 static u32 SettingsSector(void)
 {
@@ -599,4 +767,5 @@ bool StateFileRestart(void)
   gRestart=res;
   return res;
 }
+#endif
 #endif

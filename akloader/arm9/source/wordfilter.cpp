@@ -23,11 +23,17 @@
 
 extern "C" FAST_CODE const u32* FindWord(const u32* aWord,const u32* anEnd,const u32* aTable);
 
+#if defined(_STORAGE_ncard)
+// the loader is bigger there, its memory ends at 0x23f4000. Itcm after the code is free
+extern "C" u32 __itcm_end[];
+u32* const CWordFilter::iTable=__itcm_end;
+#else
 u32 CWordFilter::iTable[1024];
+#endif
 
 CWordFilter::CWordFilter(const TWordMask* aWords,u32 aCount)
 {
-  memset(iTable,0,sizeof(iTable));
+  memset(iTable,0,1024*sizeof(u32));
   for(u32 ii=0;ii<aCount;++ii)
   {
     const u32 value=aWords[ii].iValue&aWords[ii].iMask,mask=aWords[ii].iMask;

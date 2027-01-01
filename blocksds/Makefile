@@ -9,22 +9,25 @@ OBJCOPY	:= $(PREFIX)objcopy
 
 STORAGE	?= ace3dsp
 # code of the Ace3DS+ version is used for all cards, driver is different
-CARD	:= $(strip $(filter dstt ezp dspico r4ds ak2 edge,$(STORAGE)))
+CARD	:= $(strip $(filter dstt ezp dspico r4ds ak2 edge ncard,$(STORAGE)))
 TOP	:= ..
 B	?= build
 IO	:= $(TOP)/libio$(STORAGE:r4ds=r4)
 NDS	:= $(BLOCKSDS)/libs/libnds
-DEFINES	:= -D__NDS__ -D__BLOCKSDS__ -D_STORAGE_r4 -D_STORAGE_ace3dsp $(if $(CARD),-D_STORAGE_$(CARD)) $(if $(KERNEL),-D_KERNEL_$(KERNEL)) $(if $(PLAIN),-DCARD_PLAIN) -DKERNEL_ID=$(or $(KERNEL),$(STORAGE)) -Dstricmp=strcasecmp -Dvasiprintf=vasprintf
+DEFINES	:= -D__NDS__ -D__BLOCKSDS__ -D_STORAGE_r4 -D_STORAGE_ace3dsp $(if $(CARD),-D_STORAGE_$(CARD)) $(if $(KERNEL),-D_KERNEL_$(KERNEL)) $(if $(PLAIN),-DCARD_PLAIN) -DKERNEL_ID=$(or $(KERNEL),$(STORAGE)) $(if $(filter ncardtest ncarddual,$(KERNEL)),-DNCARD_READONLY) $(if $(filter ncarddual,$(KERNEL)),-DNCARD_DUALTEST) -Dstricmp=strcasecmp -Dvasiprintf=vasprintf
 COMMON	:= -Iinclude -I$(NDS)/include -MMD -MP -ffunction-sections -fdata-sections -fomit-frame-pointer -Os -w $(DEFINES)
 
 # ---- arm9
 M9	:= $(TOP)/akmenu4/arm9
-CPP9	:= $(filter-out %/crtsmall.cpp %/testcases.cpp,$(wildcard $(M9)/source/*.cpp $(M9)/source/ui/*.cpp $(M9)/source/font/*.cpp $(TOP)/akmenu4/share/*.cpp))
+CPP9	:= $(filter-out %/crtsmall.cpp %/testcases.cpp $(if $(filter ncard,$(STORAGE)),,%/ncardlauncher.cpp %/ncarddual.cpp),$(wildcard $(M9)/source/*.cpp $(M9)/source/ui/*.cpp $(M9)/source/font/*.cpp $(TOP)/akmenu4/share/*.cpp))
 C9	:= arm9/filesystem.c $(IO)/source/iointerface.c
 S9	:= arm9/reset.s
 ifneq ($(filter dstt ak2,$(CARD)),)
 SCDS	:= $(if $(filter ak2,$(CARD)),$(TOP)/libioak2/rpg,$(TOP)/libiodstt/scds)
 C9	+= $(wildcard $(SCDS)/*.c)
+endif
+ifeq ($(CARD),ncard)
+C9	+= $(IO)/source/ncard.c $(wildcard $(IO)/nrio/*/*.c)
 endif
 # loader is built from ../akloader. LOADER_DIR=folder takes akloader_arm9.bin and akloader_arm7.bin from there
 ifeq ($(LOADER_DIR),)
@@ -34,7 +37,7 @@ LDRBIN	:= $(LOADER_DIR)/akloader_arm9.bin $(LOADER_DIR)/akloader_arm7.bin
 endif
 # engine of save states
 RTSBIN	:= $(wildcard $(TOP)/akloader/patches/rts/$(or $(filter cyclods,$(KERNEL)),$(if $(PLAIN),r4-dsl),$(STORAGE))/rts_engine.bin)
-BIN9	:= $(wildcard $(M9)/data/*.bin) $(LDRBIN) $(RTSBIN) $(B)/loader/english.bin $(B)/loader/font.bin
+BIN9	:= $(wildcard $(M9)/data/*.bin) $(LDRBIN) $(RTSBIN) $(B)/loader/english.bin $(B)/loader/font.bin $(if $(filter ncarddual,$(KERNEL)),$(TOP)/akloader/arm9/data/ncard/ncard_dual.bin) $(if $(filter ncard,$(STORAGE)),$(B)/loader/loading.bin $(TOP)/akloader/patches/rts/ncard/rts_engine_low.bin)
 OBJ9	:= $(addprefix $(B)/9/,$(notdir $(CPP9:=.o) $(C9:=.o) $(S9:=.o) $(BIN9:=.o)))
 HDR9	:= $(addprefix $(B)/bin/,$(notdir $(BIN9:.bin=_bin.h)))
 ARCH9	:= -mthumb -mcpu=arm946e-s+nofp
@@ -62,6 +65,8 @@ else ifeq ($(CARD),)
 all: $(B)/_DS_MENU.DAT $(B)/_DSMENU.DAT
 else ifeq ($(CARD),ezp)
 all: $(B)/EZDS.dat
+else ifeq ($(CARD),ncard)
+all: $(B)/xmenu.dat
 else ifeq ($(CARD),dspico)
 all: $(B)/_picoboot.nds
 else ifeq ($(CARD),edge)
@@ -146,6 +151,12 @@ $(B)/EZDS.dat: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;ez-flash parallel;built with BlocksDS" > /dev/null
 	@python3 pack.py $@ ezp
 
+# N-Card and clones: uDisk in the card starts a normal .nds file with this name
+$(B)/xmenu.dat: $(B)/arm9.elf $(B)/arm7.elf pack.py
+	@echo "  PACK    $@"
+	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;n-card;built with BlocksDS" > /dev/null
+	@python3 pack.py $@ ncard
+
 # DSpico: the bootloader of the card starts it like other homebrew
 $(B)/_picoboot.nds: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@echo "  PACK    $@"
@@ -174,8 +185,8 @@ $(B)/ak2.done: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@touch $@
 
 comma := ,
-# for a driver which is added to Wood. None on EZ-Flash Parallel, see libioezp/README.md
-PLACE := $(if $(filter ezp,$(CARD)),512,32768)
+# for a driver which is added to Wood. None on EZ-Flash Parallel (see libioezp/README.md) and N-Card
+PLACE := $(if $(filter ezp ncard,$(CARD)),512,32768)
 $(B)/arm9.elf: $(OBJ9)
 	@echo "  LD      $@"
 	@$(CXX) $(ARCH9) -specs=specs/wood_arm9.specs $(if $(filter ak2,$(CARD)),-Wl$(comma)--defsym$(comma)wood_start=0x2000800) -o $@ $(OBJ9) $(WRAPS) -Wl,--defsym,__dldi_size=$(PLACE) -Wl,-Map,$(B)/arm9.map -L$(NDS)/lib -Wl,--start-group -lnds9 -lstdc++ -lc -Wl,--end-group
@@ -189,8 +200,13 @@ $(B)/loader/akloader_arm9.bin: $(TOP)/akloader/arm9/$(STORAGE)/akloader.arm9
 	@mkdir -p $(@D); cp $< $@
 $(B)/loader/akloader_arm7.bin: $(TOP)/akloader/arm7/$(STORAGE)/akloader.arm7
 	@mkdir -p $(@D); cp $< $@
+# picture "Loading" of the loader, MSGID_LOADING in msgdisplay.h
+$(B)/loader/loading.bin: $(TOP)/akloader/arm9/data/ncard/msgs.bin
+	@mkdir -p $(@D); tail -c +769 $< | head -c 768 > $@
 $(B)/bin/akloader_%_bin.h: $(dir $(firstword $(LDRBIN)))akloader_%.bin bin2h.sh lz.py
 	@mkdir -p $(@D); python3 lz.py $< $(B)/bin/akloader_$*.lz && sh bin2h.sh $(B)/bin/akloader_$*.lz $(B)/bin/akloader_$*_bin
+$(B)/bin/rts_engine_low_bin.h: $(TOP)/akloader/patches/rts/ncard/rts_engine_low.bin bin2h.sh lz.py
+	@mkdir -p $(@D); python3 lz.py $< $(B)/bin/rts_engine_low.lz && sh bin2h.sh $(B)/bin/rts_engine_low.lz $(B)/bin/rts_engine_low_bin
 $(B)/loader/english.bin: $(TOP)/language/English/language.txt
 	@mkdir -p $(@D); cp $< $@
 $(B)/bin/english_bin.h: $(B)/loader/english.bin bin2h.sh lz.py
