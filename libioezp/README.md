@@ -19,6 +19,12 @@ sectors back and write them again if they are wrong. A write takes 10 to 14 ms, 
 The sectors should be in one block of 4 of the card (first sector / 4 without a rest): others take 21 to 24 ms.
 They also read before the first write, and write nothing if the card has the same data already.
 
+**No place for an added driver.** The card starts with a program in its chip, which loads `EZDS.dat` with the usual loader for homebrew. This
+loader writes the driver (DLDI) of the chip into every program that has a place for one. That driver can only read: its function for
+writing returns "done" and does nothing. Wood has such a place since 1.66 and uses an added driver first, so in 1.66 and 1.66.1 the menu
+could not write on this card. So this build is the only one without the place, as before 1.66: `__dldi_size` in `blocksds/Makefile`, and
+`pack.py` clears the mark. The official kernel has no usable place either, and brings its own driver.
+
 **More sectors in one request.** 4 at most, for reads and writes. A write of 8 leaves only the last 4, twice. A request for 1 sector
 takes 0.56 ms, for 4 sectors 0.64 ms, but they have to be fetched with one transfer of 2048 bytes: each fetch starts at the first
 sector again (8 8 8 8, not 8 9 10 11). Games start transfers of 512 bytes themselves, so there it is one sector for each request.

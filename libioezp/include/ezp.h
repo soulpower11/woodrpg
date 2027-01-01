@@ -6,6 +6,7 @@
     2.5 times faster than single ones. The card answers to more than 4 with wrong data.
     A write takes about 10 ms. For a short time after it the card still answers "ready", also when it is not: a command which
     comes then is lost or gets old data. So there is a pause, and everything is read back and written again if it is wrong.
+    Nothing is written if the card has the same data already.
     The card keeps a request until it is fetched and ignores other ones: never ask for something and leave it.
 
     This program is free software: you can redistribute it and/or modify
@@ -99,36 +100,46 @@ static bool ezpSame(ezp32 sector,ezp32 count,const ezp8* from) //count: up to EZ
   return !wrong;
 }
 
+static void ezpWrite4(ezp32 sector,ezp32 count,const ezp8* from) //count: up to EZP_SECTORS, in one block of the card
+{
+  for(ezp32 ii=0;ii<count;++ii) //the card has a buffer for each of them
+  {
+    ezp32 state;
+    ezpCommand(0xbb,1,ii);
+    EZP_ROMCNT=EZP_WRITE|(1<<24);
+    do
+    {
+      state=EZP_ROMCNT;
+      if(state&0x800000)
+      {
+        EZP_DATA=from[0]|(from[1]<<8)|(from[2]<<16)|((ezp32)from[3]<<24);
+        from+=4;
+      }
+    } while(state&0x80000000);
+  }
+  ezpWait(0xbc,count,sector,EZP_WAIT_WRITE);
+}
+
+// A read that comes too early gets the data of the read before. If that was the same as what is written now, a lost write would
+// look right, and the next read could get old data: bad for the file system. So every write has a read before it which was different
 static bool ezpWrite(ezp32 sector,ezp32 count,const ezp8* from)
 {
   while(count)
   {
     ezp32 part=EZP_SECTORS-sector%EZP_SECTORS; //sectors in two blocks of the card take twice as long
     if(part>count) part=count;
-    ezp32 pause=0x4000;
-    while(1)
+    bool same=ezpSame(sector,part,from);
+    for(ezp32 checks=6;!same;++checks) //some memory cards need much longer at times, the last try waits up to half a second
     {
-      const ezp8* p=from;
-      for(ezp32 ii=0;ii<part;++ii) //the card has a buffer for each of them
+      if(checks>9) return false;
+      ezpWrite4(sector,part,from);
+      ezp32 pause=0x4000;
+      for(ezp32 ii=0;ii<checks&&!same;++ii)
       {
-        ezp32 state;
-        ezpCommand(0xbb,1,ii);
-        EZP_ROMCNT=EZP_WRITE|(1<<24);
-        do
-        {
-          state=EZP_ROMCNT;
-          if(state&0x800000)
-          {
-            EZP_DATA=p[0]|(p[1]<<8)|(p[2]<<16)|((ezp32)p[3]<<24);
-            p+=4;
-          }
-        } while(state&0x80000000);
+        for(ezp32 jj=pause;jj;--jj) asm volatile("");
+        same=ezpSame(sector,part,from);
+        pause*=2;
       }
-      ezpWait(0xbc,part,sector,EZP_WAIT_WRITE);
-      for(ezp32 ii=pause;ii;--ii) asm volatile("");
-      if(ezpSame(sector,part,from)) break;
-      pause*=2;
-      if(pause>=0x100000) return false;
     }
     sector+=part;count-=part;from+=part*512;
   }

@@ -185,6 +185,17 @@ bool copyFile( const std::string & srcFilename, const std::string & destFilename
     FILE * wf = fopen( destFilename.c_str(), "wb" );
     FILE * rf = fopen( srcFilename.c_str(), "rb" );
 #endif
+    if(wf<0||rf<0) // without this it would look like a copy of nothing
+    {
+      if(rf>=0) close(rf);
+      if(wf>=0) close(wf);
+      NandFlush();
+      progressWnd().hide();
+      copyingFile=false;
+      delete[] copyBuffer;
+      if(!silently) messageBox(NULL,LANG("copy file error","title"),LANG("copy file error","text"),MB_OK);
+      return false;
+    }
     u8 percent = 0;
 
     dbg_printf("start: %s", datetime().getTimeString().c_str() );
@@ -228,7 +239,7 @@ bool copyFile( const std::string & srcFilename, const std::string & destFilename
         u32 readed = fread( copyBuffer, 1, toRead, rf );
         u32 written = fwrite( copyBuffer, 1, (int)readed, wf );
 #endif
-        if( written != readed ) {
+        if( written != (ssize_t)toRead ) {
             dbg_printf("err %d\n", errno );
             dbg_printf("COPY FILE ERROR! %d/%d\n", readed, written );
             // todo: judge error types in errno

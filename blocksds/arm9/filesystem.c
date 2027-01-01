@@ -28,6 +28,8 @@ bool shutdown(void);
 
 // A program which starts Wood can put its driver into the place for it (dldi), the menu uses it then. So the menu works on a card with other
 // hardware too (CycloDS iEvolution). Without it the driver of Wood is used, and always for games: a dldi driver can not be put into a game
+// Exception: the build for EZ-Flash Parallel has no such place (Makefile, pack.py). The start program in the chip of this card would fill it
+// with a driver which can only read, see libioezp/README.md
 static const DLDI_INTERFACE* added(void) {return (const DLDI_INTERFACE*)io_dldi_data;}
 static bool own=true;
 
