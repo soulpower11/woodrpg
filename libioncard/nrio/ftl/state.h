@@ -49,6 +49,7 @@ extern const u8 *nrio_write_buffer;
 extern u8 nrio_new_sector_request;
 extern u32 nrio_sector_count;
 extern nrio_fingerprint nrio_zone_map_fingerprints[256];
+extern u8 nrio_sector_ecc[4]; // of the last sector with NRIO_PAGE_READ_RAW_SECTOR
 extern u32 nrio_bus_fault;
 /* A short or stalled transfer invalidates the mount and suppresses further I/O
  * until startup can cleanly validate the cart again. */

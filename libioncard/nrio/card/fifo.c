@@ -1,7 +1,9 @@
+// Wood: ARM code, Thumb is too slow for these loops
+#pragma GCC target("arm")
 #include "../ftl/state.h"
 #include "bus.h"
 #include "fifo.h"
-
+#include "nand_ecc.h"
 
 enum { FIFO_STALL_POLLS = 1 << 20, SECTOR_WORDS = 128 };
 
@@ -18,6 +20,7 @@ static inline __attribute__((always_inline)) bool fifo_ready(unsigned *remaining
 }
 
 /* Drain exactly one sector, then wait for the bus transaction to end. */
+__attribute__((optimize("O2"), noinline))
 bool nrio_fifo_read(u32 *output)
 {
     unsigned remaining = FIFO_STALL_POLLS;
@@ -63,50 +66,50 @@ bool nrio_fifo_write(const u8 *input)
     return nrio_wait_card_idle();
 }
 
-// Keep command timing unchanged. ARM shifted operands reduce work in the
-// parity calculation that runs on every 512-byte sector of a cold scan.
-#ifdef ARM9
-#pragma GCC push_options
-#pragma GCC target("arm")
-#pragma GCC optimize("O3")
-#endif
-#include "nand_ecc.h"
-
 /* Accumulate parity over the 512 data bytes, separately from FIFO framing. */
+__attribute__((noinline))
 void nrio_fifo_ecc(const u8 *input, u8 *ecc)
 {
     // The public sector callbacks bounce unaligned buffers before ECC I/O.
 #ifdef XULU_BRIDGE
     nrio_calculate_sector_ecc((const SectorWord *)input, ecc);
 #else
-    // XOR is linear, so fold the four row parity masks once per sector
-    // instead of computing a parity and conditional update for every row.
-    // Each group of eight words contributes to the masks for its row bits.
     const SectorWord *words = (const SectorWord *)input;
-    u32 all = 0, bit0 = 0, bit1 = 0, bit2 = 0;
-    u32 row0 = 0, row1 = 0, row2 = 0, row3 = 0;
-#ifdef ARM9
-#pragma GCC unroll 16
-#endif
-    for (unsigned i = 0; i < 16; ++i) {
-        const SectorWord *w = words + i * 8;
-        const u32 a = w[0] ^ w[1], b = w[2] ^ w[3];
-        const u32 c = w[4] ^ w[5], d = w[6] ^ w[7];
-        const u32 high = c ^ d, group = (a ^ b) ^ high;
-        bit0 ^= (w[1] ^ w[3]) ^ (w[5] ^ w[7]);
-        bit1 ^= b ^ d;
-        bit2 ^= high;
-        all ^= group;
-        if (i & 1) row0 ^= group;
-        if (i & 2) row1 ^= group;
-        if (i & 4) row2 ^= group;
-        if (i & 8) row3 ^= group;
-    }
-    const u32 row = odd_parity(row0) | (odd_parity(row1) << 1) |
-                    (odd_parity(row2) << 2) | (odd_parity(row3) << 3);
+    u32 all = 0, bit0 = 0, bit1 = 0, bit2 = 0, row = 0, i = 0;
+    u32 parity = 0x6996; // bit n: n has an odd number of ones
+    // Eight words in each round. Arm7 has no cache, so few instructions and loads of four words are much faster there
+    asm volatile(
+        ".syntax unified\n"
+        "1:\n"
+        "ldmia %[words]!,{r4-r7}\n"
+        "eor r4,r4,r5\n"
+        "eor r5,r5,r7\n"
+        "eor r6,r6,r7\n"
+        "eor %[bit0],%[bit0],r5\n"
+        "eor %[bit1],%[bit1],r6\n"
+        "eor r8,r4,r6\n"
+        "ldmia %[words]!,{r4-r7}\n"
+        "eor r4,r4,r5\n"
+        "eor r5,r5,r7\n"
+        "eor r6,r6,r7\n"
+        "eor %[bit0],%[bit0],r5\n"
+        "eor %[bit1],%[bit1],r6\n"
+        "eor r4,r4,r6\n"
+        "eor %[bit2],%[bit2],r4\n"
+        "eor r8,r8,r4\n"
+        "eor %[all],%[all],r8\n"
+        "eor r8,r8,r8,lsr #16\n"
+        "eor r8,r8,r8,lsr #8\n"
+        "eor r8,r8,r8,lsr #4\n"
+        "and r8,r8,#15\n"
+        "mov r8,%[parity],lsr r8\n"
+        "tst r8,#1\n"
+        "eorne %[row],%[row],%[i]\n"
+        "add %[i],%[i],#1\n"
+        "tst %[i],#16\n"
+        "beq 1b\n"
+        : [words] "+r"(words), [all] "+r"(all), [bit0] "+r"(bit0), [bit1] "+r"(bit1), [bit2] "+r"(bit2), [row] "+r"(row), [i] "+r"(i)
+        : [parity] "r"(parity) : "r4", "r5", "r6", "r7", "r8", "cc", "memory");
     finish_ecc(ecc, all, bit0, bit1, bit2, row, odd_parity(all));
 #endif
 }
-#ifdef ARM9
-#pragma GCC pop_options
-#endif

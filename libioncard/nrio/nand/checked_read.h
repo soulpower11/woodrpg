@@ -11,18 +11,17 @@ static inline bool nrio_same_code(const u8 *a, const u8 *b)
 
 // The three ECC copies are 24-bit values. Never assemble a code out
 // of three different copies. Status 4 means there was no majority.
-static inline int nrio_check_sector(u8 *data, const u8 *spare)
+static inline int nrio_check_sector(u8 *data, const u8 *spare, const u8 *actual)
 {
     const u8 *a=spare+4, *b=spare+8, *c=spare+12;
     const u8 *code=nrio_same_code(a,b) || nrio_same_code(a,c) ? a :
                    nrio_same_code(b,c) ? b : NULL;
     if (!code) return 4;
-    u8 actual[3];
-    nrio_fifo_ecc(data,actual);
     int status=nrio_correct_ecc(code,actual,data);
     if (status==1) {
-        nrio_fifo_ecc(data,actual);
-        if (!nrio_same_code(actual,code)) return 3;
+        u8 again[3];
+        nrio_fifo_ecc(data,again);
+        if (!nrio_same_code(again,code)) return 3;
     }
     return status;
 }

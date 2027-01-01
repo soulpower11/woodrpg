@@ -114,6 +114,33 @@ big for this, so the card shows the boot file through a table (`bootstub.s`, `NC
   `__rpg/menucopy.bin` (up to 1 MB). It is made at the first start of a homebrew and after an update of Wood
 - The program is checked with a sum before it starts. If it is wrong, the DS turns off
 
+## Driver for homebrew
+
+`dldi/ncard_sd`, from the same source as the menu. Wood puts it into each homebrew which has 16 KB for a driver.
+
+- New homebrew (BlocksDS) runs it on arm7. There is no cache there, so the loops that read and write are ARM code, and the check of a sector
+  is written in assembler
+- Every sector is checked when it is read, and read again if it is wrong. The stock driver and the one of
+  [DLDI-REA-Decomp](https://github.com/nextcode4u/DLDI-REA-Decomp) do not check what a homebrew reads
+- BlocksDS uses the end of the 16 KB for its files and crashes if less than 512 bytes are free. So the build fails if the driver gets
+  too big
+- Speed in an emulator, 1 GB card, reading / writing 64 KB each time, in KB/s. Only the values for arm7 are exact, the emulator does not know
+  the cache of arm9:
+
+| | arm7 | arm9 |
+|---|---|---|
+| Wood | 1119 / 361 | 3301 / 779 |
+| stock driver | 1018 / 334 | 3390 / 774 |
+| DLDI-REA-Decomp (c7d54b7) | 1360 / 334 | 3871 / 774 |
+
+On a DSLinker with 2 GB and a DS Lite: arm7 1104 / 287, arm9 3522 / 716.
+
+## Speed of games
+
+Games do not use the driver, the card reads through the table. The time in the header of the game (`KNCardTimingGame`, 766 + 24 clocks) can not be
+changed: with less time (700 to 0), and also with more (766 + 63), every read was wrong on a DSLinker with 2 GB. The card sends the data after a
+fixed count of clocks. With the right time it is 2.5 MB/s, without a mistake in a long test.
+
 ## Wear of the chip
 
 A block can be erased about 100000 times or less, so Wood writes as little as possible. Erases for one round (start of the menu and of the game, the
@@ -141,7 +168,8 @@ If the battery is empty, a save is lost when the DS is off.
 ## Source
 
 - `nrio/`: driver from [XuluMenu](https://github.com/ApacheThunder/XuluMenu) (`arm9/nrio-driver`, commit 692550e), 0BSD by its README. It
-  was made from the original driver, ask its authors before a release. Changes: smaller tables, so it has space in homebrew
+  was made from the original driver, ask its authors before a release. Changes: smaller tables, so it has space in homebrew, and a faster check. The
+  ways without divisions are from DLDI-REA-Decomp (cd6df28)
 - `source/ncard.c`: table and save memory, own code. The commands are as described in XuluMenu
 - `./build_blocksds.sh ncardtest`: never writes or erases, for a first test. It shows the type of the chip, if a game has the right place, and the places for saves of 4 Mbit
 - `./build_blocksds.sh ncarddual`: test for games of more than 256 MB. Only writes the two tables, then reads with the code for games. It also looks for places where a game reads the card with own code

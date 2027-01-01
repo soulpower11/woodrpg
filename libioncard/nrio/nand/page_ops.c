@@ -74,7 +74,7 @@ void nrio_page_operation(u32 operation)
         nrio_read_nand_spare((u32 *)nrio_spare);
         break;
     case NRIO_PAGE_READ_RAW_SECTOR:
-        nrio_read_nand_sector((u32 *)nrio_read_buffer, nrio_sector_in_page);
+        nrio_read_nand_sector_with_ecc(nrio_read_buffer, nrio_sector_in_page, nrio_sector_ecc);
         break;
     case NRIO_PAGE_READ_SECTOR_ECC:
         nrio_read_nand_sector_with_ecc(nrio_read_buffer, nrio_sector_in_page, ecc);

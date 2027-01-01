@@ -1,3 +1,5 @@
+// Wood: ARM code, Thumb is too slow for these loops
+#pragma GCC target("arm")
 #include "../ftl/state.h"
 #include "bus.h"
 #include "nand_ecc.h"

@@ -70,6 +70,7 @@ u32 nrio_block_table_address;
 u32 nrio_cached_logical_page;
 
 nrio_fingerprint nrio_zone_map_fingerprints[256];
+u8 nrio_sector_ecc[4];
 u32 nrio_bus_fault;
 u32 nrio_scratch[130];
 #if !defined(DLDI)

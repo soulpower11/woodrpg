@@ -45,7 +45,7 @@ read_page:
     for (unsigned attempt = 0; attempt < 3; ++attempt) {
         nrio_page_operation(NRIO_PAGE_READ_RAW_SECTOR);
         if (nrio_bus_fault) return;
-        if (nrio_check_sector(nrio_read_buffer, nrio_spare + 16 * nrio_sector_in_page) < 3) return;
+        if (nrio_check_sector(nrio_read_buffer, nrio_spare + 16 * nrio_sector_in_page, nrio_sector_ecc) < 3) return;
         NRIO_COUNT(nrio_read_retries);
         // Repeat the NAND page selection, including its spare codes.
         nrio_page_operation(NRIO_PAGE_READ_SPARE);
