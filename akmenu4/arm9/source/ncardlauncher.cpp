@@ -1348,18 +1348,33 @@ static TLaunchResult writeTables(const std::string& aRom,u32* aSlots,u32* aMenu,
       }
     }
   }
-  // To look up a place can finish a write in this block. So look until nothing changes
+  // To look up a place can finish a write in this block, and the card can give wrong data once. So look until nothing changes.
+  // It takes long for big games. Places which are the same in a table of the last start are right, they are not looked up again
   bool same=false;
+  u32 known[2]={0,0};
   memset(map,0,(2*KNCardParts+KExtraParts)*sizeof(u32));
   for(u32 pass=0;pass<4&&!same;++pass)
   {
     same=true;
+    const u32 moves=ncardMoves();
     for(u32 ii=0;ii<count+menu+state;++ii)
     {
+      if(ii<game&&ii%KNCardParts<known[ii/KNCardParts]) continue;
       u32 address;
       if(!ncardAddress(sectors[ii],&address)) return ncardFault()?cardError(ii<count?'2':'3'):ELaunchNotAligned;
       if(address!=map[ii]) same=false;
       map[ii]=address;
+    }
+    if(moves!=ncardMoves())
+    {
+      known[0]=known[1]=0;
+      same=false;
+    }
+    else if(!pass)
+    {
+      known[0]=ncardKnown(map,game<KNCardParts?game:(u32)KNCardParts);
+      if(game>KNCardParts) known[1]=ncardKnown(map+KNCardParts,game-KNCardParts);
+      if(ncardFault()) return cardError('2');
     }
   }
   if(!same) return cardError('4');

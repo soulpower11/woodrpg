@@ -121,6 +121,10 @@ static bool validAddress(u32 aValue)
   return aValue>=nrio_nand_data_base&&!(aValue&(KNCardPart-1))&&aValue-nrio_nand_data_base<=nrio_nand_end-nrio_nand_data_base-KNCardPart;
 }
 
+static u32 moves;
+
+u32 ncardMoves(void) {return moves;}
+
 bool ncardAddress(u32 aSector,u32* anAddress)
 {
   if(!nrio_lookup_mapped_sector(aSector,anAddress)) return false;
@@ -130,6 +134,7 @@ bool ncardAddress(u32 aSector,u32* anAddress)
   if(nrio_pending_logical_block!=0xff)
   {
     if(nrio_flush_block()||nrio_bus_fault) return false;
+    ++moves;
     nrio_cached_logical_page=~0u;
     if(!nrio_lookup_mapped_sector(aSector,anAddress)) return false;
   }
@@ -152,6 +157,29 @@ static bool sameTable(u32 aSlot,const u32* aMap,u32 aCount)
     }
   }
   return true;
+}
+
+u32 ncardKnown(const u32* aMap,u32 aCount)
+{
+  u32 best=0;
+  nrio_use_stock_map_transfers(true);
+  for(u32 slot=KFirstSlot;slot<KEndSlot&&best<aCount;slot+=KSlotStep)
+  {
+    u32 pos=0;
+    for(bool same=true;same&&pos<aCount;)
+    {
+      if((same=readPage(slot+pos*4,tablePage,tableSpare)))
+      {
+        u32 ii=0;
+        for(;ii<KPageWords&&pos<aCount&&tablePage[ii]==aMap[pos];++ii) ++pos;
+        same=ii==KPageWords;
+      }
+    }
+    if(pos>best) best=pos;
+  }
+  nrio_use_stock_map_transfers(false);
+  nrio_cached_logical_page=~0u; //other page is selected in the chip
+  return nrio_bus_fault?0:best;
 }
 
 #if !defined(NCARD_READONLY) || defined(NCARD_DUALTEST)

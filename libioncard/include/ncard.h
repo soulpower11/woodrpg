@@ -72,6 +72,8 @@ bool ncardFlush(void); //the card did not answer. Only a restart helps
 
 // The table. All files have to be written before this, a write can move the parts of the game
 bool ncardAddress(u32 aSector,u32* anAddress); //place in the chip of 16 KB from this sector on. false: not in one piece
+u32 ncardMoves(void);                          //how many times ncardAddress() has finished a block. Places from before can be wrong then
+u32 ncardKnown(const u32* aMap,u32 aCount);    //so many of the first places are in a table which is in the card already
 u32 ncardPublish(const u32* aMap,u32 aCount);  //writes the table, or finds the same one. 0 - error
 // Games of more than 256 MB have two tables of KNCardParts, see akloader/patches/ncard/dual.c
 bool ncardPublish2(const u32* aMap,u32* aSlots);  //2*KNCardParts places
