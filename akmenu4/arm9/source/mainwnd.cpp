@@ -319,6 +319,21 @@ void cMainWnd::showNotice(const std::string& aKey,const std::string& aFileName)
     _noticeFrames=120;
 }
 
+// adds the selected file, or removes it if it is there
+void cMainWnd::switchFavorite(void)
+{
+    const std::string file=_mainList->getSelectedFullPath();
+    if(file.empty()||'/'==file[file.size()-1]) return; // no folders
+    if(!_mainList->IsFavorites()&&cFavorites::AddToFavorites(file))
+    {
+        showNotice("added",file);
+        return;
+    }
+    if(!removeFavorite(file)) return;
+    if(_mainList->IsFavorites()) _mainList->reloadDir();
+    showNotice("removed",file);
+}
+
 bool cMainWnd::removeFavorite(const std::string& aFileName)
 {
     if(gs().askFavorites)
@@ -422,7 +437,15 @@ bool cMainWnd::processKeyMessage( const cKeyMessage & msg )
             ret = true;
             break;
         case cKeyMessage::UI_KEY_A:
-            onKeyAPressed();
+            if(isL)
+            {
+              if(allow) switchFavorite();
+              _processL = false;
+            }
+            else
+            {
+              onKeyAPressed();
+            }
             ret = true;
             break;
         case cKeyMessage::UI_KEY_B:

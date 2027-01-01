@@ -94,6 +94,7 @@ protected:
 
     void showNotice(const std::string& aKey,const std::string& aFileName); // for two seconds in place of the folder
 
+    void switchFavorite(void);
     bool removeFavorite(const std::string& aFileName);
 
     void launchSelected();

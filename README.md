@@ -118,6 +118,7 @@ Make the first test on a card you can afford to lose. **Never use a kernel for D
 | X | favorites | SELECT + Y | quick load |
 | Y | file information, settings and saves | L + R + A + B + Down | reset |
 | SELECT | view of the list | | |
+| L + A | add to favorites, or remove | | |
 | START | copy, cut, delete, settings, help | | |
 
 There are more shortcuts, see "Help" in the START menu. The keys in the game can be changed in the settings.

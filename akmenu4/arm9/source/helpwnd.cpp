@@ -99,6 +99,7 @@ cHelpWnd::cHelpWnd(void):
 #if defined(_STORAGE_ace3dsp)
   add(withL+"START",OnOff(LANG("patches","rts")));
 #endif
+  add(withL+KEY_GLYPH_A,Help("favorite"));
   add(withL+KEY_GLYPH_X,Help("cheat list"));
   add(withL+KEY_GLYPH_Y,Help("settings"));
   add(withL+"SELECT",Help("all files"));

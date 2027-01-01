@@ -74,6 +74,7 @@ copied = Copied:
 cut = Cut:
 pasted = Pasted:
 removed = Removed:
+added = Added to Favorites:
 nothing to paste = Nothing to paste
 
 [do not delete directory]
@@ -199,6 +200,7 @@ brightness = Brightness
 start menu = START menu
 view = View of the list
 shortcuts = Shortcuts
+favorite = Favorites: add / remove
 up down = Up / Down
 left right = Left / Right
 then = %s, then %s
