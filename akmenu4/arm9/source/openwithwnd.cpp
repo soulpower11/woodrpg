@@ -194,30 +194,6 @@ cOpenWithWnd::TState cOpenWithWnd::state(size_t aItem) const
   return associations().Choice(_extension)==_items[aItem].id?EAll:EAsk;
 }
 
-// is there a mark at other program
-bool cOpenWithWnd::isOtherMarked(void) const
-{
-  for(size_t ii=0;ii<_items.size();++ii)
-  {
-    if(ii!=_selected&&_items[ii].starts&&EAsk!=state(ii)) return true;
-  }
-  return false;
-}
-
-// the mark of all files stays where it is, if other program has it
-cOpenWithWnd::TState cOpenWithWnd::nextState(void) const
-{
-  const TState now=state(_selected);
-  if(EAsk==now) return EFile;
-  return EFile==now&&!isOtherMarked()?EAll:EAsk;
-}
-
-std::string cOpenWithWnd::stateText(TState aState) const
-{
-  if(EAll==aState) return formatString(LANG("open with","all").c_str(),_extension.c_str());
-  return LANG("open with",EFile==aState?"this file":"ask");
-}
-
 s32 cOpenWithWnd::rowWidth(void) const
 {
   return EWidth-4-(isBar()?EBarWidth+4:0);
@@ -256,9 +232,7 @@ void cOpenWithWnd::select(size_t aItem)
     _rowButtons[ii].setSelected(item==_selected);
     _rowButtons[ii].show();
   }
-  // the button says what comes next: ask, this file, all files. "Ask" is not right if other mark stays
-  const TState next=nextState();
-  _buttonAlways.setText("\x03 "+(EAsk==next&&isOtherMarked()?LANG("open with","remove"):stateText(next)));
+  _buttonAlways.setText("\x03 "+(EAsk==state(_selected)?LANG("message box","always"):LANG("open with","forget")));
   if(_items[_selected].starts) _buttonAlways.show(); else _buttonAlways.hide();
 }
 
@@ -271,20 +245,20 @@ void cOpenWithWnd::onRow(u32 aRow)
 void cOpenWithWnd::onAlways(void)
 {
   if(!_items[_selected].starts) return;
-  const std::string& id=_items[_selected].id;
-  const TState next=nextState();
-  switch(state(_selected))
+  const cOpenWith::SItem& item=_items[_selected];
+  if(EAsk!=state(_selected))
   {
-    case EAsk:
-      associations().SetChoice(_fileName,id);
-      break;
-    case EFile:
-      associations().SetChoice(_fileName,"");
-      if(EAll==next) associations().SetChoice(_extension,id);
-      break;
-    case EAll:
-      associations().SetChoice(_extension,"");
-      break;
+    if(associations().Choice(_fileName)==item.id) associations().SetChoice(_fileName,"");
+    if(associations().Choice(_extension)==item.id) associations().SetChoice(_extension,"");
+  }
+  else
+  {
+    const u32 answer=messageBox(this,formatString(LANG("open with","always").c_str(),item.name.c_str()),
+      formatString(LANG("open with","ask").c_str(),_extension.c_str()),LANG("open with","this file"),formatString(LANG("open with","all").c_str(),_extension.c_str()));
+    if(ID_NO==answer) return;
+    // other program for this file only would hide the one for all
+    associations().SetChoice(_fileName,ID_ALWAYS==answer?"":item.id);
+    if(ID_ALWAYS==answer) associations().SetChoice(_extension,item.id);
   }
   select(_selected);
 }

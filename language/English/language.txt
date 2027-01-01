@@ -239,8 +239,9 @@ ram = 3in1, only load
 reader = Text reader
 this file = This file
 all = All %s
-ask = Ask
-remove = Remove
+always = Always open with %s
+ask = Use it for this file only, or for all %s files?
+forget = Forget
 
 [text reader]
 bookmark = Bookmark

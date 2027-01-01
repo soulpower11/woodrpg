@@ -56,6 +56,8 @@ public:
 
     ~cMessageBox();
 
+    void setWideButtons( const std::string & first, const std::string & middle ); // for MB_YES_ALWAYS_NO
+
 public:
 
     void draw();
@@ -100,6 +102,9 @@ protected:
 };
 
 u32 messageBox( cWindow * parent, const std::string & title, const std::string & msg, u32 style );
+
+// own text for A and X, B is "No"
+u32 messageBox( cWindow * parent, const std::string & title, const std::string & msg, const std::string & first, const std::string & middle );
 
 } // namespace akui
 

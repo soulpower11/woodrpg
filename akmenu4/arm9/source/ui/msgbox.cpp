@@ -172,6 +172,29 @@ cMessageBox::~cMessageBox()
     delete _buttonNO;
 }
 
+void cMessageBox::setWideButtons( const std::string & first, const std::string & middle )
+{
+    _buttonOK->loadAppearance( SFN_BUTTON4 );
+    _buttonOK->setText( "\x01 " + first );
+    _buttonYES->loadAppearance( SFN_BUTTON4 );
+    _buttonYES->setText( "\x03 " + middle );
+
+    cButton * const buttons[] = { _buttonOK, _buttonYES, _buttonNO };
+    s32 width = 8;
+    for( size_t ii = 0; ii < 3; ++ii ) width += buttons[ii]->size().x + 8;
+    const s32 wider = ( width - _size.x + 3 ) & ~3;
+    if( wider > 0 && _size.x + wider <= SCREEN_WIDTH ) {
+        _size.x += wider;
+        _position.x -= wider / 2;
+    }
+    s32 x = _size.x;
+    for( size_t ii = 3; ii-- > 0; ) {
+        x -= buttons[ii]->size().x + 8;
+        buttons[ii]->setRelativePosition( cPoint( x, _size.y - buttons[ii]->size().y - 4 ) );
+    }
+    arrangeChildren();
+}
+
 void cMessageBox::onOK()
 {
     _modalRet = ID_OK;
@@ -264,6 +287,13 @@ u32 messageBox( cWindow * parent, const std::string & title, const std::string &
 
     return msgbox.doModal();
 
+}
+
+u32 messageBox( cWindow * parent, const std::string & title, const std::string & msg, const std::string & first, const std::string & middle )
+{
+    cMessageBox msgbox( 12, 36, 232, 120, parent, title, msg, MB_YES_ALWAYS_NO );
+    msgbox.setWideButtons( first, middle );
+    return msgbox.doModal();
 }
 
 
