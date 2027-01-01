@@ -1083,6 +1083,13 @@ u32 CPatcher::ResetTarget(u32 aUsual)
   return aUsual;
 }
 
+// First words of all places below: a new one has to be added here too
+static const TWordMask dualWords[]=
+{
+  {0xe59f3070,0xffffffff},{0xe59f3050,0xffffffff},{0xe92d4038,0xffffffff},{0x0a0ab4f0,0xffffffff},{0xe5c8e000,0xffffffff},
+  {0xe5c7500c,0xffffffff},
+};
+
 // Games of more than 256 MB: all functions which read the card first select the right table, see patches/ncard/dual.c. The places are the
 // same as in PatchDMA4(), but the game still reads by itself. anEntry: memory for the reset on other cards, 1 KB
 void CPatcher::PatchDual(u32 anEntry)
@@ -1098,7 +1105,9 @@ void CPatcher::PatchDual(u32 anEntry)
     memcpy((u32*)anEntry+KState,iSlots,sizeof(iSlots));
     const u32 func2=anEntry,func6=anEntry+4,func3=anEntry+8,func4=anEntry+12;
     u32 count=0;
-    for(u32* ii=(u32*)__NDSHeader->arm9destination;ii<(u32*)(__NDSHeader->arm9destination+UncompressedSize());ii++)
+    const CWordFilter filter(dualWords,sizeof(dualWords)/sizeof(dualWords[0]));
+    const u32* const end=(const u32*)(__NDSHeader->arm9destination+UncompressedSize());
+    for(u32* ii=(u32*)filter.Find((const u32*)__NDSHeader->arm9destination,end);ii<end;ii=(u32*)filter.Find(ii+1,end))
     {
       u32 func=0;
       if((*ii==0xe59f3070&&*(ii+1)==0xe5932000&&*(ii+2)==0xe2122102&&*(ii+3)==0x1afffffc)|| //ldr r3, =0x40001a4|xxx: ldr r2, [r3]|ands r2, r2, #0x80000000|bne xxx

@@ -35,7 +35,12 @@ class CWordFilter
     CWordFilter(const TWordMask* aWords,u32 aCount);
     const u32* Find(const u32* aWord,const u32* anEnd) const; //anEnd if there is no more
   private:
-    static u32 iTable[1024]; //for each byte, the highest first. One filter at a time
+    //for each byte, the highest first. One filter at a time
+#if defined(_STORAGE_ncard)
+    static u32* const iTable;
+#else
+    static u32 iTable[1024];
+#endif
 };
 
 // Same as the code of the sdk: from the end to the start, in place. In itcm, as arm code

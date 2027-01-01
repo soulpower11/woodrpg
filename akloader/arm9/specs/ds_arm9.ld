@@ -209,6 +209,7 @@ SECTIONS
 
 	__bss_end__ = __bss_end ;
 	_end = __bss_end ;
+	ASSERT(__bss_end <= 0x023f4000, "the loader is too big: the code for reset in homebrew is at 0x23f4000, and it needs memory after it")
 	__end__ = __bss_end ;
 
 	/* Stabs debugging sections.  */
