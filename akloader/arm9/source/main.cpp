@@ -235,8 +235,9 @@ int main(void)
 #endif
 #endif
 #if defined(_STORAGE_r4) || defined(_STORAGE_r4idsn)
-    patchParams[0]&=~(PATCH_DOWNLOAD_PLAY|PATCH_PROTECTION);
-    patchParams[0]|=(PATCH_DMA|PATCH_SD_SAVE);
+    patchParams[0]&=~PATCH_PROTECTION;
+    // download play: only used if loadFile() changed the card control of a game that sends itself, see below
+    patchParams[0]|=(PATCH_DMA|PATCH_SD_SAVE|PATCH_DOWNLOAD_PLAY);
 #elif defined(_STORAGE_ak2i)
     patchParams[0]|=PATCH_SD_SAVE;
 #endif
