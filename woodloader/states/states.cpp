@@ -13,6 +13,7 @@
 #include "uisettings.h"
 #include "../../akloader/patches/rts/rts.h"
 #include "../../akloader/patches/rts/font.h"
+#include "../../akloader/share/nodma.h"
 #include <stddef.h>
 #include <sys/stat.h>
 #include <sys/iosupport.h>
@@ -170,14 +171,15 @@ static bool HasSelected(const SStates* aStates)
 static u32 Keys() {return ~REG_KEYINPUT&0x3ff;}
 
 enum {KGlobal=GAME_GLOBAL,KOn=GAME_ON,KOff=GAME_OFF}; // values of "This game"
-enum {KStates,KReset,KSettings};
+enum {KStates,KReset,KDma,KSettings};
 struct SSetting {u32 all,game;bool on() const {return KGlobal==game?all:KOn==game;}};
-static const char* const KNames[KSettings]={"rts","softreset"};
+static const char* const KNames[KSettings]={"rts","softreset","dma"}; // in globalsettings.ini
+static const char* const KTexts[KSettings]={"Real Time Save","Reset in Game","DMA mode"};
 
 static void ShowButton(s32 aX,s32 aY,s32 aW,const char* aText,bool aChosen,bool aRow)
 {
-  Fill(aX,aY,aW,18,aChosen?(aRow?RGB15(31,31,0):RGB15(13,13,0)):RGB15(6,6,6));
-  Text(aY+3,aText,aChosen?(aRow?0:RGB15(31,31,31)):RGB15(20,20,20),aX+aW/2);
+  Fill(aX,aY,aW,14,aChosen?(aRow?RGB15(31,31,0):RGB15(13,13,0)):RGB15(6,6,6));
+  Text(aY+1,aText,aChosen?(aRow?0:RGB15(31,31,31)):RGB15(20,20,20),aX+aW/2);
 }
 
 // Real Time Save needs the reset. The row which was changed last stays, the other setting goes on or off with it
@@ -186,44 +188,55 @@ static void Match(u32 aRow,const SSetting* aFrom,SSetting* aTo)
   memcpy(aTo,aFrom,sizeof(SSetting)*KSettings);
   SSetting& states=aTo[KStates];
   SSetting& reset=aTo[KReset];
-  if(states.all&&!reset.all) {if(aRow/2==KStates) reset.all=true;else states.all=false;}
-  if(states.on()&&!reset.on()) {if(aRow==KStates*2+1) reset.game=KOn;else states.game=KOff;}
+  if(states.all&&!reset.all) {if(aRow%KSettings==KStates) reset.all=true;else states.all=false;}
+  if(states.on()&&!reset.on()) {if(aRow==KSettings+KStates) reset.game=KOn;else states.game=KOff;}
 }
 
-static void ShowChoice(u32 aRow,const SSetting* aSettings,const SSetting* aBefore)
+// aRow: first the settings for all games, then the ones of this game. The last one is not there if the game can not do it
+static void ShowChoice(u32 aRow,u32 aRows,const SSetting* aSettings,const SSetting* aBefore)
 {
-  for(u32 ii=0;ii<KSettings;++ii)
+  for(u32 row=0;row<aRows;++row)
   {
-    const SSetting& setting=aSettings[ii];
-    const s32 y=33+ii*57;
-    const bool all=aRow==ii*2,game=aRow==ii*2+1;
-    Text(y+3,"All games",all?RGB15(31,31,31):RGB15(20,20,20),KLeft);
-    ShowButton(74,y,54,"On",setting.all,all);
-    ShowButton(132,y,54,"Off",!setting.all,all);
-    Text(y+23,"This game",game?RGB15(31,31,31):RGB15(20,20,20),KLeft);
-    ShowButton(74,y+20,70,setting.all?"Global (on)":"Global (off)",KGlobal==setting.game,game);
-    ShowButton(148,y+20,48,"On",KOn==setting.game,game);
-    ShowButton(200,y+20,48,"Off",KOff==setting.game,game);
+    const SSetting& setting=aSettings[row%KSettings];
+    const bool here=aRow==row,game=row>=KSettings;
+    const s32 y=(game?90-KSettings*15:30)+row*15;
+    Text(y+1,KTexts[row%KSettings],here?RGB15(31,31,31):RGB15(20,20,20),KLeft);
+    if(game)
+    {
+      ShowButton(100,y,66,setting.all?"Global (on)":"Global (off)",KGlobal==setting.game,here);
+      ShowButton(168,y,38,"On",KOn==setting.game,here);
+      ShowButton(208,y,40,"Off",KOff==setting.game,here);
+    }
+    else
+    {
+      ShowButton(100,y,50,"On",setting.all,here);
+      ShowButton(152,y,50,"Off",!setting.all,here);
+    }
   }
-  Fill(0,133,256,24,0);
+  Fill(0,138,256,24,0);
   const bool states=aSettings[KStates].on(),reset=aSettings[KReset].on();
-  if(memcmp(aSettings,aBefore,sizeof(SSetting)*KSettings))
+  if(KDma==aRow%KSettings)
   {
-    Text(133,"Real Time Save needs Reset in Game.",RGB15(31,17,7));
-    Text(145,memcmp(aSettings+KStates,aBefore+KStates,sizeof(SSetting))?"So Real Time Save is off now too.":"So the reset is on now too.",RGB15(31,17,7));
+    Text(138,"Turn it off if a game hangs.",RGB15(20,20,20));
+    if(aRows<KSettings*2) Text(150,"This game can not turn it off.",RGB15(20,20,20));
+  }
+  else if(memcmp(aSettings,aBefore,sizeof(SSetting)*KSettings))
+  {
+    Text(138,"Real Time Save needs Reset in Game.",RGB15(31,17,7));
+    Text(150,memcmp(aSettings+KStates,aBefore+KStates,sizeof(SSetting))?"So Real Time Save is off now too.":"So the reset is on now too.",RGB15(31,17,7));
   }
   else if(states)
   {
-    Text(133,"L + R + SELECT opens the menu in a game.",RGB15(20,20,20));
-    Text(145,"Every game needs 30 MB on the memory card.",RGB15(20,20,20));
+    Text(138,"L + R + SELECT opens the menu in a game.",RGB15(20,20,20));
+    Text(150,"Every game needs 30 MB on the memory card.",RGB15(20,20,20));
   }
-  else if(reset) Text(133,"L + R + A + B + DOWN goes back to the menu.",RGB15(20,20,20));
+  else if(reset) Text(138,"L + R + A + B + DOWN goes back to the menu.",RGB15(20,20,20));
 }
 
 static void LoadSettings(CIniFile& aIni,const char* aGame,SSetting* aSettings)
 {
   aIni.RenameItem("system","savestates","rts"); //its name up to 1.1
-  for(u32 ii=0;ii<KSettings;++ii) aSettings[ii].all=0!=aIni.GetInt("system",KNames[ii],KReset==ii);
+  for(u32 ii=0;ii<KSettings;++ii) aSettings[ii].all=0!=aIni.GetInt("system",KNames[ii],KStates!=ii);
   SGameList list;
   SGameEntry entry;
   int f=open(GAME_LIST,O_RDONLY);
@@ -231,10 +244,12 @@ static void LoadSettings(CIniFile& aIni,const char* aGame,SSetting* aSettings)
   if(f>=0) close(f);
   aSettings[KStates].game=gameStates(&entry);
   aSettings[KReset].game=gameReset(&entry);
+  aSettings[KDma].game=gameDma(&entry);
 }
 
-static bool SaveGame(const char* aGame,u32 aStates,u32 aReset)
+static bool SaveGame(const char* aGame,const SSetting* aSettings)
 {
+  const u32 states=aSettings[KStates].game,reset=aSettings[KReset].game,dma=aSettings[KDma].game;
   SGameList list;
   SGameEntry entry;
   int f=open(GAME_LIST,O_RDWR);
@@ -243,12 +258,14 @@ static bool SaveGame(const char* aGame,u32 aStates,u32 aReset)
   if(f<0) return false;
   u32 place=findGame(f,aGame,&list,&entry);
   if(there&&!list.magic&&lseek(f,0,SEEK_END)>0) {close(f);return false;} // not known, it stays as it is
-  entry.flags2&=~(GAME_RESET_GLOBAL|GAME_STATES_OFF|GAME_STATES_ON);
-  entry.flags&=~GAME_RESET;
-  if(KGlobal==aReset) entry.flags2|=GAME_RESET_GLOBAL;
-  if(KOn==aReset) entry.flags|=GAME_RESET;
-  if(KOn==aStates) entry.flags2|=GAME_STATES_ON;
-  if(KOff==aStates) entry.flags2|=GAME_STATES_OFF;
+  entry.flags2&=~(GAME_RESET_GLOBAL|GAME_DMA_GLOBAL|GAME_STATES_OFF|GAME_STATES_ON);
+  entry.flags&=~(GAME_RESET|GAME_DMA);
+  if(KGlobal==dma) entry.flags2|=GAME_DMA_GLOBAL;
+  if(KOn==dma) entry.flags|=GAME_DMA;
+  if(KGlobal==reset) entry.flags2|=GAME_RESET_GLOBAL;
+  if(KOn==reset) entry.flags|=GAME_RESET;
+  if(KOn==states) entry.flags2|=GAME_STATES_ON;
+  if(KOff==states) entry.flags2|=GAME_STATES_OFF;
   bool res;
   if(place) // only the settings
   {
@@ -281,7 +298,7 @@ static bool SaveSettings(CIniFile& aIni,const char* aGame,const SSetting* aSetti
     if(aSettings[ii].all!=aOld[ii].all) {aIni.SetInt("system",KNames[ii],aSettings[ii].all);all=true;}
     if(aSettings[ii].game!=aOld[ii].game) game=true;
   }
-  if(game&&!SaveGame(aGame,aSettings[KStates].game,aSettings[KReset].game)) return false;
+  if(game&&!SaveGame(aGame,aSettings)) return false;
   return !all||aIni.SaveIniFile(SFN_GLOBAL_SETTINGS);
 }
 
@@ -299,15 +316,16 @@ static bool Settings(const char* aGame)
     vu16* const screen[2]={(vu16*)0x06000000,(vu16*)0x06020000};
     for(u32 ii=0;ii<2;++ii) for(u32 jj=0;jj<size;++jj) old[ii*size+jj]=screen[ii][jj];
     Fill(0,0,256,192,0);
-    Text(5,"Wood Loader settings",RGB15(31,31,0));
-    Text(20,"Real Time Save and in-game menu",RGB15(31,31,31),KLeft);
-    Text(77,"Reset in Game",RGB15(31,31,31),KLeft);
-    Text(163,"Up / Down: select     Left / Right: change",RGB15(31,31,31));
-    Text(177,"A: OK     B: Cancel",RGB15(31,31,31));
-    u32 row=KStates*2+1,changed=KReset*2;
+    Text(4,"Wood Loader settings",RGB15(31,31,0));
+    Text(18,"All games",RGB15(31,31,31),KLeft);
+    Text(78,"This game",RGB15(31,31,31),KLeft);
+    Text(165,"Up / Down: select     Left / Right: change",RGB15(31,31,31));
+    Text(178,"A: OK     B: Cancel",RGB15(31,31,31));
+    const u32 rows=KSettings*2-(canTurnDmaOff(aGame)?0:1);
+    u32 row=KSettings+KStates,changed=KReset;
     memcpy(wanted,before,sizeof(wanted));
     Match(changed,wanted,now);
-    ShowChoice(row,now,wanted);
+    ShowChoice(row,rows,now,wanted);
     for(u32 last=Keys();;)
     {
       swiWaitForVBlank();
@@ -316,15 +334,15 @@ static bool Settings(const char* aGame)
       if(down&KEY_B) {memcpy(now,before,sizeof(now));break;}
       if(down&KEY_A) break;
       if(changed!=row&&(down&(KEY_LEFT|KEY_RIGHT))) {memcpy(wanted,now,sizeof(wanted));changed=row;}
-      SSetting& setting=wanted[row/2];
+      SSetting& setting=wanted[row%KSettings];
       if((down&KEY_UP)&&row>0) --row;
-      else if((down&KEY_DOWN)&&row<KSettings*2-1) ++row;
-      else if((down&(KEY_LEFT|KEY_RIGHT))&&!(row&1)) setting.all=(down&KEY_LEFT)?1:0;
+      else if((down&KEY_DOWN)&&row<rows-1) ++row;
+      else if((down&(KEY_LEFT|KEY_RIGHT))&&row<KSettings) setting.all=(down&KEY_LEFT)?1:0;
       else if((down&KEY_LEFT)&&setting.game>KGlobal) --setting.game;
       else if((down&KEY_RIGHT)&&setting.game<KOff) ++setting.game;
       else continue;
       Match(changed,wanted,now);
-      ShowChoice(row,now,wanted);
+      ShowChoice(row,rows,now,wanted);
     }
     if(!SaveSettings(ini,aGame,now,before))
     {

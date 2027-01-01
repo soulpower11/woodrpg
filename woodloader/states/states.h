@@ -33,7 +33,9 @@ typedef struct
 #define GAME_LIST          "fat0:/__rpg/gamedata.bin"
 #define GAME_LIST_MAGIC    0x42474b41
 #define GAME_RESET         0x08   // flags
+#define GAME_DMA           0x80
 #define GAME_RESET_GLOBAL  0x0002 // flags2
+#define GAME_DMA_GLOBAL    0x0008
 #define GAME_STATES_OFF    0x2000 // flags2, none of both: global
 #define GAME_STATES_ON     0x4000
 #define GAME_DEFAULT       0x020e // flags2 of a new entry: reset, cheats, dma and sd save are global
@@ -75,6 +77,7 @@ static inline unsigned int findGame(int aFile,const char* aGame,SGameList* aList
 }
 
 static inline unsigned int gameReset(const SGameEntry* aEntry) {return (aEntry->flags2&GAME_RESET_GLOBAL)?GAME_GLOBAL:((aEntry->flags&GAME_RESET)?GAME_ON:GAME_OFF);}
+static inline unsigned int gameDma(const SGameEntry* aEntry) {return (aEntry->flags2&GAME_DMA_GLOBAL)?GAME_GLOBAL:((aEntry->flags&GAME_DMA)?GAME_ON:GAME_OFF);}
 static inline unsigned int gameStates(const SGameEntry* aEntry) {return (aEntry->flags2&GAME_STATES_OFF)?GAME_OFF:((aEntry->flags2&GAME_STATES_ON)?GAME_ON:GAME_GLOBAL);}
 
 typedef unsigned int (*TStates)(SStates*); // 0: no save states for this start

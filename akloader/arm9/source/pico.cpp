@@ -299,7 +299,7 @@ static bool settingOn(const char* aName,bool aDefault)
 // The settings of this game come before the ones of all games
 static bool ownSetting(unsigned int aValue,bool aAll) {return GAME_GLOBAL==aValue?aAll:GAME_ON==aValue;}
 
-static void gameSettings(const char* aGame,bool& aStates,bool& aReset)
+static void gameSettings(const char* aGame,bool& aStates,bool& aReset,bool& aDma)
 {
   SGameList list;
   SGameEntry entry;
@@ -308,6 +308,7 @@ static void gameSettings(const char* aGame,bool& aStates,bool& aReset)
   if(f>=0) close(f);
   aStates=ownSetting(gameStates(&entry),settingOn("rts",settingOn("savestates",false)));
   aReset=ownSetting(gameReset(&entry),settingOn("softreset",true));
+  aDma=ownSetting(gameDma(&entry),settingOn("dma",true));
 }
 
 // The file for the states is made by woodStates.bin, see woodloader/states
@@ -318,8 +319,9 @@ void picoStates(const char* aGame,const char* aSave,u32* aParams)
   if((aParams[0]&PATCH_SAVE_MASK)==0&&!aSave[0]) return; // homebrew
   if(0==access(STATES_FILE,F_OK)) showText(104,"Hold SELECT at start for settings");
   const bool ask=gSelect||!(REG_KEYINPUT&KEY_SELECT);
-  bool on,reset;
-  gameSettings(aGame,on,reset);
+  bool on,reset,dma;
+  gameSettings(aGame,on,reset,dma);
+  if(!dma) aParams[0]|=PATCH_NO_DMA;
   if(!reset) aParams[0]&=~PATCH_SOFT_RESET;
   if(!ask&&(!on||!reset)) return;
   int f=open(STATES_FILE,O_RDONLY);
@@ -344,7 +346,9 @@ void picoStates(const char* aGame,const char* aSave,u32* aParams)
   DC_FlushAll();
   if(ask) // it could be changed now
   {
-    gameSettings(aGame,on,reset);
+    gameSettings(aGame,on,reset,dma);
+    if(dma) aParams[0]&=~PATCH_NO_DMA;
+    else aParams[0]|=PATCH_NO_DMA;
     if(reset) aParams[0]|=PATCH_SOFT_RESET;
     else aParams[0]&=~PATCH_SOFT_RESET;
   }

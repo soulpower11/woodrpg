@@ -7,7 +7,7 @@ Wood Loader is the game loader of Wood R.P.G. as separate files, so that other l
 - For authors of launchers: [use it in a launcher](#use-it-in-a-launcher)
 - For developers of Wood: [how it works](#how-it-works), [build](#build)
 
-Tested on a real card: r4i-sdhc.com (games, saves, cheats and the in-game menu). Other cards are tested only in an emulator until now. **Make a backup of your saves first.**
+Tested on a real card: r4i-sdhc.com and Ace3DS+ (games, saves, cheats and the in-game menu). Other cards are tested only in an emulator until now. **Make a backup of your saves first.**
 
 ## Files
 
@@ -35,8 +35,9 @@ Start a game and **hold SELECT** until "Wood Loader settings" is on the screen. 
 |---|---|
 | Real Time Save and in-game menu | See [below](#in-game-menu-and-save-states). It needs "Reset in Game": one goes on or off with the other |
 | Reset in Game | L + R + A + B + DOWN goes back to the menu. It is on until you turn it off |
+| DMA mode | Games read from the memory card with DMA. Turn it off if a game hangs or stutters. Newer games can not turn it off, "This game" does not have the line there |
 
-Both can be set for all games, and for the game which you start: "Global" is the same as "All games". Turn one off for a single game if the game has a problem with it.
+All can be set for all games, and for the game which you start: "Global" is the same as "All games". Turn one off for a single game if the game has a problem with it.
 
 If you use Wood too, these are the same settings as in its menu, for all games and for a single game. Set them in one, they count in both. The other settings of a game in the menu of Wood are not used here.
 
@@ -46,6 +47,7 @@ If you use Wood too, these are the same settings as in its menu, for all games a
 [system]
 rts = 1
 softreset = 1
+dma = 1
 ```
 
 Up to Wood Loader 1.1 and Wood 1.65.5 the name of `rts` was `savestates`. It still works.
