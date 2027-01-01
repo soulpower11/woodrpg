@@ -158,9 +158,28 @@ void CPatcher::PatchCardIdThumb(s32 aMemory)
 }
 #endif
 
+// Games up to SDK 4 decide for each read if they use DMA. With this they never do, and read with the processor.
+// Newer ones do not have this place, the menu does not offer it there
+static void DmaOff(u32* aStart,u32* aEnd)
+{
+  for(u32* ii=aStart+8;ii<aEnd-1;++ii)
+  {
+    if((ii[0]&0xfff00fff)!=0xe3c00407||(ii[1]&0xfff00fff)!=0xe38004a1) continue; //bic rX, #0x7000000|orr rX, #0xa1000000
+    for(s32 jj=-1;jj>=-8;--jj)
+    {
+      if((ii[jj]&0xffff0fff)==0x13a00001) //movne rY, #1
+      {
+        ii[jj]=0xe3a00000|(ii[jj]&0xf000); //mov rY, #0
+        break;
+      }
+    }
+  }
+}
+
 void CDsPatcher::PatchDMA4(void)
 {
   InitDMA4();
+  if(IsNoDMA()) DmaOff((u32*)__NDSHeader->arm9destination,(u32*)(__NDSHeader->arm9destination+UncompressedSize()));
   for(u32* ii=(u32*)__NDSHeader->arm9destination;ii<(u32*)(__NDSHeader->arm9destination+UncompressedSize());ii++)
   {
     //12 0F 06 EE 1E FF 2F E1

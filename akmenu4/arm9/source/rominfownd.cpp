@@ -34,6 +34,7 @@
 #include "savefiles.h"
 #include "statefile.h"
 #include "ui/binaryfind.h"
+#include "../../../akloader/share/nodma.h"
 
 using namespace akui;
 
@@ -345,8 +346,9 @@ void cRomInfoWnd::onShow()
 #define ITEM_LANGUAGE     1,_cheatRow+3
 #elif defined(_STORAGE_ace3dsp)
 #define ITEM_SAVETYPE     0,0
-#define ITEM_LINKAGE      0,1
-#define ITEM_RUMBLE       0,2
+#define ITEM_DMA          0,1
+#define ITEM_LINKAGE      0,_dmaRow+1
+#define ITEM_RUMBLE       0,_dmaRow+2
 
 #define ITEM_CHEATS       1,0
 #define ITEM_SOFTRESET    1,_cheatRow+0
@@ -407,6 +409,16 @@ void cRomInfoWnd::pressSaveType(void)
     _values.push_back( LANG("switches", "Enable" ) );
     _values.push_back(formatString(LANG("switches","Global").c_str(),gs().dma?LANG("switches","Enable").c_str():LANG("switches","Disable").c_str()));
     settingWnd.addSettingItem( LANG("patches", "dma" ), _values, _romInfo.saveInfo().getDMA() );
+#elif defined(_STORAGE_ace3dsp)
+    const u32 _dmaRow=canTurnDmaOff(_fullName.c_str())?1:0;
+    if(_dmaRow)
+    {
+      _values.clear();
+      _values.push_back( LANG("switches", "Disable" ) );
+      _values.push_back( LANG("switches", "Enable" ) );
+      _values.push_back(formatString(LANG("switches","Global").c_str(),gs().dma?LANG("switches","Enable").c_str():LANG("switches","Disable").c_str()));
+      settingWnd.addSettingItem( LANG("patches", "dma" ), _values, _romInfo.saveInfo().getDMA() );
+    }
 #endif
 
     _values.clear();
@@ -500,6 +512,9 @@ void cRomInfoWnd::pressSaveType(void)
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)
       settingWnd.getItemSelection(ITEM_DMA),
       settingWnd.getItemSelection(ITEM_PROTECTION),
+#elif defined(_STORAGE_ace3dsp)
+      _dmaRow?settingWnd.getItemSelection(ITEM_DMA):_romInfo.saveInfo().getDMA(),
+      0,
 #elif defined(_STORAGE_r4) || defined(_STORAGE_r4idsn)
       2,
       0,

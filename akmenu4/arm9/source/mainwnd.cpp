@@ -771,6 +771,7 @@ void cMainWnd::setParam(void)
 #if defined(_STORAGE_ace3dsp)
   settingWnd.addSettingItem(LANG("patches","rts"),_values,gs().saveStates);
   settingWnd.setNeeds(3,4,3,2);
+  settingWnd.addSettingItem(LANG("patches","dma"),_values,gs().dma);
 #endif
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)
   settingWnd.addSettingItem(LANG("patches","dma"),_values,gs().dma);
@@ -851,6 +852,7 @@ void cMainWnd::setParam(void)
   gs().homebrewreset=settingWnd.getItemSelection(3,3);
 #if defined(_STORAGE_ace3dsp)
   gs().saveStates=settingWnd.getItemSelection(3,4);
+  gs().dma=settingWnd.getItemSelection(3,5);
 #endif
 #else
   gs().cheats=settingWnd.getItemSelection(3,0);

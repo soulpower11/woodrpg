@@ -36,6 +36,7 @@
 class CPatcher
 {
   public: //param
+    inline bool IsNoDMA(void) {return iParam&PATCH_NO_DMA;};
     inline bool IsDownloadPlay(void) {return iParam&PATCH_DOWNLOAD_PLAY;};
     inline bool IsCheats(void) {return iParam&PATCH_CHEATS;};
 #if defined(_STORAGE_ace3dsp)

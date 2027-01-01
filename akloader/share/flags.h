@@ -42,5 +42,7 @@
 #define PATCH_HOTKEY_SHIFT   17
 //rumble with 3in1+
 #define PATCH_RUMBLE         BIT(20)
+//the game reads without DMA
+#define PATCH_NO_DMA         BIT(21)
 
 #endif

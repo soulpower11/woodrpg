@@ -245,6 +245,9 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
 #endif
       {
         flags|=PATCH_DMA;
+#if defined(_STORAGE_ace3dsp)
+        if(!dma) flags|=PATCH_NO_DMA; // the driver still needs the rest
+#endif
       }
 #if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i)
       else
