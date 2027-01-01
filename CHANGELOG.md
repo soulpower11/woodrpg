@@ -15,36 +15,51 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.65.5: own build for r4-dsl.net, faster writing on CycloDS Evolution
 - 1.66: New Year release with backups of saves, "Open with", text reader, moving icons of DSi games and more for the menu
 - 1.66.1: fixes for two games and the file list, signs for Copy, Cut, Paste and Favorites
-- 1.66.2: fix for "Copy Slot", important fix for EZ-Flash Parallel, built-in font, message about missing files, saves can be deleted
+- 1.66.2: the menu can write on EZ-Flash Parallel again, saves can be deleted, built-in font, message about missing files
 
 ## 1.66.2
 
-- Fixed: "Copy Slot" in the saves window read wrong memory and could stop the menu, since 1.66. Saves are not affected
-- Fixed on EZ-Flash Parallel: the menu could not write to the memory card since 1.66, copies and backups of saves failed with "could not be
-  written". The start program in the chip of the card puts a driver into Wood which can only read. The build for this card has no
-  place for an added driver any more, as before 1.66. Other cards keep it. Saves of games and save states were not affected
-  - Wood's own driver for this card checks writes better and waits longer for slow memory cards. The driver for homebrew has this too
-- Saves: X deletes the save of a slot, as it does with backups. "Copy Slot" is a page of its own, with L / R
-- "Open with" and the saves window show a button for A
-- Without the folder `__rpg/fonts` there was no text at all. The font for English (Liberation) is inside of the menu now, with Latin, Greek
-  and Cyrillic letters. Chinese, Japanese and Korean need the files
-- New message at the start if the skins (`__rpg/ui`) or the font are missing. "Never again" (X) does not show it again for the same files
+Fixed:
+
+- "Copy Slot" in the saves window could stop the menu, since 1.66. Saves are not affected
+- **EZ-Flash Parallel**: the menu could not write to the memory card in 1.66 and 1.66.1, so copies and backups of saves failed. Games and their saves
+  were not affected
+  - The start program in the chip of this card adds its own driver to Wood, and that one can only read. The build for this card has no place for an added
+    driver any more, as before 1.66
+  - The check after a write is better, and slow memory cards get more time. The driver for homebrew has this too
+- Without the folder `__rpg/fonts` there was no text at all. The menu has a font inside now, with Latin, Greek and Cyrillic letters. Chinese, Japanese and
+  Korean still need the files
+
+Saves and "Open with":
+
+- X deletes the save of a slot, as it does with backups. "Copy Slot" is a page of its own, with L / R
+- There is a button for A
+
+Menu:
+
+- Message at the start if the skins (`__rpg/ui`) or fonts are missing. "Never again" (X) hides it for the same files
 
 ## 1.66.1
 
-- Fixed: New Carnival Games stayed on a black screen, since 1.64
-- Fixed: Mimi's Party Fun said "The save data could not be accessed". The official 1.62 has this problem too
-- Fixed: games that send themselves to another console with DS Download Play, such as Mario Kart DS, sent a wrong header on
-  r4i-sdhc.com, DSTT and similar cards
-- Fixed: another game was selected after scrolling with the stylus. The selected one stays now, or the nearest one if it leaves the screen
-- New setting "DMA mode" for all games, and for a single one: Y on it, then Settings. Try "off" if a game freezes or stutters.
-  Newer games do not have the line, it can not be turned off there. Wood Loader has it since 1.3
-- Copy, Cut and Paste show the name of the file in the top line for two seconds. "Nothing to paste" is new too, before an empty line was added to Favorites
+Fixed:
+
+- New Carnival Games stayed on a black screen, since 1.64
+- Mimi's Party Fun said "The save data could not be accessed". The official 1.62 has this problem too
+- r4i-sdhc.com, DSTT and similar cards: games that send themselves to another console with DS Download Play, such as Mario Kart DS, sent a wrong header
+- Another game was selected after scrolling with the stylus. The selected one stays now, or the nearest one if it leaves the screen
+
+Games:
+
+- New setting "DMA mode", for all games or for a single one (Y on it, then Settings). Try "off" if a game freezes or stutters. Newer games do not have the
+  line, it can not be turned off there. Wood Loader has it since 1.3
+
+File list:
+
+- Copy, Cut and Paste show the name of the file in the top line for two seconds, and there is a message if there is nothing to paste
 - L + A adds the selected file to Favorites, or removes it
-- Favorites: the START menu says "Remove" there, not "Delete", and Wood asks first. The game stays on the card
-  - "Always" (X) does not ask again. The setting "Ask to remove favorites" turns the question on again
-- "Open with" is clearer: X is "Always" now and asks if the program is for this file only or for all of its kind. "Forget" takes it back.
-  Before, the button showed what comes next and looked like the setting
+- In Favorites the START menu says "Remove", not "Delete", and Wood asks first. The game stays on the card. "Always" (X) does not ask again, the setting
+  "Ask to remove favorites" turns the question on again
+- "Open with": X is "Always" and asks if the program is for this file only or for all of its kind. "Forget" takes it back
 - The message about copying a folder has only OK
 - `.fv` files (FastVideoDS) have the icon for video. The files of 1.66 have it already
 
