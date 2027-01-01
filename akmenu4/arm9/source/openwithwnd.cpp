@@ -143,6 +143,7 @@ enum
 cOpenWithWnd::cOpenWithWnd(const std::string& aFileName,std::vector<cOpenWith::SItem>& aItems):
   cForm((SCREEN_WIDTH-EWidth)/2,(SCREEN_HEIGHT-EHeight)/2,EWidth,EHeight,NULL,LANG("open with","title")),
   _buttonBack(0,0,46,18,this,""),
+  _buttonOk(0,0,46,18,this,""),
   _buttonAlways(0,0,76,18,this,""),
   _items(aItems),_fileName(aFileName),_extension(cAssociations::Extension(aFileName)),_selected(0),_first(0),_drag(false)
 {
@@ -154,11 +155,15 @@ cOpenWithWnd::cOpenWithWnd(const std::string& aFileName,std::vector<cOpenWith::S
     addChildWindow(&_rowButtons[ii]);
   }
   initButton(_buttonBack,"\x02 "+LANG("saves","back"),SFN_BUTTON3);
+  initButton(_buttonOk,"\x01 "+LANG("setting window","ok"),SFN_BUTTON3);
   initButton(_buttonAlways,"",SFN_BUTTON4);
   _buttonBack.clicked.connect(this,&cOpenWithWnd::onBack);
+  _buttonOk.clicked.connect(this,&cOpenWithWnd::onOkButton);
   _buttonAlways.clicked.connect(this,&cOpenWithWnd::onAlways);
-  const s32 left=EWidth-_buttonBack.size().x-4;
+  s32 left=EWidth-_buttonBack.size().x-4;
   _buttonBack.setRelativePosition(cPoint(left,EHeight-_buttonBack.size().y-4));
+  left-=_buttonOk.size().x+4;
+  _buttonOk.setRelativePosition(cPoint(left,EHeight-_buttonOk.size().y-4));
   _buttonAlways.setRelativePosition(cPoint(left-_buttonAlways.size().x-4,EHeight-_buttonAlways.size().y-4));
   loadAppearance("");
   arrangeChildren();

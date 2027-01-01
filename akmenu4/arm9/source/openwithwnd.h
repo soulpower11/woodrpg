@@ -65,11 +65,13 @@ class cOpenWithWnd: public akui::cForm
     void moveToPen(s32 aY);
     void drawSheet(s32 aX,s32 aY);
     void onRow(u32 aRow);
+    void onOkButton(void) { onOK(); }
     void onAlways(void);
     void onBack(void) {onCancel();}
   protected:
     cRowButton _rowButtons[ERows];
     akui::cButton _buttonBack;
+    akui::cButton _buttonOk;
     akui::cButton _buttonAlways;
     akui::cFormDesc _renderDesc;
     std::vector<cOpenWith::SItem>& _items;

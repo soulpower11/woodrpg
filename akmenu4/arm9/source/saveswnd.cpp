@@ -54,8 +54,8 @@ cSavesWnd::cSavesWnd(const std::string& aGame,u8 aSlot):
   cForm((SCREEN_WIDTH-EWidth)/2,(SCREEN_HEIGHT-EHeight)/2,EWidth,EHeight,NULL,LANG("saves","title")),
   _pages(0,0,EWidth,18,this,"spin"),
   _buttonBack(0,0,46,18,this,""),
+  _buttonOk(0,0,46,18,this,""),
   _buttonX(0,0,46,18,this,""),
-  _buttonCopy(0,0,76,18,this,""),
   _buttonY(0,0,46,18,this,""),
   _count(0),_row(ENoRow),_page(ESlots),_game(aGame),_slot(aSlot),_used(aSlot),_changed(false),_filling(false)
 {
@@ -71,12 +71,12 @@ cSavesWnd::cSavesWnd(const std::string& aGame,u8 aSlot):
     addChildWindow(&_rowButtons[ii]);
   }
   initButton(_buttonBack,"\x02 "+LANG("saves","back"),SFN_BUTTON3);
+  initButton(_buttonOk,"\x01 "+LANG("setting window","ok"),SFN_BUTTON3);
   initButton(_buttonX,"\x03 "+LANG("start menu","Delete"),SFN_BUTTON3);
-  initButton(_buttonCopy,"\x03 "+LANG("saves","copy slot"),SFN_BUTTON4);
   initButton(_buttonY,"",SFN_BUTTON3);
   _buttonBack.clicked.connect(this,&cSavesWnd::onBack);
+  _buttonOk.clicked.connect(this,&cSavesWnd::onAction);
   _buttonX.clicked.connect(this,&cSavesWnd::onX);
-  _buttonCopy.clicked.connect(this,&cSavesWnd::onX);
   _buttonY.clicked.connect(this,&cSavesWnd::onY);
   loadAppearance("");
   _oldNames=HasOldNames(_game);
@@ -94,7 +94,7 @@ void cSavesWnd::initButton(cButton& aButton,const std::string& aText,const std::
 
 void cSavesWnd::placeButtons(void)
 {
-  cButton* buttons[]={&_buttonBack,&_buttonX,&_buttonCopy,&_buttonY};
+  cButton* buttons[]={&_buttonBack,&_buttonOk,&_buttonX,&_buttonY};
   s32 x=EWidth;
   for(size_t ii=0;ii<sizeof(buttons)/sizeof(buttons[0]);++ii)
   {
@@ -107,7 +107,6 @@ void cSavesWnd::placeButtons(void)
 
 cWindow& cSavesWnd::loadAppearance(const std::string& aFileName)
 {
-  _titleDesc.loadData(SFN_FORM_TITLE_L,SFN_FORM_TITLE_R,SFN_FORM_TITLE_M);
   CIniFile ini(SFN_UI_SETTINGS);
   if(ini.GetInt("setting window","simpleTabs",0)) _renderDesc.loadData("","","");
   else _renderDesc.loadData(SFN_FORM_TITLE_L,SFN_FORM_TITLE_R,SFN_FORM_TITLE_M);
@@ -149,7 +148,8 @@ void cSavesWnd::fillTitles(void)
   _pages.insertItem(LANG("saves","slots"),ESlots);
   _pages.insertItem(Numbered("backup page",_slot+1),EBackup);
   _pages.insertItem(Numbered("restore page",_slot+1),ERestore);
-  _pages.selectItem(ECopy==_page?ESlots:_page); // the page for copying has no title there
+  _pages.insertItem(Numbered("copy page",_slot+1),ECopy);
+  _pages.selectItem(_page);
   _filling=false;
 }
 
@@ -178,7 +178,7 @@ void cSavesWnd::fillRows(void)
       const std::string file=save(ii);
       const char* button=_used==ii?"in use":"use";
       if(ECopy==_page) button=FileDate(file).empty()?"copy here":"overwrite";
-      addRow(Numbered("slot",ii+1),date(file),ii,LANG("saves",button));
+      addRow(Numbered("slot",ii+1),date(file),ii,ECopy==_page&&!exists?"":LANG("saves",button));
     }
     if(ESlots==_page&&_oldNames) addRow(LANG("saves","other ending"),"",ERename,LANG("saves","rename"));
   }
@@ -213,8 +213,6 @@ void cSavesWnd::showPage(TPage aPage)
   _row=ENoRow;
   if(ESlots==_page) _row=_slot;
   fillTitles();
-  if(ECopy==_page) _pages.hide(); else _pages.show();
-  _titleDesc.setTitleText(title());
   _buttonY.setText("\x04 "+LANG("saves",EBackup==_page?"restore":"backup"));
   fillRows();
 }
@@ -244,8 +242,8 @@ void cSavesWnd::selectRow(int aRow)
   }
   const std::string current=save(_slot);
   if(ECopy==_page) _buttonY.hide(); else _buttonY.show();
-  if(ESlots==_page&&id>=0&&!FileDate(current).empty()) _buttonCopy.show(); else _buttonCopy.hide();
-  if((EBackup==_page||ERestore==_page)&&id>=0&&!FileDate(BackupName(current,id)).empty()) _buttonX.show(); else _buttonX.hide();
+  if(ENoRow==id||(ESlots==_page&&id==_used)) _buttonOk.hide(); else _buttonOk.show();
+  if(ECopy!=_page&&id>=0&&!FileDate(ESlots==_page?current:BackupName(current,id)).empty()) _buttonX.show(); else _buttonX.hide();
   placeButtons();
 }
 
@@ -259,7 +257,7 @@ void cSavesWnd::move(int aStep)
 
 void cSavesWnd::draw()
 {
-  (ECopy==_page?_titleDesc:_renderDesc).draw(windowRectangle(),_engine);
+  _renderDesc.draw(windowRectangle(),_engine);
   cForm::draw();
   gdi().setPenColor(uis().formTextColor,_engine);
   for(int ii=0;ii<_count;++ii)
@@ -282,9 +280,9 @@ bool cSavesWnd::process(const cMessage& msg)
       case cKeyMessage::UI_KEY_UP: move(-1); break;
       case cKeyMessage::UI_KEY_DOWN: move(1); break;
       case cKeyMessage::UI_KEY_LEFT:
-      case cKeyMessage::UI_KEY_L: if(ECopy!=_page) _pages.selectPrev(); break;
+      case cKeyMessage::UI_KEY_L: _pages.selectPrev(); break;
       case cKeyMessage::UI_KEY_RIGHT:
-      case cKeyMessage::UI_KEY_R: if(ECopy!=_page) _pages.selectNext(); break;
+      case cKeyMessage::UI_KEY_R: _pages.selectNext(); break;
       case cKeyMessage::UI_KEY_A: onAction(); break;
       case cKeyMessage::UI_KEY_X: onX(); break;
       case cKeyMessage::UI_KEY_Y: onY(); break;
@@ -357,12 +355,10 @@ void cSavesWnd::onAction(void)
 
 void cSavesWnd::onX(void)
 {
-  if(_buttonCopy.isVisible()) showPage(ECopy);
-  else if(_buttonX.isVisible())
-  {
-    const std::string file=BackupName(save(_slot),_rows[_row].id);
-    if(ask(formatString(LANG("saves","delete backup").c_str(),FileDate(file).c_str()))) done(0==unlink(file.c_str()),file);
-  }
+  if(!_buttonX.isVisible()) return;
+  const std::string current=save(_slot),file=ESlots==_page?current:BackupName(current,_rows[_row].id),when=FileDate(file);
+  const std::string text=ESlots==_page?formatString(LANG("saves","delete save").c_str(),_slot+1,when.c_str()):formatString(LANG("saves","delete backup").c_str(),when.c_str());
+  if(ask(text)) done(0==unlink(file.c_str()),file);
 }
 
 void cSavesWnd::onY(void)

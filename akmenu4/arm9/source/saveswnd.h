@@ -75,11 +75,10 @@ class cSavesWnd: public akui::cForm
     akui::cSpinBox _pages;
     cRowButton _rowButtons[ERows];
     akui::cButton _buttonBack;
+    akui::cButton _buttonOk;
     akui::cButton _buttonX;
-    akui::cButton _buttonCopy;
     akui::cButton _buttonY;
     akui::cFormDesc _renderDesc;
-    akui::cFormDesc _titleDesc;
     SRow _rows[ERows];
     int _count;
     int _row;
