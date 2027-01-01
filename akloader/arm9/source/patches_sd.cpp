@@ -356,6 +356,15 @@ void CPatcher::PatchSDSave(void)
       //0x0238f7a4 - 0x02390014 - 2160 bytes
       PatchSDSave4(0x0238f7a4,(u32*)0x02390210,0xe1a00002,12); //mov r0, r2
     }
+    else if(COMPARE_VALUE(0x38382e32,0x023a9a0c)&&COMPARE_VALUE(0xe92d41f0,0x0238f678)) //2.88, Mimi's Party Fun (USA)
+    {
+      CHECK_VALUE(0x0238f678,0xe92d41f0);
+      CHECK_VALUE(0x023900b0,0xe5921010); //6
+      CHECK_VALUE(0x023900f8,0xe592100c); //9
+      CHECK_VALUE(0x02390150,0xe590000c); //14
+      //0x0238f678 - 0x0238fee8 - 2160 bytes
+      PatchSDSave4(0x0238f678,(u32*)0x02390080,0xe1a00002,12); //mov r0, r2
+    }
     else if(COMPARE_VALUE(0x38382e32,0x023a7604)) //2.88
     {
       CHECK_VALUE(0x0238eacc,0xe92d41f0);

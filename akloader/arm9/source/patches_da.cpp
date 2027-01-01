@@ -125,41 +125,36 @@ void CPatcher::InitDMA4(void)
   iDmaFuncs.iFunc5=PatchRepatch9();
 }
 
+// The function returns the id from memory, and the driver starts a new read: games ask for the id after each one. Without the
+// flag the driver puts the next part 512 bytes too far when it goes to the same place, see SetupDma in dma4.s
+#if defined(_STORAGE_r4)
+#define CardIdAddress() 0x027ffc00
+#else
+#define CardIdAddress() ((u32)iDmaFuncs.iCardId)
+#endif
 void CPatcher::PatchCardId(s32 aMemory)
 {
-#if defined(_STORAGE_r4)
-  PatchMem(KArm9,aMemory,0xe59f0004);    //ldr r0, address
-  PatchMem(KArm9,aMemory+4,0xe5900000);  //ldr r0, [r0]
-  PatchMem(KArm9,aMemory+8,0xe12fff1e);  //bx lr
-  PatchMem(KArm9,aMemory+12,0x027ffc00); //address: .word 0x27ffc00
-#elif defined(_STORAGE_rpg) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
+#if defined(_STORAGE_r4) || defined(_STORAGE_rpg) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
   PatchMem(KArm9,aMemory,0xe59f0014);    //ldr r0, flag
   PatchMem(KArm9,aMemory+4,0xe3e01000);  //mov r1, #0xffffffff
   PatchMem(KArm9,aMemory+8,0xe5801000);  //str r1, [r0]
   PatchMem(KArm9,aMemory+12,0xe59f0004); //ldr r0, address
   PatchMem(KArm9,aMemory+16,0xe5900000); //ldr r0, [r0]
   PatchMem(KArm9,aMemory+20,0xe12fff1e); //bx lr
-  PatchMem(KArm9,aMemory+24,(u32)iDmaFuncs.iCardId); //address: .word xxx
+  PatchMem(KArm9,aMemory+24,CardIdAddress()); //address: .word xxx
   PatchMem(KArm9,aMemory+28,(u32)iDmaFuncs.iLastAddr); //flag: .word xxx
 #endif
 }
 
-#if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
+#if defined(_STORAGE_rpg) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn) || defined(_STORAGE_ace3dsp)
 void CPatcher::PatchCardIdThumb(s32 aMemory)
 {
   PatchMem(KArm9,aMemory,0x21004804);    //ldr r0, flag|mov r1, #0
   PatchMem(KArm9,aMemory+4,0x60013901);  //sub r1, #1|str r1, [r0]
   PatchMem(KArm9,aMemory+8,0x68004801);  //ldr r0, address|ldr r0, [r0]
   PatchMem(KArm9,aMemory+12,0x46c04770); //bx lr|nop
-  PatchMem(KArm9,aMemory+16,(u32)iDmaFuncs.iCardId); //address: .word xxx
+  PatchMem(KArm9,aMemory+16,CardIdAddress()); //address: .word xxx
   PatchMem(KArm9,aMemory+20,(u32)iDmaFuncs.iLastAddr); //flag: .word xxx
-}
-#elif defined(_STORAGE_ace3dsp)
-void CPatcher::PatchCardIdThumb(s32 aMemory)
-{
-  PatchMem(KArm9,aMemory,0x68004801);    //ldr r0, address|ldr r0, [r0]
-  PatchMem(KArm9,aMemory+4,0x46c04770);  //bx lr|nop
-  PatchMem(KArm9,aMemory+8,0x027ffc00);  //address: .word 0x27ffc00
 }
 #endif
 
