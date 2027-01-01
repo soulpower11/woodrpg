@@ -116,6 +116,7 @@ public:
     u8          copySaves; // along with the game, TSaves
     u8          deleteSaves;
     bool        askFavorites; // before a game is removed from them
+    std::string knownMissing; // files the user does not want to be told about
     bool        safeMode;
     bool        lockStartMenu; // START does nothing, only in the file
     bool        show12hrClock;

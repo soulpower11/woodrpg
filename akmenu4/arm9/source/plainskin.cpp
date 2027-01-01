@@ -277,3 +277,8 @@ void usePlainSkin()
   missingIniFile=plainSettings;
   missingPicture=plainPicture;
 }
+
+bool isPlainSkin()
+{
+  return missingPicture==plainPicture;
+}

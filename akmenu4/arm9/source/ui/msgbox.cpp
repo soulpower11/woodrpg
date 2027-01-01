@@ -72,7 +72,7 @@ cMessageBox::cMessageBox( s32 x, s32 y, u32 w, u32 h, cWindow * parent, const st
     _buttonNO = NULL;
 
     _buttonOK = new cButton( 0, 0, 46, 18, this, "\x01 OK" );
-    const bool isNdsGba = MB_NDS_GBA == style, isAlways = MB_YES_ALWAYS_NO == style;
+    const bool isNdsGba = MB_NDS_GBA == style, isAlways = MB_YES_ALWAYS_NO == style || MB_OK_NEVER == style;
     _buttonOK->setText( isNdsGba ? "\x01 NDS" : "\x01 " + LANG("message box", isAlways ? "yes" : "ok" ) );
     _buttonOK->setStyle( cButton::press );
     _buttonOK->hide();
@@ -181,14 +181,15 @@ void cMessageBox::setWideButtons( const std::string & first, const std::string &
 
     cButton * const buttons[] = { _buttonOK, _buttonYES, _buttonNO };
     s32 width = 8;
-    for( size_t ii = 0; ii < 3; ++ii ) width += buttons[ii]->size().x + 8;
+    const size_t count = ( _style & MB_NO ) ? 3 : 2;
+    for( size_t ii = 0; ii < count; ++ii ) width += buttons[ii]->size().x + 8;
     const s32 wider = ( width - _size.x + 3 ) & ~3;
     if( wider > 0 && _size.x + wider <= SCREEN_WIDTH ) {
         _size.x += wider;
         _position.x -= wider / 2;
     }
     s32 x = _size.x;
-    for( size_t ii = 3; ii-- > 0; ) {
+    for( size_t ii = count; ii-- > 0; ) {
         x -= buttons[ii]->size().x + 8;
         buttons[ii]->setRelativePosition( cPoint( x, _size.y - buttons[ii]->size().y - 4 ) );
     }
@@ -242,7 +243,7 @@ bool cMessageBox::processKeyMessage( const cKeyMessage & msg )
             return true;
             break;
         case cKeyMessage::UI_KEY_X:
-            if( MB_NDS_GBA == _style || MB_YES_ALWAYS_NO == _style ) onX();
+            if( MB_NDS_GBA == _style || MB_YES_ALWAYS_NO == _style || MB_OK_NEVER == _style ) onX();
             return true;
         case cKeyMessage::UI_KEY_B:
             onCANCEL();
@@ -289,9 +290,9 @@ u32 messageBox( cWindow * parent, const std::string & title, const std::string &
 
 }
 
-u32 messageBox( cWindow * parent, const std::string & title, const std::string & msg, const std::string & first, const std::string & middle )
+u32 messageBox( cWindow * parent, const std::string & title, const std::string & msg, const std::string & first, const std::string & middle, u32 style )
 {
-    cMessageBox msgbox( 12, 36, 232, 120, parent, title, msg, MB_YES_ALWAYS_NO );
+    cMessageBox msgbox( 12, 36, 232, 120, parent, title, msg, style );
     msgbox.setWideButtons( first, middle );
     return msgbox.doModal();
 }

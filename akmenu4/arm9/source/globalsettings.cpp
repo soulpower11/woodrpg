@@ -158,6 +158,7 @@ void cGlobalSettings::loadSettings()
     temp=ini.GetString("system","deleteSaves","ask");
     deleteSaves=(temp=="yes")?ESavesYes:((temp=="no")?ESavesNo:ESavesAsk);
     askFavorites=ini.GetInt("system","askFavorites",askFavorites);
+    knownMissing=ini.GetString("system","knownMissing","");
 
     struct stat st;
     if(0==stat(SFN_CHEATS,&st)) cheatDB=true;
@@ -215,6 +216,7 @@ bool cGlobalSettings::saveSettings()
     ini.SetString("system","copySaves",(copySaves==ESavesYes)?"yes":((copySaves==ESavesNo)?"no":"ask"));
     ini.SetString("system","deleteSaves",(deleteSaves==ESavesYes)?"yes":((deleteSaves==ESavesNo)?"no":"ask"));
     ini.SetInt("system","askFavorites",askFavorites);
+    ini.SetString("system","knownMissing",knownMissing);
 
     bool saved=ini.SaveIniFile( SFN_GLOBAL_SETTINGS );
     updateSafeMode();

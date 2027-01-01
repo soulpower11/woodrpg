@@ -20,5 +20,6 @@ enum {KPlainBarY=172,KPlainStartW=56};
 
 // from now on uisettings.ini and the pictures of the skin are made here if they are missing
 void usePlainSkin();
+bool isPlainSkin();
 
 #endif

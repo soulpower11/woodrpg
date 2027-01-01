@@ -43,6 +43,12 @@ protected:
     cFont * _font;
 
     bool _ofSkin;
+
+#ifndef __WOOD_STATES_MENU_H__
+public:
+
+    std::string missing; // file of the font for the language, if it is not there
+#endif
 };
 
 typedef t_singleton< cFontFactory > fontFactory_s;

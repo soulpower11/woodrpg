@@ -38,6 +38,7 @@ namespace akui {
 
 #define MB_NDS_GBA           77 // A: NDS, X: GBA, B: Cancel
 #define MB_YES_ALWAYS_NO     141 // A, X, B
+#define MB_OK_NEVER          133 // A, X
 
 #define ID_OK                1
 #define ID_CANCEL            0
@@ -56,7 +57,7 @@ public:
 
     ~cMessageBox();
 
-    void setWideButtons( const std::string & first, const std::string & middle ); // for MB_YES_ALWAYS_NO
+    void setWideButtons( const std::string & first, const std::string & middle ); // for MB_YES_ALWAYS_NO and MB_OK_NEVER
 
 public:
 
@@ -103,8 +104,8 @@ protected:
 
 u32 messageBox( cWindow * parent, const std::string & title, const std::string & msg, u32 style );
 
-// own text for A and X, B is "No"
-u32 messageBox( cWindow * parent, const std::string & title, const std::string & msg, const std::string & first, const std::string & middle );
+// own text for A and X. B is "No", with MB_OK_NEVER it has no button
+u32 messageBox( cWindow * parent, const std::string & title, const std::string & msg, const std::string & first, const std::string & middle, u32 style = MB_YES_ALWAYS_NO );
 
 } // namespace akui
 

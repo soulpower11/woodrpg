@@ -77,6 +77,11 @@ removed = Removed:
 added = Added to Favorites:
 nothing to paste = Nothing to paste
 
+[missing files]
+title = Files are missing
+text = Not on the card: %s. Wood uses what is built in. Copy the folder __rpg from the Wood zip to the card to get all back.
+never = Never again
+
 [do not delete directory]
 title = Error
 text = Deleting operation aborted.

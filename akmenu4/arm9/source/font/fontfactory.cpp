@@ -43,7 +43,11 @@ void cFontFactory::makeFont(void)
 #ifdef __WOOD_STATES_MENU_H__ // Wood Loader, it only needs the font for save states
   font->Load((SFN_FONTS_DIRECTORY+main).c_str());
 #else // without a font there would be no text at all
-  if(!font->Load((SFN_FONTS_DIRECTORY+main).c_str())&&(main==SFN_DEFAULT_FONT||!font->Load(SFN_FONTS_DIRECTORY SFN_DEFAULT_FONT))) font->LoadOwn();
+  if(!font->Load((SFN_FONTS_DIRECTORY+main).c_str()))
+  {
+    missing=SFN_FONTS_DIRECTORY+main;
+    if(main==SFN_DEFAULT_FONT||!font->Load(SFN_FONTS_DIRECTORY SFN_DEFAULT_FONT)) font->LoadOwn();
+  }
 #endif
   _font=font;
   // font of the skin, from its folder or the one of the fonts. Letters it does not have come from the font of the language

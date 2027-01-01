@@ -57,6 +57,7 @@
 #include "exptools.h"
 #include "statefile.h"
 #include "romlauncher.h"
+#include "plainskin.h"
 #include "unicode.h"
 #include <fcntl.h>
 #include <unistd.h>
@@ -173,6 +174,29 @@ static bool cameFromGame(void)
   const bool res=0x208==*mark;
   *mark=0;
   return res;
+}
+
+// The menu works without skins and fonts, but the user may not know why it looks like this
+static void checkFiles(void)
+{
+  std::string missing;
+  if(isPlainSkin()) missing=SFN_UI_DIRECTORY;
+  std::string font=fontFactory().missing;
+  if(font.size())
+  {
+    struct stat st;
+    if(0!=stat(SFN_FONTS_DIRECTORY SFN_DEFAULT_FONT,&st)) font=SFN_FONTS_DIRECTORY;
+    missing+=(missing.size()?", ":"")+font;
+  }
+  if(missing==gs().knownMissing) return;
+  if(missing.size())
+  {
+    std::string text=missing;
+    for(size_t pos;text.npos!=(pos=text.find("fat0:/"));) text.erase(pos,6);
+    if(ID_ALWAYS!=messageBox(NULL,LANG("missing files","title"),formatString(LANG("missing files","text").c_str(),text.c_str()),LANG("message box","ok"),LANG("missing files","never"),MB_OK_NEVER)) return;
+  }
+  gs().knownMissing=missing; // empty if all is there again
+  gs().saveSettings();
 }
 
 int main(int argc,char** argv)
@@ -400,6 +424,8 @@ int main(int argc,char** argv)
     if("..."!=lastFile) wnd->_mainList->selectByPath(lastFile);
 
     if(*(u32*)0x04000604) fifoSendValue32(FIFO_USER_01,MENU_MSG_SHUTDOWN);
+
+    checkFiles();
 
     while( true )
     {
