@@ -9,10 +9,11 @@
 #if defined(_STORAGE_ace3dsp)
 #include "plainskin.h"
 #include "statefile.h"
-#include "savefiles.h"
 #if defined(_STORAGE_ncard)
 #include "ncard.h"
+#include "ncardlauncher.h"
 #endif
+#include "savefiles.h"
 #include "cheatundo.h"
 #include "globalsettings.h"
 #include "systemfilenames.h"
@@ -217,6 +218,7 @@ static bool WriteEngine(int aFile)
 #if defined(_STORAGE_ncard)
   memset(buffer,0,size);
   decompress(rts_engine_low_bin,buffer,LZ77);
+  SkinFont(buffer,size);
   res=res&&Write(aFile,RTS_ENGINE_LOW,buffer,size);
 #endif
   delete[] buffer;
@@ -396,6 +398,19 @@ std::string NCardStateFile(const std::string& aRomPath,u32 aCheatOffset,u32 aChe
 
 bool PrepareStateFile(const std::string& aRomPath,const std::string& aSaveName,u32 aCheatOffset,u32 aCheatSize) {return false;}
 u32 StateFileNew(const std::string& aRomPath,u32 aSaveSize) {return 0;}
+void WriteStateBackup(const std::string& aRomPath,const std::string& aSaveName) {}
+std::string StateFile(const std::string& aRomPath)
+{
+  const std::string path=FOLDER"/"+BaseName(aRomPath)+".rts";
+  struct stat st;
+  return 0==stat(path.c_str(),&st)?path:"";
+}
+void InGameSettings(u8* aValues)
+{
+  memset(aValues,0,EIgmCount);
+  aValues[EIgmMenu]=NCardReadMenuKey();
+}
+bool SetInGameSettings(const u8* aValues) {return NCardWriteMenuKey(aValues[EIgmMenu]);}
 bool StateFileRestart(void) //"Reset" in the game leaves two words in memory
 {
   vu32* words=(vu32*)(RTS_RESTART+0x400000); //without cache

@@ -37,6 +37,8 @@ TLaunchResult NCardCheck(const std::string& aRom,const std::string& aSave,SAVE_T
 std::string NCardErrorCode(void); //for ELaunchCardError: the step, and the blocks for tables
 void NCardHomebrew(void); //table for Wood, so a homebrew can go back to the menu
 u32 NCardMenuKey(void); //SRtsSettings::menu, after NCardPrepare()
+u32 NCardReadMenuKey(void); //the same from the file
+bool NCardWriteMenuKey(u32 aKey);
 TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE_TYPE aType,bool aReset,bool aMenu,u32 aCheatOffset,u32 aCheatSize); //offset and size: the game in usrcheat.dat, as in SRtsInfo
 
 #endif

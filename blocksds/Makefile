@@ -155,7 +155,7 @@ $(B)/EZDS.dat: $(B)/arm9.elf $(B)/arm7.elf pack.py
 $(B)/xmenu.dat: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@echo "  PACK    $@"
 	@$(NDSTOOL) -c $@ -9 $(B)/arm9.elf -7 $(B)/arm7.elf -h 0x200 -b $(TOP)/akmenu4/akmenu4.bmp "wood;n-card;built with BlocksDS" > /dev/null
-	@python3 pack.py $@ -
+	@python3 pack.py $@ ncard
 
 # DSpico: the bootloader of the card starts it like other homebrew
 $(B)/_picoboot.nds: $(B)/arm9.elf $(B)/arm7.elf pack.py
@@ -185,8 +185,8 @@ $(B)/ak2.done: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@touch $@
 
 comma := ,
-# for a driver which is added to Wood. None on EZ-Flash Parallel, see libioezp/README.md
-PLACE := $(if $(filter ezp,$(CARD)),512,32768)
+# for a driver which is added to Wood. None on EZ-Flash Parallel (see libioezp/README.md) and N-Card
+PLACE := $(if $(filter ezp ncard,$(CARD)),512,32768)
 $(B)/arm9.elf: $(OBJ9)
 	@echo "  LD      $@"
 	@$(CXX) $(ARCH9) -specs=specs/wood_arm9.specs $(if $(filter ak2,$(CARD)),-Wl$(comma)--defsym$(comma)wood_start=0x2000800) -o $@ $(OBJ9) $(WRAPS) -Wl,--defsym,__dldi_size=$(PLACE) -Wl,-Map,$(B)/arm9.map -L$(NDS)/lib -Wl,--start-group -lnds9 -lstdc++ -lc -Wl,--end-group
@@ -205,6 +205,8 @@ $(B)/loader/loading.bin: $(TOP)/akloader/arm9/data/ncard/msgs.bin
 	@mkdir -p $(@D); tail -c +769 $< | head -c 768 > $@
 $(B)/bin/akloader_%_bin.h: $(dir $(firstword $(LDRBIN)))akloader_%.bin bin2h.sh lz.py
 	@mkdir -p $(@D); python3 lz.py $< $(B)/bin/akloader_$*.lz && sh bin2h.sh $(B)/bin/akloader_$*.lz $(B)/bin/akloader_$*_bin
+$(B)/bin/rts_engine_low_bin.h: $(TOP)/akloader/patches/rts/ncard/rts_engine_low.bin bin2h.sh lz.py
+	@mkdir -p $(@D); python3 lz.py $< $(B)/bin/rts_engine_low.lz && sh bin2h.sh $(B)/bin/rts_engine_low.lz $(B)/bin/rts_engine_low_bin
 $(B)/loader/english.bin: $(TOP)/language/English/language.txt
 	@mkdir -p $(@D); cp $< $@
 $(B)/bin/english_bin.h: $(B)/loader/english.bin bin2h.sh lz.py
@@ -213,8 +215,6 @@ $(B)/loader/font.bin: $(TOP)/fonts/liberation.bdf font.py
 	@mkdir -p $(@D); python3 font.py $< $@
 $(B)/bin/font_bin.h: $(B)/loader/font.bin bin2h.sh lz.py
 	@mkdir -p $(@D); python3 lz.py $< $(B)/bin/font.lz && sh bin2h.sh $(B)/bin/font.lz $(B)/bin/font_bin
-$(B)/bin/rts_engine_low_bin.h: $(TOP)/akloader/patches/rts/ncard/rts_engine_low.bin bin2h.sh lz.py
-	@mkdir -p $(@D); python3 lz.py $< $(B)/bin/rts_engine_low.lz && sh bin2h.sh $(B)/bin/rts_engine_low.lz $(B)/bin/rts_engine_low_bin
 $(B)/bin/rts_engine_bin.h: $(RTSBIN) bin2h.sh lz.py
 	@mkdir -p $(@D); python3 lz.py $< $(B)/bin/rts_engine.lz && sh bin2h.sh $(B)/bin/rts_engine.lz $(B)/bin/rts_engine_bin
 

@@ -128,7 +128,7 @@ game saves each time), counted with an emulator, 1 GB with blocks of 256 KB, sec
 - The driver does not erase a block again which it has erased since its start
 - `menu.bin` is made in memory and written once and in order. The first start of a game needs about 22 erases, once, and the
   very first one about 8 more for `settings.bin` (XMenu about 6, XuluMenu
-  about 19). Most of them are for changes of one sector in the FAT, the folders and the notes: each one copies a block
+  about 19). The list for turning cheats off is written at once too, a few more. Most of them are for changes of one sector in the FAT, the folders and the notes: each one copies a block
 
 ## What does not work
 

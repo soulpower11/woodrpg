@@ -251,7 +251,7 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
 #endif
       {
         flags|=PATCH_DMA;
-#if defined(_STORAGE_ace3dsp)
+#if defined(_STORAGE_ace3dsp) && !defined(_STORAGE_ncard)
         if(!dma) flags|=PATCH_NO_DMA; // the driver still needs the rest
 #endif
       }
@@ -296,10 +296,6 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
 #if defined(_STORAGE_r4) || defined(_STORAGE_ak2i) || defined(_STORAGE_r4idsn)
     saveName=cSaveManager::generateSaveName(aFullPath,aRomInfo.saveInfo().getSlot());
 #endif
-#if defined(_STORAGE_ace3dsp)
-    if(StatesOn(aFullPath,aRomInfo)) WriteStateBackup(aFullPath,saveName); //before the save gets the date of today
-    if(cSaveManager::TooManyPieces(saveName)) ReplaceFile(saveName,saveName); //the copy comes in one piece
-#endif
 #if defined(_STORAGE_ncard)
     // the save is in the memory of the card while the game runs, not in the file
     if(isBigSave) return ELaunchBigSave;
@@ -309,6 +305,10 @@ TLaunchResult launchRom(const std::string& aFullPath,DSRomInfo& aRomInfo,bool aM
     if(ELaunchRomOk!=check) return check;
     saveManager().saveLastInfo(aFullPath);
 #else
+#if defined(_STORAGE_ace3dsp)
+    if(StatesOn(aFullPath,aRomInfo)) WriteStateBackup(aFullPath,saveName); //before the save gets the date of today
+    if(cSaveManager::TooManyPieces(saveName)) ReplaceFile(saveName,saveName); //the copy comes in one piece
+#endif
     if(isBigSave)
     {
       isBigSave=cSaveManager::initializeSaveFile(aFullPath,aRomInfo.saveInfo().getSlot(),bigSaveSize);

@@ -510,7 +510,6 @@ void keysApply(SConfig* c)
 
 static void settingsWindow(void)
 {
-  // written like the keys for reset in the settings of Wood
 #ifdef CARD_READONLY
   // written like the keys for reset in the settings of Wood
   static const char* const names[SETTINGS]={"Open menu"};

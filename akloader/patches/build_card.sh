@@ -6,9 +6,9 @@ C=${1:-ace3dsp}; OUT=../arm9/data/$C; RTS="--defsym RTS=1"; TMP=$(mktemp -d); mk
 INC="-I include/$C"; case $C in ezp|r4ds) INC="$INC -I include/ace3dsp";; dspico) INC="$INC -I include/ezp -I include/ace3dsp";; ak2|edge|cyclods) INC="$INC -I include/dstt";; esac # the rest is the same
 DEF=; [ $C = cyclods ] && { INC="-I include/edge -I include/dstt"; DEF="--defsym CYCLODS=1"; } # hardware of EDGE, other commands
 [ $C = r4-dsl ] && { INC="-I include/r4ds -I include/ace3dsp"; DEF="--defsym PLAIN=1"; } # like R4 SDHC, commands are not encrypted
-case $C in cyclods) DEF="$DEF --defsym SAVE_COMPARE=1";; ezp) DEF="$DEF --defsym MULTI=1";; esac # see sd_save.s, multi.s
 FILES="dma4 sd_save save_nand resetpatch9 patch7wram_sr save_typing bootstub"
 [ $C = ncard ] && { FILES="resetpatch9 bootstub"; DEF="--defsym NCARD=1"; } # the other files are in ncard/build.sh or not needed
+case $C in cyclods) DEF="$DEF --defsym SAVE_COMPARE=1";; ezp) DEF="$DEF --defsym MULTI=1";; esac # see sd_save.s, multi.s
 for f in $FILES; do
   HB=; [ $f = bootstub ] && HB="--defsym HOMEBREW=1"
   $AS -mthumb-interwork -mcpu=arm946e-s --defsym WOOD162=1 $DEF $HB $RTS $INC -I include -o $TMP/$f.elf $f.s || exit 1

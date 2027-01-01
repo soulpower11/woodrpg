@@ -149,6 +149,7 @@ typedef struct SAVE_INFO_EX_T
   bool isStates(void) {return 2==getStates()?gs().gameMenu:(1==getStates());}; //only the in-game menu
 #else
   bool isStates(void) {return 2==getStates()?gs().saveStates:(1==getStates());};
+#endif
   void setSoftReset(bool value)
   {
     flags=(flags&~SAVE_INFO_EX_SOFT_RESET)|(value?SAVE_INFO_EX_SOFT_RESET:0);
@@ -163,7 +164,6 @@ typedef struct SAVE_INFO_EX_T
   {
     flags=(flags&~SAVE_INFO_EX_SLOT_MASK)|((value<<SAVE_INFO_EX_SLOT_SHIFT)&SAVE_INFO_EX_SLOT_MASK);
   };
-#endif
   void setStates(u8 value) //after setFlags
   {
     flags2&=~(SAVE_INFO_EX_STATES_OFF|SAVE_INFO_EX_STATES_ON);

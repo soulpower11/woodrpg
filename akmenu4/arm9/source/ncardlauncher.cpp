@@ -1235,13 +1235,14 @@ static bool stateParts(const std::string& aFile,u32* aParts,u32* aCode)
 static u32 menuKey=0;
 u32 NCardMenuKey(void) {return menuKey;}
 
-static u32 menuSettings(void)
+enum {EKeyPrepare=-1,EKeyRead=-2}; //other numbers: write this one. EKeyRead does not make the file
+static u32 menuSettings(int aKey=EKeyPrepare)
 {
   enum {KMax=64};
   const u32 block=ncardBlockSize(),per=block/KNCardPart;
   menuKey=0;
-  mkdir("fat0:/__rpg/rts",0777);
-  int f=open(NCARD_SETTINGS_FILE,O_RDWR|O_CREAT);
+  if(EKeyRead!=aKey) mkdir("fat0:/__rpg/rts",0777);
+  int f=open(NCARD_SETTINGS_FILE,EKeyRead==aKey?O_RDONLY:O_RDWR|O_CREAT,0666);
   if(f<0) return 0;
   u32 sectors[KMax],count,place=0;
   bool res=true;
@@ -1249,6 +1250,7 @@ static u32 menuSettings(void)
   {
     struct stat st;
     res=!fstat(f,&st)&&st.st_size<=KMax*KNCardPart;
+    if(EKeyRead==aKey&&(!res||st.st_size<size)) break;
     if(res&&st.st_size<size)
     {
       u64 total,used,space;
@@ -1261,12 +1263,28 @@ static u32 menuSettings(void)
       for(u32 jj=1;whole&&jj<per;++jj) whole=sectors[ii+jj]==sectors[ii]+jj*(KNCardPart/512);
       if(!whole) continue;
       union {SRtsSettings s;u8 bytes[512];} data;
+      const off_t at=ii*KNCardPart;
+      if(aKey>=0) //all of the block at once, so it is complete and only erased one time
+      {
+        CBuffer<u8> part(KNCardPart);
+        memset(&data,0,sizeof(data));
+        data.s.magic=RTS_MAGIC;
+        data.s.menu=aKey;
+        bool done=part&&lseek(f,at,SEEK_SET)==at;
+        for(u32 pos=0;done&&pos<block;pos+=KNCardPart)
+        {
+          memset(part,0,KNCardPart);
+          if(!pos) memcpy(part,&data,sizeof(data));
+          done=write(f,part,KNCardPart)==KNCardPart;
+        }
+        if(done&&!fsync(f)&&ncardFlush()&&ncardStateBlock(sectors[ii],&place,false)) menuKey=aKey; else place=0;
+        break;
+      }
       if(ncardStateBlock(sectors[ii],&place,false))
       {
-        const off_t at=ii*KNCardPart;
         if(lseek(f,at,SEEK_SET)==at&&read(f,&data,512)==512&&RTS_MAGIC==data.s.magic&&data.s.menu<3) menuKey=data.s.menu;
       }
-      else if(!ncardStateBlock(sectors[ii],&place,true)) place=0; //new, or the power was gone while the game wrote it
+      else if(EKeyRead==aKey||!ncardStateBlock(sectors[ii],&place,true)) place=0; //new, or the power was gone while the game wrote it
       break;
     }
     if(ncardFault()) break;
@@ -1274,6 +1292,9 @@ static u32 menuSettings(void)
   close(f);
   return place;
 }
+
+u32 NCardReadMenuKey(void) {menuSettings(EKeyRead);return menuKey;}
+bool NCardWriteMenuKey(u32 aKey) {return aKey<3&&menuSettings(aKey)!=0;}
 
 // Finds the parts of the game and writes one table, or two. aSlots: their places, the second one can be 0
 // aMenu: table with the boot file + its first part there, so a game can start Wood again without the driver. 0: not possible, or NULL

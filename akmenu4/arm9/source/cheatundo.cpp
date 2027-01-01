@@ -307,7 +307,7 @@ bool WriteCheatUndo(int aFile,const std::string& aRomPath,u32 aCheatOffset,u32 a
     const u32 pos=undo[ii].pos&~RTS_UNDO_ON;
     undo[ii].pos=pos|((pos+4<=data.size()&&(*(const u32*)&data[pos]>>24))?RTS_UNDO_ON:0);
   }
-  // All sectors at once, from the first to the last one with a change: each write is slow
+  // All sectors at once, from the first to the last one with a change: each write is slow, and on N-Card it moves a complete block of the chip
   const size_t sectors=(undo.size()+RTS_UNDO_IN_SECTOR-1)/RTS_UNDO_IN_SECTOR;
   if(sectors)
   {

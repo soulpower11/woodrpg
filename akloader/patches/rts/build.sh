@@ -16,7 +16,7 @@ if [ $C = ncard ] && [ -z "$LOW" ]; then rm -r $T; LOW=1 sh ./build.sh ncard || 
 L=; [ "$LOW" = 1 ] && { L=_low; F="$F -DRTS_LOW"; }
 set -e
 X=0x2200000; [ $C = ncard ] && { X=0x2010000; P=$E; }; [ -n "$L" ] && X=0x2001000
-W=0x220d100; case $C in ezp) W=0x220dc00;; dspico|r4ds|r4-dsl|edge|cyclods) W=0x220da00;; ncard) W=$(printf 0x%x $((X+0xd000)));; esac # see WORK in draw.h
+W=0x220d100; case $C in ezp) W=0x220dc00;; dspico|r4ds|r4-dsl|edge|cyclods) W=0x220da00;; ncard) W=$(printf 0x%x $((X+0xd100)));; esac # see WORK in draw.h
 ${P}gcc -c -mcpu=arm946e-s -mthumb-interwork -Wa,--defsym,RTS_X=$X $([ $C = ncard ] && echo -Wa,--defsym,NCARD=1) -o $T/s.o stub.s
 ${P}gcc -c -mcpu=arm946e-s -mthumb -mthumb-interwork $F -fno-tree-dominator-opts -fno-ivopts -fno-tree-fre -o $T/c.o stub.c
 ${P}gcc -nostdlib -mcpu=arm946e-s -Wl,--use-blx,-Ttext=0,--build-id=none,-z,max-page-size=4,--no-warn-rwx-segments -T stub.ld -o $T/stub.elf $T/s.o $T/c.o

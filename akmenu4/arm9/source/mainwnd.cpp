@@ -821,7 +821,8 @@ void cMainWnd::setParam(void)
   settingWnd.addSettingItem(LANG("patches","reset in game"),_values,gs().softreset);
   settingWnd.addSettingItem(LANG("patches","homebrew reset"),_values,gs().homebrewreset);
 #if defined(_STORAGE_ncard)
-  settingWnd.addSettingItem(LANGDEF("patches","in-game menu","In-Game Menu"),_values,gs().gameMenu);
+  settingWnd.addSettingItem(STATES_TEXT,_values,gs().gameMenu);
+  settingWnd.setNeeds(3,4,3,2);
 #elif defined(_STORAGE_ace3dsp)
   settingWnd.addSettingItem(LANG("patches","rts"),_values,gs().saveStates);
   settingWnd.setNeeds(3,4,3,2);
@@ -847,6 +848,7 @@ void cMainWnd::setParam(void)
   _values.push_back("l-r-start");
   _values.push_back("l-r-\xe2\x86\x93");
   settingWnd.addSettingItem(LANG("in-game menu","open"),_values,igmBefore[EIgmMenu]);
+#if !defined(_STORAGE_ncard)
   _values.clear();
   _values.push_back("select-x");
   _values.push_back(off);
@@ -855,6 +857,7 @@ void cMainWnd::setParam(void)
   settingWnd.addSettingItem(LANG("help window","quick load"),_values,igmBefore[EIgmLoad]);
   _values[0]=LANG("switches","Enable");
   settingWnd.addSettingItem(LANG("in-game menu","ask"),_values,igmBefore[EIgmAsk]);
+#endif
 #else
   const size_t gbaTab=4;
 #endif
@@ -928,7 +931,12 @@ void cMainWnd::setParam(void)
 
   //page 5: menu in the game
 #if defined(_STORAGE_ace3dsp)
+#if defined(_STORAGE_ncard)
+  memcpy(igm,igmBefore,sizeof(igm));
+  igm[EIgmMenu]=settingWnd.getItemSelection(4,0);
+#else
   for(u32 ii=0;ii<EIgmCount;++ii) igm[ii]=settingWnd.getItemSelection(4,ii);
+#endif
   if(memcmp(igm,igmBefore,sizeof(igm))) SetInGameSettings(igm);
 #endif
 
@@ -1025,14 +1033,14 @@ bool cMainWnd::gameShortcut(u32 aKey)
       if(!info.isSoftReset()&&info.isStates()) // it needs the reset
       {
         info.setStates(0);
-        text+=settingText(LANG("patches","rts"),false);
+        text+=settingText(STATES_TEXT,false);
       }
 #endif
       break;
 #if defined(_STORAGE_ace3dsp)
     case cKeyMessage::UI_KEY_START:
       info.setStates(info.isStates()&&info.isSoftReset()?0:1);
-      text=settingText(LANG("patches","rts"),info.isStates());
+      text=settingText(STATES_TEXT,info.isStates());
       if(info.isStates()&&!info.isSoftReset())
       {
         info.setSoftReset(true);

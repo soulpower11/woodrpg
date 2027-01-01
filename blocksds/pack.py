@@ -17,6 +17,7 @@ def onePlace(d,places=1):
     # Programs which start Wood can write their driver into the place of 32 KB, see arm9/filesystem.c. The driver of Wood has the same mark, but no place:
     # nds-miniboot stopped with "Not enough space" and the menu of CycloDS wrote over other data ("data abort"). So this mark is cleared
     # places=0: no place at all, for EZ-Flash Parallel. Its start program would write a driver into it which can only read, see libioezp/README.md
+    # N-Card too: only the driver of Wood protects the start of the card
     mark=b'\xed\xa5\x8d\xbf Chishm\0';at=0;found=0
     while (at:=d.find(mark,at))>=0:
         if places and d[at+15]==15: found+=1
@@ -27,8 +28,8 @@ def main():
   path=sys.argv[1];code=sys.argv[2] if len(sys.argv)>2 else None;start=int(sys.argv[3],0) if len(sys.argv)>3 else None
   d=bytearray(open(path,'rb').read())
   offset,real,base,size=struct.unpack_from('<4I',d,0x20)
-  onePlace(d,0 if code=='ezp' else 1)
-  if code=='ezp': code='-'
+  onePlace(d,0 if code in ('ezp','ncard') else 1)
+  if code in ('ezp','ncard'): code='-'
   if code=='edge':
       # the menu of the EDGE stops with "data abort" when the program is loaded to another address
       front=base-0x2000000;more=(front+0x1ff)&~0x1ff

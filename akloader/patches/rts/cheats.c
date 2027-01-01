@@ -328,10 +328,10 @@ u32 cheatsOpen(SConfig* c)
   text(8,28,"Reading...",theme.formText,256);
   parse();
   if(!count) return 1;
-  for(u32 ii=0;ii<count;++ii) if((WORK[ii]&(F_ON|F_FOLDER))==F_ON) WORK[ii]|=F_WAS;
 #ifdef CARD_READONLY
   choiceRead(c);
 #endif
+  for(u32 ii=0;ii<count;++ii) if((WORK[ii]&(F_ON|F_FOLDER))==F_ON) WORK[ii]|=F_WAS;
   s32 top=0,on=0;
   bool again=true; //whole window
   while(1)

@@ -31,6 +31,7 @@ BLOCKSDS and WONDERFUL_TOOLCHAIN can be set if they are installed somewhere else
 | `ezp` | `out-ezp/` | EZ-Flash Parallel | |
 | `gateway` | `out-gateway/` | Gateway Blue | `ace3dsp` with another boot file |
 | `n5` | `out-n5/` | N5 | see [r4sdhc/README.md](r4sdhc/README.md) |
+| `ncard` | `out-ncard/` | N-Card, DSLinker and other clones, not ready | see [libioncard/README.md](../libioncard/README.md) |
 | `r4` | `out-r4/` | Original R4 | |
 | `r4-dsl` | `out-r4-dsl/` | r4-dsl.net | `r4sdhc` without encrypted commands |
 | `r4dsl` | `out-r4dsl/` | r4dsl.net | see [r4sdhc/README.md](r4sdhc/README.md) |

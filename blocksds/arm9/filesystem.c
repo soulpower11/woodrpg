@@ -29,7 +29,7 @@ bool shutdown(void);
 // A program which starts Wood can put its driver into the place for it (dldi), the menu uses it then. So the menu works on a card with other
 // hardware too (CycloDS iEvolution). Without it the driver of Wood is used, and always for games: a dldi driver can not be put into a game
 // Exception: the build for EZ-Flash Parallel has no such place (Makefile, pack.py). The start program in the chip of this card would fill it
-// with a driver which can only read, see libioezp/README.md
+// with a driver which can only read, see libioezp/README.md. N-Card has none too: only the driver of Wood protects the start of the card
 static const DLDI_INTERFACE* added(void) {return (const DLDI_INTERFACE*)io_dldi_data;}
 static bool own=true;
 
@@ -310,7 +310,7 @@ uint32_t ELM_GetFAT(int fildes,uint32_t cluster,uint32_t* sector)
       const u32 position=cluster+cluster/2+ii,fatSector=volume.fatStart+position/512;
       if(volume.cached!=fatSector)
       {
-        if(!readSectors(fatSector,1,volume.sector)) return 0;
+        if(!cardReadSectors(fatSector,1,volume.sector)) return 0;
         volume.cached=fatSector;
       }
       value|=volume.sector[position%512]<<(8*ii);
