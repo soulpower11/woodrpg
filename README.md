@@ -141,15 +141,35 @@ a file for its states. The keys are on the page "In-game menu", which is there f
 | Frames for GBA games | `__rpg/frames`, a BMP of 256 x 192 with the code of the game (`BPEE.bmp`) |
 | Programs for file types | `__rpg/associations.ini`, see below |
 
-`associations.ini` has a part for each file type, and one line for each program:
+`associations.ini` is not in the zip. It has a part for each file type, and one line for each program. An example, with programs in the folder
+`emulators`:
 
 ```ini
 [gba]
-launcher = fat0:/Programs/GBARunner2.nds
+launcher = fat0:/emulators/GBARunner2.nds
+launcher = fat0:/emulators/GBARunner3.nds
+show = 1
+
+[gb]
+launcher = fat0:/emulators/gameyob.nds
+show = 1
+
+[gbc]
+launcher = fat0:/emulators/gameyob.nds
+show = 1
+
+[nes]
+launcher = fat0:/emulators/nesDS.nds
+show = 1
+
+[sfc]
+launcher = fat0:/emulators/SNEmulDS.nds
 show = 1
 ```
 
-With `show = 1` these files are always in the list. If there is more than one line `launcher`, Wood asks which one to use.
+- `launcher` is the program. With more than one line, as for `gba` here, Wood asks which one to use
+- With `show = 1` these files are always in the list, not only with "Show all files"
+- The program has to take the name of the file from the menu ("argv")
 
 ### Wood with other menus
 <details>
