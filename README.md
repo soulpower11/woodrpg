@@ -37,7 +37,7 @@ Details are in [akloader/patches/rts/README.md](akloader/patches/rts/README.md).
 
 ### Skins
 The original skins of Wood are still included: zelda (selected at first), black, gbatemp and gbatemp.v1. You can add your own, also with their own font.
-Without the folder `__rpg/ui` the menu has the plain look of the other pictures here.
+Without the folder `__rpg/ui` the menu has the plain look of the other pictures here. A font for it is inside of the menu too.
 
 ![zelda, black, gbatemp and gbatemp.v1](docs/images/skins.png)
 

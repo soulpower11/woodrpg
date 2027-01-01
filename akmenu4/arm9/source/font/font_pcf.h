@@ -81,6 +81,7 @@ class cFontPcf: public cFont
     cFontPcf();
     ~cFontPcf();
     bool Load(const char* aFileName);
+    bool LoadOwn(void); // the one inside of the menu
     void SetNext(cFontPcf* aNext) {iNext=aNext;}
     void Draw(u16* mem,s16 x,s16 y,const u8* aText,u16 color);
     bool Rows(u32 aCode,s32 aBase,u32 aHeight,u16* aWidth,u16* aRows);
