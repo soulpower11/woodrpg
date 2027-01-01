@@ -1,5 +1,6 @@
 # Builds the kernels for all cards. "Run workflow" also makes a draft of a release: check it, then publish it on GitHub.
 # Wood Loader, the loader for other menus, has its own releases and versions. "Run workflow" builds one of them or both.
+# It can be for some cards only: the release has their packages then, says so in its text and is not shown as "Latest".
 # A version which is published already gets no new draft.
 name: Build
 on:
@@ -12,6 +13,10 @@ on:
         type: choice
         options: [Both, Wood, Wood Loader]
         default: Both
+      cards:
+        description: Cards, as in the names of the packages, with a space between them. Empty for all
+        required: false
+        default: ''
       commit:
         description: Commit to release, empty for the newest one
         required: false
@@ -30,6 +35,29 @@ permissions:
 
 env:
   IMAGE: skylyrac/blocksds:slim-v2.1.0
+  # card of build_blocksds.sh:name of the package
+  CARDS: >-
+    ace3dsp:Ace3DS
+    gateway:Gateway_Blue
+    r4:R4
+    dstt:r4i-sdhc
+    ttmenu:DSTT
+    scfw:DSONE_SDHC
+    ezp:EZ-Flash_Parallel
+    dspico:DSpico
+    edge:EDGE
+    cyclods:CycloDS_Evolution
+    ex4ds:EX4DS
+    ak2:Acekard2
+    r4ids:r4ids.cn
+    ak2clone:Acekard2_Clones
+    amaze3ds:Amaze3DS
+    edgei:EDGEi
+    r4dspro:R4DSPro
+    r4sdhc:R4SDHC
+    r4dsl:r4dsl.net
+    r4-dsl:r4-dsl.net
+    n5:N5
 
 jobs:
   # all cards on one machine: one for each card was faster, but used up the machines GitHub gives at the same time
@@ -39,6 +67,7 @@ jobs:
     outputs:
       list: ${{ steps.version.outputs.list }}
       commit: ${{ steps.version.outputs.commit }}
+      only: ${{ steps.version.outputs.only }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,6 +76,7 @@ jobs:
         id: version
         env:
           WHAT: ${{ inputs.what || 'Both' }}
+          WANTED: ${{ inputs.cards }}
         run: |
           part() { sed -n "s/^#define AKMENU_VRESION_$1 \"\(.*\)\".*/\1/p" akmenu4/arm9/source/version.h; }
           item() { echo "{\"what\": \"$1\", \"version\": \"$3\", \"name\": \"$2_$3\"}"; } # what, name of the files, version
@@ -55,6 +85,20 @@ jobs:
           case $WHAT in Wood) L=$WOOD;; "Wood Loader") L=$LOADER;; *) L="$WOOD, $LOADER";; esac
           echo "list=[$L]" | tee -a "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          # the wanted cards, in the order of the list above. only: their names, empty for all cards
+          ALL=" $CARDS "; SELECTED=" "
+          set -f # the names are typed by hand
+          for w in ${WANTED//,/ }; do
+            FOUND=
+            for c in $CARDS; do N=${c#*:}; [ "${w,,}" = "${N,,}" ] && FOUND=$c; done # not the name for the build: "dstt" is r4i-sdhc there
+            [ "$FOUND" ] || { echo "::error::There is no card $w. Cards: $(printf '%s ' $CARDS | sed 's/[^ ]*://g')"; exit 1; }
+            case $SELECTED in *" $FOUND "*) ;; *) SELECTED="$SELECTED$FOUND ";; esac
+          done
+          LIST=; ONLY=
+          for c in $ALL; do case $SELECTED in *" $c "*) LIST="$LIST $c"; N=${c#*:}; ONLY="$ONLY${ONLY:+, }${N//_/ }";; esac; done
+          [ "$LIST" = "$(printf ' %s' $ALL)" ] && ONLY= # all of them by name
+          echo "cards=${LIST:-$CARDS}" | tee -a "$GITHUB_OUTPUT"
+          echo "only=$ONLY" | tee -a "$GITHUB_OUTPUT"
       - name: Compiler of the loader, fonts
         run: |
           # sometimes this hangs for ever: stop it after 4 minutes and try again
@@ -72,29 +116,8 @@ jobs:
       - name: Build
         env:
           LIST: ${{ steps.version.outputs.list }}
-          # card of build_blocksds.sh:name of the package
-          CARDS: >-
-            ace3dsp:Ace3DS
-            gateway:Gateway_Blue
-            r4:R4
-            dstt:r4i-sdhc
-            ttmenu:DSTT
-            scfw:DSONE_SDHC
-            ezp:EZ-Flash_Parallel
-            dspico:DSpico
-            edge:EDGE
-            cyclods:CycloDS_Evolution
-            ex4ds:EX4DS
-            ak2:Acekard2
-            r4ids:r4ids.cn
-            ak2clone:Acekard2_Clones
-            amaze3ds:Amaze3DS
-            edgei:EDGEi
-            r4dspro:R4DSPro
-            r4sdhc:R4SDHC
-            r4dsl:r4dsl.net
-            r4-dsl:r4-dsl.net
-            n5:N5
+          CARDS: ${{ steps.version.outputs.cards }}
+          ONLY: ${{ steps.version.outputs.only }}
         run: |
           mkdir packages build-logs
           cat > build-logs/one.sh <<'END'
@@ -122,6 +145,12 @@ jobs:
           for d in packages/*; do
             [ "$(ls "$d" | wc -l)" = "$(wc -w <<< "$CARDS")" ]
             case $d in */Wood_Loader_*) cp woodloader/release.md "$d";; *) cp .github/release.md "$d";; esac
+            [ -z "$ONLY" ] || sed -i "1i **This release is only for: $ONLY.** For other cards take the newest release which has a zip for yours.\n" "$d/release.md"
+            # the table of cards without the ones which are not in this release
+            [ -z "$ONLY" ] || while IFS= read -r l; do
+              Z=$(grep -o "^|.*\`[^\`]*\.zip\`" <<< "$l" | grep -o "[^\`]*\.zip") || true
+              [ "$Z" ] && [ ! -e "$d/$Z" ] || printf '%s\n' "$l"
+            done < "$d/release.md" > release.tmp && { [ -z "$ONLY" ] || mv release.tmp "$d/release.md"; }
           done
           # without the mark for UTF-8 the folders of some languages get wrong names on a PC
           python3 - packages/Wood_[0-9]*/*.zip <<'END'
@@ -154,13 +183,15 @@ jobs:
           LIST: ${{ needs.build.outputs.list }}
           COMMIT: ${{ needs.build.outputs.commit }}
           PRERELEASE: ${{ inputs.prerelease }}
+          ONLY: ${{ needs.build.outputs.only }}
         run: |
           jq -r '.[] | [.what, .version, .name] | @tsv' <<< "$LIST" | while IFS=$'\t' read -r WHAT VERSION NAME; do
-            # "Latest" on GitHub stays the one of Wood
-            [ "$WHAT" = Wood ] && { TAG=v$VERSION; set --; } || { TAG=Wood_Loader-$VERSION; set -- --latest=false; }
+            # "Latest" on GitHub stays the newest one of Wood for all cards
+            [ "$WHAT" = Wood ] && TAG=v$VERSION || TAG=Wood_Loader-$VERSION
+            [ "$WHAT" = Wood ] && [ -z "$ONLY" ] && set -- || set -- --latest=false
             if gh api "repos/$GH_REPO/releases/tags/$TAG" --silent 2>/dev/null; then # finds only published ones
               echo "::notice::$WHAT $VERSION is published already, no draft"; continue
             fi
             gh release create "$TAG" packages/"$NAME"/*.zip --draft "--prerelease=$PRERELEASE" "$@" --target "$COMMIT" \
-              --title "$WHAT $VERSION" --notes-file "packages/$NAME/release.md" < /dev/null
+              --title "$WHAT $VERSION${ONLY:+ for $ONLY}" --notes-file "packages/$NAME/release.md" < /dev/null
           done

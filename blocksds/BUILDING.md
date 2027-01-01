@@ -46,6 +46,8 @@ The boot files and the names of the zips are in the table of [README.md](../READ
 ## GitHub
 `.github/workflows/build.yml` builds all cards on one machine for each push to `main`, the packages are in "Artifacts" of the run. "Run workflow"
 also makes a draft of a release with them, or of a pre-release. The commit can be selected, its text is `.github/release.md`. Without "draft" it only makes the packages.
+For an update of only some cards, write the names of their packages in "Cards", for example `EZ-Flash_Parallel Ace3DS`. This works for Wood and for
+Wood Loader. Such a release says which cards it is for, and "Latest" stays the newest one for all cards. It needs its own version like every release.
 A new card needs a line in the list `CARDS` there.
 
 ## Single parts
