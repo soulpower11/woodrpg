@@ -44,7 +44,7 @@ start:
 config:
 	.word	0xefc0de26		@ keys: menu
 	.word	0xefc0de22		@ save
-	.word	0xefc0de23		@ load
+	.word	0xefc0de23		@ load. N-Card: table of the game, it is never the same as keys
 	.word	0			@ time the keys are held
 fileStart:
 	.word	0xefc0de24		@ sector of the state file

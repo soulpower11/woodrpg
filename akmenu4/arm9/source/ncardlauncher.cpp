@@ -1378,16 +1378,30 @@ static TLaunchResult writeTables(const std::string& aRom,u32* aSlots,u32* aMenu,
     }
   }
   if(!same) return cardError('4');
-  u32 parts[KMenuParts];
-  if(menu) memcpy(parts+KHidden,map+count,menu*sizeof(u32));
+  const u32 extra=menu+state;
+  u32 files[KMenuParts+KRtsParts+RTS_CHEAT_PARTS],parts[KHidden+KMenuParts+KRtsParts+RTS_CHEAT_PARTS]; //the boot file and the in-game menu
+  memcpy(files,map+count,extra*sizeof(u32));
   count=game;
   const u32 tail=map[count-1];
   u32 inGame=state?menuInGame(aRom,map,count,save+menu+state):0;
+  u32 own=0,ownMenu=0,ownRts=0; //parts of another table, for what has no place in the game
   if(inGame) state=inGame+save+menu; //its first part
   else
   {
-    state=0;
     if(menu) inGame=menuInGame(aRom,map,count,save+menu);
+    if(menu&&!inGame)
+    {
+      ownMenu=KHidden;
+      own=menu;
+      memcpy(parts+KHidden,files,menu*sizeof(u32));
+    }
+    if(state)
+    {
+      ownRts=KHidden+own;
+      memcpy(parts+ownRts,files+menu,state*sizeof(u32));
+      own+=state;
+    }
+    state=0;
   }
   if(aBase)
   {
@@ -1396,14 +1410,13 @@ static TLaunchResult writeTables(const std::string& aRom,u32* aSlots,u32* aMenu,
     *aBase=first*KNCardPart;
     if(inGame) inGame+=save;
   }
-  if(inGame) menu=0; //no other table
-  if(menu)
+  if(own)
   {
     for(u32 ii=0;ii<KHidden;++ii) parts[ii]=parts[KHidden];
-    menu+=KHidden;
+    own+=KHidden;
   }
   // The card can have only one good place for a table. The game gets it, and it is not written at each start
-  const bool found=ncardKeepMenu(parts,menu);
+  const bool found=ncardKeepMenu(parts,own);
   if(ncardFault()) return cardError('5');
   if(count>KNCardParts)
   {
@@ -1419,12 +1432,16 @@ static TLaunchResult writeTables(const std::string& aRom,u32* aSlots,u32* aMenu,
   }
   if(inGame) *aMenu=aSlots[inGame/KNCardParts]+inGame%KNCardParts;
   if(state) *aRts=aSlots[state/KNCardParts]+state%KNCardParts;
-  if(menu)
+  if(own)
   {
     ncardKeep(aSlots);
-    const u32 slot=ncardPublish(parts,menu); //0: only the way back does not work
+    const u32 slot=ncardPublish(parts,own); //0: only the way back and the in-game menu do not work
     if(ncardFault()) return cardError('9');
-    if(slot) *aMenu=slot+KHidden;
+    if(slot)
+    {
+      if(ownMenu) *aMenu=slot+ownMenu;
+      if(ownRts) *aRts=slot+ownRts;
+    }
     else errorStep='t';
   }
   return ELaunchRomOk;
@@ -1470,6 +1487,11 @@ TLaunchResult NCardPrepare(const std::string& aRom,const std::string& aSave,SAVE
   {
     if(progressWnd().isVisible()) progressWnd().hide();
     akui::messageBox(NULL,"N-Card","You can not go back to the menu from this game with the hotkey. The game works. To hide this message, turn off \"Reset in Game\" for it. Code: "+NCardErrorCode(),MB_OK);
+  }
+  else if(aReset&&aMenu&&!rts)
+  {
+    if(progressWnd().isVisible()) progressWnd().hide();
+    akui::messageBox(NULL,"N-Card","The in-game menu does not work with this game. The game works. To hide this message, turn off \"In-Game Menu\" for it. Code: "+NCardErrorCode(),MB_OK);
   }
   *(u32*)KNCardParamSlot=slots[0];
   *(u32*)KNCardParamSlot2=slots[1];

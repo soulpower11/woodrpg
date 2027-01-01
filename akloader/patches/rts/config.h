@@ -5,7 +5,7 @@ typedef struct {u32 sector[128];u32 count;struct {u32 address,value;} word[1];} 
 // Words after the code of the stub, see stub.s
 typedef struct
 {
-  u32 keyMenu,keySave,keyLoad,held;
+  u32 keyMenu,keySave,keyLoad,held; //N-Card has no states. keyLoad: table of the game if it has only one and the menu is in another one, or 0
   u32 start,shift,arm7,arm7back;
   u32 keyReset,cheats,cheatsEnd,slot,wish; //wish: keys which were held
   u32 shared; //0x27fff60 or its mirror 0x2ffff60: arm9 of DSi enhanced games has no cache only there

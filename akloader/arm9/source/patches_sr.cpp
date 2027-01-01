@@ -222,13 +222,13 @@ bool CPatcher::CheckCode(void)
 {
   if(!rtsSum) return false;
   const u32 good=codeSum((const u32*)rtsMemory,RTS_CODE_SECTORS*128,0);
-  const u32 start=((iRtsSlot&(KNCardParts-1))+RTS_CODE_PART)*KNCardPart;
+  const u32 start=((iRtsSlot&(KNCardParts-1))+RTS_CODE_PART)*KNCardPart,table=iRtsSlot&~(KNCardParts-1);
   bool res=false;
   for(u32 pass=0;pass<4&&!res;++pass) //single wrong bits are possible
   {
     ALIGN(4) u32 sector[128];
     u32 sum=0;
-    res=!iSlots[1]||ncardSelect(iRtsSlot&~(KNCardParts-1));
+    res=table==iSlots[0]||ncardSelect(table);
     for(u32 ii=0;res&&ii<RTS_CODE_SECTORS;++ii)
     {
       res=ncardReadGame(start+ii*512,sector);
@@ -236,7 +236,7 @@ bool CPatcher::CheckCode(void)
     }
     if(sum!=good) res=false;
   }
-  if(iSlots[1]) ncardSelect(iSlots[0]);
+  if(table!=iSlots[0]&&!ncardSelect(iSlots[0])) res=false;
   if(res) *rtsSum=good;
   else *rtsHook=rtsBack;
   return res;
@@ -379,7 +379,11 @@ void CPatcher::PatchRts(void)
 #endif
     }
     else if(0xEFC0DE22==*ii) *ii=(settings.save&1)?0:0x1fbfb; //Select+X
+#if defined(_STORAGE_ncard)
+    else if(0xEFC0DE23==*ii) *ii=(iSlots[1]||iSlots[0]==(iRtsSlot&~(KNCardParts-1)))?0:iSlots[0]; //back to this table
+#else
     else if(0xEFC0DE23==*ii) *ii=(settings.load&1)?0:0x1f7fb; //Select+Y
+#endif
     else if(0xEFC0DE24==*ii) *ii=sector;
     else if(0xEFC0DE25==*ii) *ii=Hotkey();
     else if(0xEFC0DE26==*ii) *ii=keysMenu[settings.menu<3?settings.menu:0];

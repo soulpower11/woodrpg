@@ -98,7 +98,10 @@ On other cards this menu writes a part of the memory to the card each time it op
 - Reset goes back to Wood, which starts the game again by itself. The save stays in the save memory of the card then, and nothing is written. The next
   normal start of Wood copies it to the `.sav` file. If the game can not start again, or its save there is not complete, it is copied at once
 
-Games without this menu: less than 320 KB of code there, or no empty space for the file at the end of the game.
+Games with no empty space at the end (Pokemon Black has 256 MB, as much as a table can show) get one more table with `xmenu.dat` and the files of the
+menu. The small part in the game changes to this table when the menu opens, and back at the end.
+
+Games without this menu: less than 320 KB of code there. Or no empty space, and no good block for one more table: Wood says so at the start.
 
 ## Save states
 

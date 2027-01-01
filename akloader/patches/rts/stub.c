@@ -83,7 +83,8 @@ static void read(u32 sector,u32 count,u32 shift)
 static __attribute__((noinline)) void end(SConfig* c)
 {
   const u32* tables=(const u32*)c->lastTarget;
-  if(tables) cardSelect(tables[tables[2]]);
+  const u32 game=tables?tables[tables[2]]:c->keyLoad;
+  if(game) cardSelect(game);
   // the game can be about to read the id of the card, other commands are always written again
   volatile u32* card=(volatile u32*)0x40001a0;
   card[2]=0xb8;
@@ -141,7 +142,7 @@ static void work(u32 action,SConfig* c,u32* frame)
 #endif
   flushAll();
 #ifdef CARD_ncard
-  if(c->lastTarget) cardSelect(c->shift);
+  if(c->lastTarget|c->keyLoad) cardSelect(c->shift);
   // What the game or its cheats have changed there, compared to the copy
   SChanges* changes=c->changes;
   u32 count=0;
