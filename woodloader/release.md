@@ -9,8 +9,8 @@ Not there yet: DSiWare.
 
 ## New in 1.4
 
-- Games start faster: about half a second to one second less, more for games with a large program
-- EZ-Flash Parallel: games load faster, they read up to 4 sectors at once. Large pieces take about half the time. The driver for homebrew reads faster too
+- **All cards**: games start faster, about half a second to one second in an emulator
+- **EZ-Flash Parallel**: games load faster, reading large pieces takes about half the time. Homebrew reads faster too
 
 If you have Wood too, use 1.66 or newer.
 

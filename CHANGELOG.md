@@ -16,21 +16,21 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.66: New Year release with backups of saves, "Open with", text reader, moving icons of DSi games and more for the menu
 - 1.66.1: fixes for two games and the file list, signs for Copy, Cut, Paste and Favorites
 - 1.66.2: the menu can write on EZ-Flash Parallel again, saves can be deleted, built-in font, message about missing files
-- 1.66.3: faster menu and start of games, and EZ-Flash Parallel is faster in games too
+- 1.66.3: games and the menu start faster, and games load faster on EZ-Flash Parallel
 
 ## 1.66.3
 
 All cards:
 
-- **Games start faster**: about half a second to one second less, more for games with a large program. Wood prepares them in less time
-- Faster menu: it starts faster, and scrolling in a folder with many games is smoother. The menu reads less from the memory card, and in larger pieces
+- **Games start faster**, about half a second to one second in an emulator. Games with a large program gain the most
+- The menu starts faster, and scrolling in a folder with many games is smoother
 
 EZ-Flash Parallel:
 
-- **Faster games**: they read up to 4 sectors at once instead of one. On a real card 2 MB take 1.0 seconds instead of 2.6, and what Pokémon Black reads at its
-  start takes 2.4 seconds instead of 4.8. Short reads do not get faster, and a few games read as before. Saving in a game is as fast as before
-- Faster menu: files are read 4 sectors at once more often. The driver for homebrew does this too
-- Faster copies and backups of saves. A new backup is written over the old one, and only what is different. Every write is still checked
+- **Games load faster**: they read up to 4 sectors at once instead of one. On a real card 2 MB take 1.0 seconds instead of 2.6. A few games read as before,
+  and saving in a game is as fast as before
+- The menu and homebrew read faster too
+- Copies and backups of saves are faster. A backup only writes what is different, and every write is still checked
 
 ## 1.66.2
 

@@ -56,15 +56,18 @@ Back up your saves and old kernel files first, then copy everything in the zip t
 ## New in 1.66.3
 Wood is faster, most of all on EZ-Flash Parallel. What was new before is in the [changelog](https://github.com/soulpower11/woodrpg/blob/v1.66.3/CHANGELOG.md#1662).
 
-- **All cards**: games start about half a second to one second sooner. The menu starts faster too, and scrolling in a folder with many games is smoother
-- **EZ-Flash Parallel**
-  - Games load faster: reading large pieces takes about half the time. Saving in a game is as fast as before
-  - The menu reads faster too, and copies and backups of saves are faster
+**All cards**
+- Games start faster, about half a second to one second in an emulator
+- The menu starts faster, and scrolling in a folder with many games is smoother
+
+**EZ-Flash Parallel**
+- Games load faster: reading large pieces takes about half the time. Saving in a game is as fast as before
+- The menu and homebrew read faster, and copies and backups of saves take less time
 
 > [!IMPORTANT]
 > Do you update from 1.65.5 or older?
 > - The setting "Save States" is called **"Real Time Save"** now. Your setting is taken over
-> - Do you use **Wood Loader** too? Update it to 1.3, 1.1 and older do not know the new name
+> - Do you use **Wood Loader** too? Update it to 1.4, 1.1 and older do not know the new name
 > - Copy the whole folder `__rpg` with the boot file, not only the boot file
 
 Known problem, not new:
