@@ -18,6 +18,7 @@
 */
 
 #include "patches.h"
+#include "wordfilter.h"
 #include <string.h>
 #include <stdio.h>
 #include "../../share/gamecode.h"
@@ -174,38 +175,8 @@ u32 CPatcher::UncompressRom(u8* aMainMemory,u32 aCodeLength,u32 aMemOffset)
   ADDR3=ADDR1-B;
   u32 uncompressEnd=((u32)ADDR1_END)-((u32)aMainMemory);
 
-  while(!(ADDR2<=ADDR3))
-  {
-    u32 marku8=*(--ADDR2+aMemOffset);
-    //ADDR2-=1;
-    int count=8;
-    while( true )
-    {
-      count--;
-      if(count<0) break;
-      if(0==(marku8&0x80))
-      {
-        *(--ADDR1_END+aMemOffset)=*(--ADDR2+aMemOffset);
-      }
-      else
-      {
-        int u8_r12=*(--ADDR2+aMemOffset);
-        int u8_r7=*(--ADDR2+aMemOffset);
-        u8_r7|=(u8_r12<<8);
-        u8_r7&=~0xf000;
-        u8_r7+=2;
-        u8_r12+=0x20;
-        do
-        {
-          u8 realu8=*(ADDR1_END+aMemOffset+u8_r7);
-          *(--ADDR1_END+aMemOffset)=realu8;
-          u8_r12-=0x10;
-        } while(u8_r12>=0);
-      }
-      marku8<<=1;
-      if(ADDR2<=ADDR3) break;
-    }
-  }
+  const TUncompress params={ADDR1_END+aMemOffset,ADDR2+aMemOffset,ADDR3+aMemOffset};
+  UncompressBackward(&params);
   return uncompressEnd;
 }
 

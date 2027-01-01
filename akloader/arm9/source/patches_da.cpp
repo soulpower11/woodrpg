@@ -18,6 +18,7 @@
 */
 
 #include "patches.h"
+#include "wordfilter.h"
 #if defined(_STORAGE_rpg)
 #include <iorpg.h>
 #elif defined(_STORAGE_r4)
@@ -102,11 +103,21 @@ u32 CPatcher::FindMulti(void)
   const u32 start=__NDSHeader->arm9destination,end=start+UncompressedSize();
   u32 cpu=0;
   multiCount=0;
-  // the loop for the processor, and the function it calls for each sector
-  for(u32 ii=start+32;ii+128<end&&!cpu;ii+=4)
+  // the loop for the processor, and the function it calls for each sector. Each kind of code has a word which is rare
+  static const TWordMask cpuWords[]={{0xe38004b7,0xffffffff},{0xe0096000,0xffffffff},{0x07802002,0xffffffff},{0x20020000,0xffff0000}};
+  const CWordFilter cpuFilter(cpuWords,sizeof(cpuWords)/sizeof(cpuWords[0]));
+  const u32* const last=(const u32*)(end-4);
+  for(const u32* word=cpuFilter.Find((const u32*)start,last);word<last&&!cpu;word=cpuFilter.Find(word+1,last))
   {
+    u32 ii=(u32)word; //address of the call
+    if(0xe38004b7==*word) ii+=8;
+    else if(0xe0096000==*word) ii+=68;
+    else if(0x07802002==*word) ii-=4;
+    else if(0x2002==(*word>>16)) ii-=2;
+    else continue;
+    if(ii<start+32||ii+128>=end) continue;
     const u32* code=(const u32*)ii;
-    if((code[0]>>24)==0xeb)
+    if(!(ii&3)&&(code[0]>>24)==0xeb)
     {
       //lsr r0, rX, #8|orr r0, r0, #0xb7000000|lsl r1, rX, #24|bl xxx
       if((code[-3]&0xfffffff0)==0xe1a00420&&code[-2]==0xe38004b7&&(code[-1]&0xfffffff0)==0xe1a01c00)
@@ -132,22 +143,26 @@ u32 CPatcher::FindMulti(void)
         multiCalls[0]={ii,EMultiCpuTwl,ii+44,cpu,0,0,0,0};
       }
     }
-    for(u32 jj=ii;jj<ii+4&&!cpu;jj+=2)
-    {
-      //ldr r0, [sp, #8]|bl xxx|mov r0, #2|lsl r0, r0, #30 ... bne xxx ... ldr r0, [sp]|sub r5, r5, r7|add r0, r0, r7
-      const u16* thumb=(const u16*)jj;
-      if(thumb[-1]!=0x9802||thumb[2]!=0x2002||thumb[3]!=0x0780||!IsThumbBL(jj)) continue;
-      if(thumb[21]!=0xd1ef||thumb[40]!=0x9800||thumb[41]!=0x1bed||thumb[42]!=0x19c0||thumb[43]!=0x9000) continue;
-      cpu=ThumbTarget(jj);
-      multiCalls[0]={jj,EMultiCpuThumb,jj+44,cpu,0,0,0,0};
-    }
+    if(cpu) continue;
+    //ldr r0, [sp, #8]|bl xxx|mov r0, #2|lsl r0, r0, #30 ... bne xxx ... ldr r0, [sp]|sub r5, r5, r7|add r0, r0, r7
+    const u16* thumb=(const u16*)ii;
+    if(thumb[-1]!=0x9802||thumb[2]!=0x2002||thumb[3]!=0x0780||!IsThumbBL(ii)) continue;
+    if(thumb[21]!=0xd1ef||thumb[40]!=0x9800||thumb[41]!=0x1bed||thumb[42]!=0x19c0||thumb[43]!=0x9000) continue;
+    cpu=ThumbTarget(ii);
+    multiCalls[0]={ii,EMultiCpuThumb,ii+44,cpu,0,0,0,0};
   }
   if(!cpu) return 0;
   multiCount=1;
   // the same function is called before each transfer with dma
   const TMulti type=multiCalls[0].iType;
-  for(u32 ii=start+32;ii+32<end&&multiCount<3;ii+=(EMultiCpuThumb==type)?2:4)
+  static const TWordMask dmaCalls[]={{0xe1a00421,0xffffffff}},dmaCallsTwl[]={{0xe590000c,0xfff0ffff}},dmaCallsThumb[]={{0xf00068c0,0xf800ffc7},{0x68c00000,0xffc70000}};
+  const CWordFilter dmaFilter((EMultiCpuThumb==type)?dmaCallsThumb:(EMultiCpuTwl==type)?dmaCallsTwl:dmaCalls,(EMultiCpuThumb==type)?2:1);
+  for(const u32* word=dmaFilter.Find((const u32*)start,last);word<last&&multiCount<3;word=dmaFilter.Find(word+1,last))
   {
+    u32 ii=(u32)word+4; //address of the call
+    if(EMultiCpuThumb==type) {if(0xf00068c0==(*word&0xf800ffc7)) ii-=2;}
+    else if(EMultiCpu==type) ii+=8;
+    if(ii<start+32||ii+32>=end) continue;
     if(EMultiCpuThumb==type)
     {
       //ldr r0, [rB, #12]|bl xxx|pop
@@ -408,11 +423,26 @@ static void DmaOff(u32* aStart,u32* aEnd)
   }
 }
 
+// First words of all places below: a new one has to be added here too
+static const TWordMask dmaWords[]=
+{
+  {0x06002001,0xffffffff},{0x0a0ab4f0,0xffffffff},{0x0e2b431d,0xffffffff},{0x202eb508,0xffffffff},
+  {0x20b8b508,0xffffffff},{0x2202b418,0xffffffff},{0x40014800,0xffffff00},{0x40014804,0xffffffff},
+  {0x431d061b,0xffffffff},{0x48006e01,0xff00ffff},{0x48056801,0xffffffff},{0x72cb7288,0xffffffff},
+  {0xb081b410,0xffffffff},{0xb081b500,0xffffffff},{0xe1810000,0xffffffff},{0xe1a01425,0xffffffff},
+  {0xe3a01000,0xffffffff},{0xe5900000,0xffffffff},{0xe5900060,0xffffffff},{0xe5911000,0xffffffff},
+  {0xe59f3050,0xffffffff},{0xe59f3070,0xffffffff},{0xe5c7500c,0xffffffff},{0xe5c8e000,0xffffffff},
+  {0xe89b07ff,0xffffffff},{0xe92d4000,0xffffffff},{0xe92d4008,0xffffffff},{0xe92d4010,0xffffffff},
+  {0xe92d4038,0xffffffff},{0xee060f12,0xffffffff},
+};
+
 void CDsPatcher::PatchDMA4(void)
 {
   InitDMA4();
   if(IsNoDMA()) DmaOff((u32*)__NDSHeader->arm9destination,(u32*)(__NDSHeader->arm9destination+UncompressedSize()));
-  for(u32* ii=(u32*)__NDSHeader->arm9destination;ii<(u32*)(__NDSHeader->arm9destination+UncompressedSize());ii++)
+  const CWordFilter filter(dmaWords,sizeof(dmaWords)/sizeof(dmaWords[0]));
+  const u32* const end=(const u32*)(__NDSHeader->arm9destination+UncompressedSize());
+  for(u32* ii=(u32*)filter.Find((const u32*)__NDSHeader->arm9destination,end);ii<end;ii=(u32*)filter.Find(ii+1,end))
   {
     //12 0F 06 EE 1E FF 2F E1
     if(*ii==0xee060f12) //mcr p15, 0, r0, c6, c2
@@ -882,10 +912,20 @@ static void FixCardId(void)
 #endif
 }
 
+// First words of all places below: a new one has to be added here too
+static const TWordMask dmaWordsDSi[]=
+{
+  {0x0a0ab4f0,0xffffffff},{0x24b8b510,0xffffffff},{0x40014804,0xffffffff},{0xe5911000,0xffffffff},
+  {0xe59f3050,0xffffffff},{0xe5c7500c,0xffffffff},{0xe89b07ff,0xffffffff},{0xe92d4010,0xffffffd7},
+  {0xe92d4038,0xffffffff},
+};
+
 void CDsiPatcher::PatchDMA4(void)
 {
   InitDMA4();
-  for(u32* ii=(u32*)__NDSHeader->arm9destination;ii<(u32*)(__NDSHeader->arm9destination+UncompressedSize());ii++)
+  const CWordFilter filter(dmaWordsDSi,sizeof(dmaWordsDSi)/sizeof(dmaWordsDSi[0]));
+  const u32* const end=(const u32*)(__NDSHeader->arm9destination+UncompressedSize());
+  for(u32* ii=(u32*)filter.Find((const u32*)__NDSHeader->arm9destination,end);ii<end;ii=(u32*)filter.Find(ii+1,end))
   {
     //F0 B4 0A 0A 00 06 16 1C 06 43 02 20
     if(*ii==0x0a0ab4f0)
