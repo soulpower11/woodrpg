@@ -31,36 +31,22 @@
 
 bool (*missingIniFile)(CIniFile& aIni,const std::string& aFileName)=NULL;
 
-static bool freadLine(FILE* f,std::string& str)
+// the whole file at once, letter by letter is slow. false: not there or empty, that is a result of interrupted saving
+static bool readText(const std::string& aName,std::string& aText)
 {
-  str.clear();
-__read:
-  char p=0;
-
-  size_t readed=fread(&p,1,1,f);
-  if(0==readed)
+  aText.clear();
+  const int f=open(aName.c_str(),O_RDONLY);
+  if(f<0) return false;
+  const off_t size=lseek(f,0,SEEK_END);
+  lseek(f,0,SEEK_SET);
+  if(size>0)
   {
-    str="";
-    return false;
+    aText.resize(size);
+    const ssize_t got=read(f,&aText[0],size);
+    aText.resize(got<0?0:got);
   }
-  if('\n'==p||'\r'==p)
-  {
-    str="";
-    return true;
-  }
-
-  while(p!='\n'&&p!='\r'&&readed)
-  {
-    str+=p;
-    readed=fread(&p,1,1,f);
-  }
-
-  if(str.empty()||""==str)
-  {
-    goto __read;
-  }
-
-  return true;
+  close(f);
+  return !aText.empty();
 }
 
 static void trimString(std::string& str)
@@ -218,36 +204,19 @@ bool CIniFile::LoadIniFile(const std::string& FileName)
   dbg_printf("load %s\n",FileName.c_str());
   if(FileName!="") m_sFileName=FileName;
 
-  FILE* f=fopen(FileName.c_str(),"rb");
-  if(f)
-  {
-    //empty file is a result of interrupted saving
-    int first=fgetc(f);
-    if(EOF==first)
-    {
-      fclose(f);
-      f=NULL;
-    }
-    else fseek(f,0,SEEK_SET);
-  }
-  if(NULL==f) f=fopen((FileName+".new").c_str(),"rb");
-  if(NULL==f) return missingIniFile&&missingIniFile(*this,FileName);
+  std::string text;
+  if(!readText(FileName,text)&&!readText(FileName+".new",text)) return missingIniFile&&missingIniFile(*this,FileName);
 
-  //check for utf8 bom.
-  char bom[3];
-  if(fread(bom,3,1,f)==1&&bom[0]==0xef&&bom[1]==0xbb&&bom[2]==0xbf) ;
-  else fseek(f,0,SEEK_SET);
-
-  std::string strline("");
   m_FileContainer.clear();
-
-  while(freadLine(f,strline))
+  for(size_t pos=0==text.compare(0,3,"\xef\xbb\xbf")?3:0;pos<text.length();) //mark of utf8
   {
+    size_t end=text.find_first_of("\r\n",pos);
+    if(text.npos==end) end=text.length();
+    std::string strline=text.substr(pos,end-pos);
+    pos=end+1;
     trimString(strline);
     if(strline!=""&&';'!=strline[0]&&'/'!=strline[0]&&'!'!=strline[0]) m_FileContainer.push_back(strline);
   }
-
-  fclose(f);
 
   m_bLastResult=false;
   m_bModified=false;

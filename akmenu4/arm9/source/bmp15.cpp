@@ -23,6 +23,8 @@
 #include <list>
 #include <string>
 #include <string.h>
+#include <fcntl.h>
+#include <unistd.h>
 #include "bmp15.h"
 #include "dbgtool.h"
 
@@ -103,11 +105,11 @@ struct SBmpChannel
 
 // 16, 24 and 32 bits. Black is transparent, in 32 bits also every pixel which is more than half transparent.
 // A dark color of 24 or 32 bits which is not quite black stays black.
-static cBMP15 readBMP( FILE * f )
+static cBMP15 readBMP( int f )
 {
     SBmpHeader header;
     memset( &header, 0, sizeof(header) );
-    if( fread( &header, 1, sizeof(header), f ) < 54 || header.mark != 0x4d42 || header.headerSize < 40 ) return cBMP15();
+    if( read( f, &header, sizeof(header) ) < 54 || header.mark != 0x4d42 || header.headerSize < 40 ) return cBMP15();
 
     const u32 bytes = header.bits / 8, width = header.width;
     const u32 height = header.height < 0 ? -header.height : header.height;
@@ -127,20 +129,34 @@ static cBMP15 readBMP( FILE * f )
     const SBmpChannel red( header.mask[0] ), green( header.mask[1] ), blue( header.mask[2] ), alpha( header.mask[3] );
 
     cBMP15 bmp = createBMP15( width, height );
-    u8 * line = new u8[pitch];
+    const bool simple = bytes == 2 && header.mask[0] == 0x7c00 && header.mask[1] == 0x03e0 && header.mask[2] == 0x001f; // as most skins
+    const u32 lines = pitch < 32768 ? 32768 / pitch : 1; // many at once: single ones are slow
+    u8 * line = new u8[pitch * lines];
     const u32 step = bmp.pitch() >> 1;
     memset( bmp.buffer(), 0, bmp.pitch() * height );
     bool useAlpha = false; // many programs leave it 0 everywhere
     for( u32 pass = 0; pass < (alpha.bits ? 2 : 1); ++pass )
     {
         const bool look = alpha.bits && !pass;
-        fseek( f, header.dataOffset, SEEK_SET );
+        lseek( f, header.dataOffset, SEEK_SET );
         for( u32 y = 0; y < height; ++y )
         {
-            const u32 size = fread( line, 1, pitch, f );
-            if( size < pitch ) memset( line + size, 0, pitch - size ); // the file can be too short
+            if( !(y % lines) ) {
+                const u32 wanted = pitch * (height - y < lines ? height - y : lines);
+                const int got = read( f, line, wanted );
+                const u32 size = got < 0 ? 0 : got;
+                if( size < wanted ) memset( line + size, 0, wanted - size ); // the file can be too short
+            }
             u16 * out = (u16 *)bmp.buffer() + step * (header.height < 0 ? y : height - 1 - y);
-            const u8 * in = line;
+            const u8 * in = line + pitch * (y % lines);
+            if( simple ) {
+                const u16 * from = (const u16 *)in;
+                for( u32 x = 0; x < width; ++x ) {
+                    const u32 pixel = from[x];
+                    if( pixel & 0x7fff ) out[x] = ((pixel >> 10) & 0x1f) | (pixel & 0x3e0) | ((pixel & 0x1f) << 10) | BIT(15);
+                }
+                continue;
+            }
             for( u32 x = 0; x < width; ++x, in += bytes )
             {
                 u32 pixel = in[0] | (in[1] << 8);
@@ -174,10 +190,10 @@ cBMP15 createBMP15FromFile( const std::string & filename )
     }
 
     cBMP15 bmp;
-    FILE * f = fopen( filename.c_str(), "rb" );
-    if( f ) {
+    const int f = open( filename.c_str(), O_RDONLY );
+    if( f >= 0 ) {
         bmp = readBMP( f );
-        fclose( f );
+        close( f );
     }
     if( !bmp.valid() && missingPicture ) bmp = missingPicture( filename ); // not there, or of a kind which can not be read
     if( bmp.valid() ) _bmpPool.push_back( str_bmp_pair( filename, bmp ) );

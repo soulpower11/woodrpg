@@ -106,8 +106,8 @@ const DISC_INTERFACE* __wrap_dldiGetInternal(void)
 
 int ELM_Mount(void)
 {
-  //16KB of cache, default is to use the free space of driver slot and we have none
-  return fatInit(4,false)?2:3;
+  //64 KB of cache: the table of a folder with many games has to fit, it is read again for every game. Default is the free space of the driver slot, we have none
+  return fatInit(16,false)?2:3;
 }
 
 void ELM_Unmount(void) {} //files are written through
