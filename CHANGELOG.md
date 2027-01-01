@@ -15,6 +15,20 @@ authors of Wood, and not related to the Wood R4iDS Gold kernels of r4ids.cn, whi
 - 1.65.5: own build for r4-dsl.net, faster writing on CycloDS Evolution
 - 1.66: New Year release with backups of saves, "Open with", text reader, moving icons of DSi games and more for the menu
 - 1.66.1: fixes for two games and the file list, signs for Copy, Cut, Paste and Favorites
+- 1.66.2: fix for "Copy Slot", important fix for EZ-Flash Parallel, built-in font, message about missing files, saves can be deleted
+
+## 1.66.2
+
+- Fixed: "Copy Slot" in the saves window read wrong memory and could stop the menu, since 1.66. Saves are not affected
+- Fixed on EZ-Flash Parallel: the menu could not write to the memory card since 1.66, copies and backups of saves failed with "could not be
+  written". The start program in the chip of the card puts a driver into Wood which can only read. The build for this card has no
+  place for an added driver any more, as before 1.66. Other cards keep it. Saves of games and save states were not affected
+  - Wood's own driver for this card checks writes better and waits longer for slow memory cards. The driver for homebrew has this too
+- Saves: X deletes the save of a slot, as it does with backups. "Copy Slot" is a page of its own, with L / R
+- "Open with" and the saves window show a button for A
+- Without the folder `__rpg/fonts` there was no text at all. The font for English (Liberation) is inside of the menu now, with Latin, Greek
+  and Cyrillic letters. Chinese, Japanese and Korean need the files
+- New message at the start if the skins (`__rpg/ui`) or the font are missing. "Never again" (X) does not show it again for the same files
 
 ## 1.66.1
 
