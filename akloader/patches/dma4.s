@@ -131,9 +131,11 @@ func_2_getchipid:
 	blx	stopSDTransmission
 	mov	r0, r0, lsr#24
 	mov	r1, #0x4000000
+	@ like the function of the game: it is the serial port after infrared, and no command starts then
+	mov	r2, #0xc0
+	strb	r2, [r1, #0x1a1]
 	strb	r0, [r1, #0x1a8]
-	mov	r2, #0xffffffff
-	str	r2, lastTargetAddress
+	str	r1, lastTargetAddress	@ no DMA goes there
 	b	func_2_return
 
 fixed:
