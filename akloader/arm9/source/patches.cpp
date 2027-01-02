@@ -269,6 +269,7 @@ void CDsPatcher::Patch(void)
   PatchCard7();
 #endif
 #if defined(_STORAGE_ncard)
+  PatchInfrared7();
   PatchDual(KMemSoftReset);
 #endif
   if(IsDMA())
@@ -351,6 +352,7 @@ void CDsiPatcher::Patch(void)
   PatchCard7();
 #endif
 #if defined(_STORAGE_ncard)
+  PatchInfrared7();
   PatchDual(iPatchArm9Entry);
 #endif
   if(IsDMA())

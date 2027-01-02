@@ -1603,6 +1603,25 @@ void CPatcher::PatchSDSave_UnusedFunc(u32* aCall,u32 aFunc11,u32 aFunc12,u32 aFu
   PatchMem(KArm7,s32(patchEntry),0xe1a00000); // nop
 }
 
+#if defined(_STORAGE_ncard)
+// Games with an infrared port in their card (code I***) send a 0 before each command for the save chip, which is behind the port
+// there. N-Card has only the save chip, and takes the 0 as the command: "The save data could not be accessed"
+void CPatcher::PatchInfrared7(void)
+{
+  if('I'!=(GameCode()&0xff)) return;
+  const u32* const end=(const u32*)(__NDSHeader->arm7destination+(__NDSHeader->arm7binarySize&~3))-3;
+  for(const u32* ii=(const u32*)__NDSHeader->arm7destination;ii<end;++ii)
+  {
+    //active health with carol vorderman
+    if(0xe3500001==ii[0]&&0x1a000000==(ii[1]&0xffff0000)&&0xe3a00000==ii[2]&&0xeb000000==(ii[3]&0xff000000)) //cmp r0, #1|bne xxx|mov r0, #0|bl xxx
+    {
+      //type of the card: and r0, r0, #0xff
+      if(0xe20000ff==ii[-1]) PatchMem(KArm7,s32(ii+1),0xea000000|(ii[1]&0xffffff)); //b xxx
+    }
+  }
+}
+#endif
+
 #if defined(_STORAGE_ezp) || defined(_KERNEL_r4dspro)
 // R4DSPro only needs the changes for sleep in here.
 // EZ-Flash Parallel has the chip it starts from where other cards have the chip for the save file. A game that writes there

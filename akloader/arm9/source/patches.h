@@ -102,6 +102,9 @@ class CPatcher
 #if defined(_STORAGE_ezp) || defined(_KERNEL_r4dspro)
     void PatchCard7(void);
 #endif
+#if defined(_STORAGE_ncard)
+    void PatchInfrared7(void);
+#endif
     void PatchSoftReset7(u32 anArm7Address2);
     void PatchCheats(void);
     void PatchArm7E(u32 anArm7Address2);
