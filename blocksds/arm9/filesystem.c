@@ -28,12 +28,17 @@ bool shutdown(void);
 
 // A program which starts Wood can put its driver into the place for it (dldi), the menu uses it then. So the menu works on a card with other
 // hardware too (CycloDS iEvolution). Without it the driver of Wood is used, and always for games: a dldi driver can not be put into a game
-// Exception: the build for EZ-Flash Parallel has no such place (Makefile, pack.py). The start program in the chip of this card would fill it
-// with a driver which can only read, see libioezp/README.md. N-Card has none too: only the driver of Wood protects the start of the card
+// EZ-Flash Parallel: the place is locked (pack.py), and a driver counts only if it is. The start program in the chip of this card fills every open
+// place with a driver which can only read, see libioezp/README.md. N-Card has no place: only the driver of Wood protects the start of the card
 static const DLDI_INTERFACE* added(void) {return (const DLDI_INTERFACE*)io_dldi_data;}
 static bool own=true;
 
-static bool isAdded(void) {return added()->magicNumber==0xBF8DA5ED&&added()->ioInterface.ioType!=0x49444c44;} //"DLDI" - empty place
+#if defined(_STORAGE_ezp)
+enum {KMark=0x50414f4e}; //"NOAP", from the tool dldinoap
+#else
+enum {KMark=0xBF8DA5ED};
+#endif
+static bool isAdded(void) {return added()->magicNumber==(u32)KMark&&added()->ioInterface.ioType!=0x49444c44;} //"DLDI" - empty place
 static bool addedStartup(void) {return added()->ioInterface.startup()&&added()->ioInterface.isInserted();}
 
 static bool cardStartup(void)

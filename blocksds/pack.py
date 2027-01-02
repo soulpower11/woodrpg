@@ -13,14 +13,17 @@ def crc(data):
         c^=v
         for _ in range(8): c=(c>>1)^0xa001 if c&1 else c>>1
     return c
-def onePlace(d,places=1):
+def onePlace(d,places=1,locked=False):
     # Programs which start Wood can write their driver into the place of 32 KB, see arm9/filesystem.c. The driver of Wood has the same mark, but no place:
     # nds-miniboot stopped with "Not enough space" and the menu of CycloDS wrote over other data ("data abort"). So this mark is cleared
-    # places=0: no place at all, for EZ-Flash Parallel. Its start program would write a driver into it which can only read, see libioezp/README.md
-    # N-Card too: only the driver of Wood protects the start of the card
+    # places=0: no place at all, for N-Card: only the driver of Wood protects the start of the card
+    # locked: the mark is the one of the tool dldinoap, for EZ-Flash Parallel. Its start program would write a driver into the place which can only
+    # read, see libioezp/README.md. The same tool takes it away again
     mark=b'\xed\xa5\x8d\xbf Chishm\0';at=0;found=0
     while (at:=d.find(mark,at))>=0:
-        if places and d[at+15]==15: found+=1
+        if places and d[at+15]==15:
+            found+=1
+            if locked: d[at:at+4]=b'NOAP'
         else: d[at:at+4]=bytes(4)
         at+=16
     assert found==places
@@ -28,7 +31,7 @@ def main():
   path=sys.argv[1];code=sys.argv[2] if len(sys.argv)>2 else None;start=int(sys.argv[3],0) if len(sys.argv)>3 else None
   d=bytearray(open(path,'rb').read())
   offset,real,base,size=struct.unpack_from('<4I',d,0x20)
-  onePlace(d,0 if code in ('ezp','ncard') else 1)
+  onePlace(d,0 if code=='ncard' else 1,code=='ezp')
   if code in ('ezp','ncard'): code='-'
   if code=='edge':
       # the menu of the EDGE stops with "data abort" when the program is loaded to another address

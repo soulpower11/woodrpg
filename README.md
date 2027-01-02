@@ -85,6 +85,16 @@ The ones with **No** were only tested in an emulator. Please report if they work
 Use the zip `r4i-sdhc`, never `R4SDHC`. The card also needs `_DS_MENU.DAT` of the maker in the root of the memory card, without it the screen
 stays white. It is not in the zip: keep the one you have, or see the [guide for this card](https://sanrax.github.io/flashcart-guides/cart-guides/v2_10T/).
 
+#### EZ-Flash Parallel
+The place for an added driver (DLDI) in `EZDS.dat` is locked, or the card would put in its own one, which can only read. To use another driver,
+run these on a computer, with [dldinoap and dlditool](https://www.chishm.com/DLDI/index.html#tools):
+
+1. `dldinoap EZDS.dat` takes the lock away
+2. `dlditool driver.dldi EZDS.dat` puts the driver in
+3. `dldinoap EZDS.dat` locks it again. Without this step Wood uses its own driver
+
+The help of the menu shows the name of the driver. Games always use the driver of Wood.
+
 #### CycloDS Evolution
 Keep the files of the card, and start `WOOD.NDS` from its menu. To start Wood when the console is switched on, name it `autoload.nds`.
 On CycloDS iEvolution only the menu works, started from the menu of the card. There is no driver for games yet.

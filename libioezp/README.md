@@ -21,11 +21,12 @@ They also read before the first write, and write nothing if the card has the sam
 The menu leaves this read out for new data in a row, see `ezpWrite()`. And a backup of a save is written over the old one, which is
 the same for the most part: 0.4 instead of 4 seconds for 512 KB in the simulator.
 
-**No place for an added driver.** The card starts with a program in its chip, which loads `EZDS.dat` with the usual loader for homebrew. This
+**The place for an added driver is locked.** The card starts with a program in its chip, which loads `EZDS.dat` with the usual loader for homebrew. This
 loader writes the driver (DLDI) of the chip into every program that has a place for one. That driver can only read: its function for
 writing returns "done" and does nothing. Wood has such a place since 1.66 and uses an added driver first, so in 1.66 and 1.66.1 the menu
-could not write on this card. So this build is the only one without the place, as before 1.66: `__dldi_size` in `blocksds/Makefile`, and
-`pack.py` clears the mark. The official kernel has no usable place either, and brings its own driver.
+could not write on this card. So `pack.py` locks the place, with the mark of the tool `dldinoap`. To use another driver: `dldinoap EZDS.dat`,
+then `dlditool driver.dldi EZDS.dat`, then `dldinoap EZDS.dat` again. Without the last step the card writes its own driver into the
+place, and Wood does not use it (`isAdded()` in `blocksds/arm9/filesystem.c`). The official kernel has no usable place either, and brings its own driver.
 
 **More sectors in one request.** 4 at most, for reads and writes. A write of 8 leaves only the last 4, twice. A request for 1 sector
 takes 0.56 ms, for 4 sectors 0.64 ms, but they have to be fetched with one transfer of 2048 bytes: each fetch starts at the first

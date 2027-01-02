@@ -185,8 +185,8 @@ $(B)/ak2.done: $(B)/arm9.elf $(B)/arm7.elf pack.py
 	@touch $@
 
 comma := ,
-# for a driver which is added to Wood. None on EZ-Flash Parallel (see libioezp/README.md) and N-Card
-PLACE := $(if $(filter ezp ncard,$(CARD)),512,32768)
+# for a driver which is added to Wood. None on N-Card
+PLACE := $(if $(filter ncard,$(CARD)),512,32768)
 $(B)/arm9.elf: $(OBJ9)
 	@echo "  LD      $@"
 	@$(CXX) $(ARCH9) -specs=specs/wood_arm9.specs $(if $(filter ak2,$(CARD)),-Wl$(comma)--defsym$(comma)wood_start=0x2000800) -o $@ $(OBJ9) $(WRAPS) -Wl,--defsym,__dldi_size=$(PLACE) -Wl,-Map,$(B)/arm9.map -L$(NDS)/lib -Wl,--start-group -lnds9 -lstdc++ -lc -Wl,--end-group
